@@ -146,6 +146,10 @@
         self.root.destroy()
 
 
+from ui_redesign import apply_visual_redesign
+apply_visual_redesign(DoseApp)
+
+
 def FORMULATION_MAP_LABEL(code):
     code = str(code or "").upper()
     normalized = FORMULATION_ALIASES.get(code, code)
