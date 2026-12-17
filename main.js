@@ -19,7 +19,7 @@ const actions = {
   save() {
     const pending = db.sessionResults.filter(r => !r.saved), createdAt = core.now();
     for (const r of pending) { r.saved = true; db.calculations.unshift({ ...copy(r), createdAt }); }
-    return \`${pending.length} tratamento(s) salvo(s) no histórico.\`;
+    return pending.length + ' tratamento(s) salvo(s) no histórico.';
   },
   reuse(d) {
     db.sessionResults.push({ ...copy(db.calculations.find(c => c.id === d.id)), id: core.makeId(), saved: false });
