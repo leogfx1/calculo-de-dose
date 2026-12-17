@@ -1,0 +1,99 @@
+name: Build Cálculo de Dose (.exe)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Baixar código-fonte
+        uses: actions/checkout@v4
+
+      - name: Preparar Python de compilação
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: 'x64'
+
+      - name: Reunir a interface desktop
+        shell: pwsh
+        run: |
+          $parts = @(
+            'src/app.part01',
+            'src/app.part02',
+            'src/app.part03',
+            'src/app.part04',
+            'src/app.part05'
+          )
+          $source = [System.Text.StringBuilder]::new()
+          foreach ($part in $parts) {
+            if (-not (Test-Path $part)) { throw "Parte ausente: $part" }
+            [void]$source.Append([System.IO.File]::ReadAllText((Join-Path $PWD $part), [System.Text.Encoding]::UTF8))
+          }
+          [System.IO.File]::WriteAllText(
+            (Join-Path $PWD 'calculo_dose_app.py'),
+            $source.ToString(),
+            [System.Text.UTF8Encoding]::new($false)
+          )
+          python -m py_compile calculo_dose_app.py calculo_dose_core.py
+          Write-Host "Interface recomposta com $($parts.Count) partes."
+
+      - name: Instalar PyInstaller (somente na máquina de compilação)
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-build.txt
+
+      - name: Testar cálculos e relatório Excel
+        shell: pwsh
+        run: python testar_calculos.py
+
+      - name: Confirmar suporte Tkinter do Windows
+        shell: pwsh
+        run: python -c "import tkinter; print('Tkinter OK')"
+
+      - name: Compilar executável único
+        shell: pwsh
+        run: python -m PyInstaller --clean --noconfirm Calculo_de_Dose.spec
+
+      - name: Validar arquivo final
+        id: exe
+        shell: pwsh
+        run: |
+          $exe = Join-Path $PWD 'dist\Calculo de Dose.exe'
+          if (-not (Test-Path $exe)) { throw 'O executável não foi gerado.' }
+          $file = Get-Item $exe
+          if ($file.Length -lt 1000000) { throw 'O executável gerado parece incompleto.' }
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash
+          "sha256=$hash" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "Executável: $exe"
+          Write-Host "Tamanho: $([math]::Round($file.Length / 1MB, 1)) MB"
+          Write-Host "SHA256: $hash"
+
+      - name: Publicar somente o EXE como download direto
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "build-$($env:GITHUB_RUN_NUMBER)-$($env:GITHUB_RUN_ATTEMPT)"
+          $exe = 'dist\Calculo de Dose.exe'
+          $notes = @"
+          Executável nativo do Cálculo de Dose para Windows 64 bits.
+
+          - Arquivo único: Calculo de Dose.exe
+          - Funciona offline.
+          - Não requer Python, navegador ou bibliotecas instaladas.
+          - SHA256: ${{ steps.exe.outputs.sha256 }}
+          "@
+          gh release create $tag $exe `
+            --title "Cálculo de Dose - compilação $env:GITHUB_RUN_NUMBER" `
+            --notes $notes `
+            --latest
