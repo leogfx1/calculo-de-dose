@@ -5,15 +5,21 @@ let win, db, file;
 const copy = x => JSON.parse(JSON.stringify(x));
 const xlsx = [{ name: 'Excel', extensions: ['xlsx'] }], json = [{ name: 'Backup', extensions: ['json'] }];
 const askSave = (defaultPath, filters) => dialog.showSaveDialogSync(win, { defaultPath, filters });
+const applyWindowTheme = () => {
+  if (!win || !win.setTitleBarOverlay) return;
+  const dark = db?.theme === 'dark';
+  win.setTitleBarOverlay({ color: dark ? '#121722' : '#ffffff', symbolColor: dark ? '#8b98ad' : '#64748b', height: 36 });
+};
 
 const actions = {
   load() {},
+  theme(d) { if (!['light', 'dark'].includes(d.theme)) throw new Error('Tema inválido.'); db.theme = d.theme; applyWindowTheme(); return 'Tema atualizado.'; },
   add(d) { db.sessionResults.push(core.treatment(d.treatment, d.volume, d.products)); return 'Tratamento adicionado à lista.'; },
   remove(d) { db.sessionResults = d.id ? db.sessionResults.filter(r => r.id !== d.id) : []; },
   save() {
     const pending = db.sessionResults.filter(r => !r.saved), createdAt = core.now();
     for (const r of pending) { r.saved = true; db.calculations.unshift({ ...copy(r), createdAt }); }
-    return `${pending.length} tratamento(s) salvo(s) no histórico.`;
+    return \`${pending.length} tratamento(s) salvo(s) no histórico.\`;
   },
   reuse(d) {
     db.sessionResults.push({ ...copy(db.calculations.find(c => c.id === d.id)), id: core.makeId(), saved: false });
@@ -42,7 +48,7 @@ const actions = {
   },
   restore() {
     const source = dialog.showOpenDialogSync(win, { filters: json, properties: ['openFile'] });
-    if (source) { db = core.read(source[0]); return 'Backup restaurado.'; }
+    if (source) { db = core.read(source[0]); applyWindowTheme(); return 'Backup restaurado.'; }
   },
 };
 
@@ -75,9 +81,10 @@ app.whenReady().then(() => {
     if (fs.existsSync(file)) fs.copyFileSync(file, file + '.corrompido'); // preserva o original
     db = { products: [], calculations: [], sessionResults: [], theme: 'light' };
   }
-  win = new BrowserWindow({ width: 1280, height: 860, minWidth: 1140, minHeight: 700, backgroundColor: '#0b0e14',
-    autoHideMenuBar: true, titleBarStyle: 'hidden', titleBarOverlay: { color: '#0b0e14', symbolColor: '#8a93a8', height: 36 }, webPreferences: { preload: path.join(__dirname, 'preload.js') } });
+  win = new BrowserWindow({ width: 1280, height: 860, minWidth: 1140, minHeight: 700, backgroundColor: '#f5f7fb',
+    autoHideMenuBar: true, titleBarStyle: 'hidden', titleBarOverlay: { color: '#ffffff', symbolColor: '#64748b', height: 36 }, webPreferences: { preload: path.join(__dirname, 'preload.js') } });
   win.removeMenu();
+  applyWindowTheme();
   win.loadFile('index.html');
 });
 app.on('window-all-closed', () => app.quit());
