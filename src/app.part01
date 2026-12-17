@@ -1,0 +1,165 @@
+# -*- coding: utf-8 -*-
+"""Aplicativo desktop nativo do Cálculo de Dose (Tkinter)."""
+from __future__ import annotations
+
+import json
+import os
+import sys
+import tkinter as tk
+from tkinter import ttk, messagebox, filedialog
+from datetime import datetime
+from pathlib import Path
+
+from calculo_dose_core import (
+    FORMULATIONS, FORMULATION_ALIASES, formulation_state, parse_number, fmt,
+    calculate_treatment, convert_active_dose, validate_product_record,
+    load_database, save_database, export_xlsx, backup_database, restore_database,
+    BLOCKED_FORMULATIONS, BLOCKED_MESSAGES, make_id, app_data_dir,
+)
+
+APP_TITLE = "Cálculo de Dose"
+
+
+class DoseApp:
+    def __init__(self, root: tk.Tk):
+        self.root = root
+        self.db = load_database()
+        self.theme = self.db.get("theme", "light")
+        self.mode = 1
+        self.session_results = self.db.get("sessionResults", [])
+        self.page = "home"
+        self.product_vars = []
+        self.calc_treatment_var = tk.StringVar()
+        self.calc_volume_var = tk.StringVar(value="200")
+        self.history_search_var = tk.StringVar()
+        self.conversion_result = None
+
+        self.root.title(APP_TITLE)
+        self.root.geometry("1260x850")
+        self.root.minsize(1040, 700)
+        self._set_icon()
+        self._configure_styles()
+        self._build_shell()
+        self.show_page("home")
+        self.root.protocol("WM_DELETE_WINDOW", self.on_close)
+
+    def _set_icon(self):
+        try:
+            base = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
+            icon = base / "calculo-dose.ico"
+            if icon.exists():
+                self.root.iconbitmap(str(icon))
+        except Exception:
+            pass
+
+    def colors(self):
+        if self.theme == "dark":
+            return {
+                "bg": "#101722", "surface": "#182231", "surface2": "#202d3e",
+                "text": "#eff4fb", "muted": "#9aabc0", "border": "#2c3b4f",
+                "primary": "#3988ef", "primary_hover": "#2675dd", "accent": "#8bbcff",
+                "success": "#2e9b75", "danger": "#d85d66", "input": "#111c29",
+                "sidebar": "#121c29", "selected": "#223b5b", "warning": "#60471d",
+            }
+        return {
+            "bg": "#f4f6f9", "surface": "#ffffff", "surface2": "#edf2f7",
+            "text": "#1d2938", "muted": "#66768a", "border": "#dce3eb",
+            "primary": "#2677df", "primary_hover": "#1766cb", "accent": "#286fbe",
+            "success": "#16835d", "danger": "#c44750", "input": "#ffffff",
+            "sidebar": "#ffffff", "selected": "#e8f1fc", "warning": "#fff3d9",
+        }
+
+    def _configure_styles(self):
+        c = self.colors()
+        self.root.configure(bg=c["bg"])
+        style = ttk.Style(self.root)
+        try:
+            style.theme_use("clam")
+        except tk.TclError:
+            pass
+        style.configure("TFrame", background=c["bg"])
+        style.configure("Surface.TFrame", background=c["surface"])
+        style.configure("Surface2.TFrame", background=c["surface2"])
+        style.configure("Sidebar.TFrame", background=c["sidebar"])
+        style.configure("TLabel", background=c["bg"], foreground=c["text"], font=("Segoe UI", 10))
+        style.configure("Surface.TLabel", background=c["surface"], foreground=c["text"], font=("Segoe UI", 10))
+        style.configure("Muted.TLabel", background=c["bg"], foreground=c["muted"], font=("Segoe UI", 9))
+        style.configure("SurfaceMuted.TLabel", background=c["surface"], foreground=c["muted"], font=("Segoe UI", 9))
+        style.configure("Title.TLabel", background=c["bg"], foreground=c["text"], font=("Segoe UI Semibold", 22))
+        style.configure("CardTitle.TLabel", background=c["surface"], foreground=c["text"], font=("Segoe UI Semibold", 12))
+        style.configure("Brand.TLabel", background=c["sidebar"], foreground=c["text"], font=("Segoe UI Semibold", 14))
+        style.configure("TEntry", fieldbackground=c["input"], foreground=c["text"], insertcolor=c["text"], bordercolor=c["border"], padding=8)
+        style.configure("TCombobox", fieldbackground=c["input"], background=c["input"], foreground=c["text"], arrowcolor=c["muted"], bordercolor=c["border"], padding=7)
+        style.map("TCombobox", fieldbackground=[("readonly", c["input"])], foreground=[("readonly", c["text"])])
+        style.configure("Primary.TButton", background=c["primary"], foreground="#ffffff", borderwidth=0, padding=(14, 9), font=("Segoe UI Semibold", 10))
+        style.map("Primary.TButton", background=[("active", c["primary_hover"]), ("disabled", c["border"])], foreground=[("disabled", c["muted"])])
+        style.configure("TButton", background=c["surface2"], foreground=c["text"], borderwidth=0, padding=(12, 8), font=("Segoe UI", 9))
+        style.map("TButton", background=[("active", c["border"])])
+        style.configure("Danger.TButton", background=c["surface2"], foreground=c["danger"], borderwidth=0, padding=(10, 7))
+        style.map("Danger.TButton", background=[("active", c["border"])])
+        style.configure("Nav.TButton", background=c["sidebar"], foreground=c["muted"], anchor="w", padding=(14, 11), borderwidth=0, font=("Segoe UI", 10))
+        style.map("Nav.TButton", background=[("active", c["selected"])], foreground=[("active", c["accent"])])
+        style.configure("SelectedNav.TButton", background=c["selected"], foreground=c["accent"], anchor="w", padding=(14, 11), borderwidth=0, font=("Segoe UI Semibold", 10))
+        style.configure("Treeview", background=c["surface"], fieldbackground=c["surface"], foreground=c["text"], rowheight=30, bordercolor=c["border"], font=("Segoe UI", 9))
+        style.configure("Treeview.Heading", background=c["surface2"], foreground=c["text"], font=("Segoe UI Semibold", 9), padding=7)
+        style.map("Treeview", background=[("selected", c["selected"])], foreground=[("selected", c["text"])])
+        style.configure("TCheckbutton", background=c["surface"], foreground=c["text"])
+
+    def _build_shell(self):
+        for child in self.root.winfo_children():
+            child.destroy()
+        c = self.colors()
+        shell = ttk.Frame(self.root, style="TFrame")
+        shell.pack(fill="both", expand=True)
+        self.sidebar = ttk.Frame(shell, style="Sidebar.TFrame", width=220)
+        self.sidebar.pack(side="left", fill="y")
+        self.sidebar.pack_propagate(False)
+        brand = ttk.Frame(self.sidebar, style="Sidebar.TFrame")
+        brand.pack(fill="x", padx=18, pady=(24, 30))
+        mark = tk.Label(brand, text="↗", bg=c["primary"], fg="#ffffff", font=("Segoe UI Semibold", 15), width=2, height=1)
+        mark.pack(side="left", padx=(0, 9))
+        ttk.Label(brand, text="Cálculo de Dose", style="Brand.TLabel").pack(side="left")
+        ttk.Label(self.sidebar, text="MENU", background=c["sidebar"], foreground=c["muted"], font=("Segoe UI Semibold", 8)).pack(anchor="w", padx=22, pady=(0, 8))
+        self.nav_buttons = {}
+        nav = [("home", "⌂   Visão geral"), ("calculator", "⊞   Calculadoras"), ("conversion", "⇄   Conversão"), ("history", "◷   Cálculos salvos"), ("products", "▦   Produtos")]
+        for key, label in nav:
+            btn = ttk.Button(self.sidebar, text=label, style="Nav.TButton", command=lambda k=key: self.show_page(k))
+            btn.pack(fill="x", padx=10, pady=2)
+            self.nav_buttons[key] = btn
+        ttk.Frame(self.sidebar, style="Sidebar.TFrame").pack(fill="both", expand=True)
+        ttk.Label(self.sidebar, text="FUNCIONA OFFLINE", background=c["sidebar"], foreground=c["success"], font=("Segoe UI Semibold", 8)).pack(anchor="w", padx=22, pady=(0, 7))
+        ttk.Button(self.sidebar, text="◐   Alternar tema", style="Nav.TButton", command=self.toggle_theme).pack(fill="x", padx=10, pady=(0, 20))
+
+        self.body = ttk.Frame(shell, style="TFrame")
+        self.body.pack(side="left", fill="both", expand=True)
+        top = ttk.Frame(self.body, style="TFrame")
+        top.pack(fill="x", padx=28, pady=(18, 8))
+        ttk.Label(top, text="DADOS ARMAZENADOS NESTE COMPUTADOR", style="Muted.TLabel").pack(side="left")
+        ttk.Button(top, text="Backup / Restaurar", command=self.backup_menu).pack(side="right")
+        self.content = ttk.Frame(self.body, style="TFrame")
+        self.content.pack(fill="both", expand=True, padx=28, pady=(8, 12))
+        footer = ttk.Frame(self.body, style="TFrame")
+        footer.pack(fill="x", padx=28, pady=(0, 14))
+        ttk.Label(footer, text="Cálculo de Dose · confira sempre a dose, a unidade e as informações do rótulo/bula.", style="Muted.TLabel").pack(anchor="w")
+
+    def clear_content(self):
+        for child in self.content.winfo_children():
+            child.destroy()
+
+    def show_page(self, page: str):
+        self.page = page
+        self._configure_styles()
+        # reconfigure shell to refresh colors after theme changes only
+        for key, btn in self.nav_buttons.items():
+            btn.configure(style="SelectedNav.TButton" if key == page else "Nav.TButton")
+        self.clear_content()
+        if page == "home":
+            self.render_home()
+        elif page == "calculator":
+            self.render_calculator()
+        elif page == "conversion":
+            self.render_conversion()
+        elif page == "history":
+            self.render_history()
+        elif page == "products":
+            self.render_products()
