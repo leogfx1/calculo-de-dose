@@ -1,0 +1,13 @@
+const assert = require('assert'), c = require('./core');
+const near = (a, b) => assert(Math.abs(a - b) < 1e-8);
+const one = (code, dose) => c.treatment('T', '200', [{ name: 'p', formulationCode: code, dose }]).products[0];
+near(one('CS', '0,6').q100, 0.3); near(one('CS', '0,6').q2000, 6);
+near(one('WG', '50').q100, 0.025); near(one('WG', '50').q2000, 0.5);
+assert.strictEqual(one('WDG', '50').unit, 'g');
+near(c.convert('Líquido', 400, 200).amount, 2);
+near(c.convert('Sólido', 35, 840).amount, 41.6666666667);
+near(c.convert('Sólido', 35, 84, 'ia', '% m/m').amount, 41.6666666667);
+assert.strictEqual(c.fmt(100), '100'); assert.strictEqual(c.parseNumber('1.234,5'), 1234.5);
+assert.throws(() => one('GA', '1')); assert.throws(() => one('CS', 'abc'));
+c.exportXlsx([c.treatment('T1', '200', [{ name: 'a & b', formulationCode: 'CS', dose: '0,6' }])], require('os').tmpdir() + '/teste.xlsx');
+console.log('Todos os testes passaram.');
