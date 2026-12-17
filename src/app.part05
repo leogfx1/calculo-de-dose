@@ -1,0 +1,165 @@
+            try:
+                code = self._selected_code(code_var.get())
+                if data.get("id"):
+                    # permit saving same name when editing the same record
+                    existing = [p for p in self.db["products"] if p.get("id") != data["id"]]
+                else:
+                    existing = self.db["products"]
+                record = validate_product_record({"id": data.get("id"), "name": name_var.get(), "activeIngredient": active_var.get(), "formulationCode": code, "concentration": concentration_var.get() or None, "concentrationUnit": concentration_unit_var.get()}, existing)
+                if data.get("id"):
+                    self.db["products"] = [record if p.get("id") == data["id"] else p for p in self.db["products"]]
+                else:
+                    self.db["products"].append(record)
+                self.persist()
+                win.destroy()
+                self.show_page("products")
+            except Exception as exc:
+                messagebox.showerror("Não foi possível salvar", str(exc), parent=win)
+        ttk.Button(btns, text="Cancelar", command=win.destroy).pack(side="right")
+        ttk.Button(btns, text="Salvar produto", style="Primary.TButton", command=save).pack(side="right", padx=(0, 8))
+        win.update_idletasks()
+        self.center_window(win)
+
+    def delete_products_selected(self, tree):
+        ids = set(tree.selection())
+        if not ids:
+            messagebox.showwarning("Produtos", "Selecione pelo menos um produto.")
+            return
+        if messagebox.askyesno("Remover produtos", f"Remover {len(ids)} produto(s) do cadastro? Os cálculos salvos serão mantidos."):
+            self.db["products"] = [p for p in self.db["products"] if p.get("id") not in ids]
+            self.persist()
+            self.show_page("products")
+
+    def render_conversion(self):
+        self.page_heading("Conversão de dose", "Converta ingrediente ativo em dose de produto comercial.")
+        card = self.card(self.content, 20)
+        card.pack(fill="x")
+        state_var = tk.StringVar(value="Líquido")
+        basis_var = tk.StringVar(value="ia")
+        ia_var = tk.StringVar()
+        conc_var = tk.StringVar()
+        conc_unit_var = tk.StringVar(value="g/L")
+        product_var = tk.StringVar()
+        ttk.Label(card, text="Produto comercial (opcional)", style="Surface.TLabel").pack(anchor="w", pady=(0, 4))
+        product_combo = ttk.Combobox(card, textvariable=product_var, values=[p["name"] for p in self.db["products"]], width=54)
+        product_combo.pack(fill="x")
+        row = ttk.Frame(card, style="Surface.TFrame")
+        row.pack(fill="x", pady=(10, 0))
+        state_cell = ttk.Frame(row, style="Surface.TFrame")
+        state_cell.pack(side="left", fill="x", expand=True, padx=(0, 10))
+        ttk.Label(state_cell, text="Estado físico", style="Surface.TLabel").pack(anchor="w", pady=(0, 4))
+        state_combo = ttk.Combobox(state_cell, textvariable=state_var, values=["Líquido", "Sólido"], state="readonly")
+        state_combo.pack(fill="x")
+        basis_cell = ttk.Frame(row, style="Surface.TFrame")
+        basis_cell.pack(side="left", fill="x", expand=True, padx=(0, 10))
+        ttk.Label(basis_cell, text="Base da dose", style="Surface.TLabel").pack(anchor="w", pady=(0, 4))
+        ttk.Combobox(basis_cell, textvariable=basis_var, values=["ia", "ea"], state="readonly").pack(fill="x")
+        def refresh_conc_units(_=None):
+            options = ["g/L"] if state_var.get() == "Líquido" else ["g/kg", "% m/m"]
+            conc_unit_box.configure(values=options)
+            if conc_unit_var.get() not in options:
+                conc_unit_var.set(options[0])
+        state_combo.bind("<<ComboboxSelected>>", refresh_conc_units)
+        row2 = ttk.Frame(card, style="Surface.TFrame")
+        row2.pack(fill="x", pady=(10, 0))
+        cell = ttk.Frame(row2, style="Surface.TFrame")
+        cell.pack(side="left", fill="x", expand=True, padx=(0, 10))
+        ttk.Label(cell, text="Dose do ingrediente ativo", style="Surface.TLabel").pack(anchor="w", pady=(0, 4))
+        inner = ttk.Frame(cell, style="Surface.TFrame")
+        inner.pack(fill="x")
+        ttk.Entry(inner, textvariable=ia_var).pack(side="left", fill="x", expand=True)
+        ttk.Label(inner, text="g/ha", style="SurfaceMuted.TLabel").pack(side="left", padx=8)
+        cell2 = ttk.Frame(row2, style="Surface.TFrame")
+        cell2.pack(side="left", fill="x", expand=True, padx=(0, 10))
+        ttk.Label(cell2, text="Concentração do produto", style="Surface.TLabel").pack(anchor="w", pady=(0, 4))
+        inner2 = ttk.Frame(cell2, style="Surface.TFrame")
+        inner2.pack(fill="x")
+        ttk.Entry(inner2, textvariable=conc_var).pack(side="left", fill="x", expand=True)
+        conc_unit_box = ttk.Combobox(inner2, textvariable=conc_unit_var, values=["g/L"], state="readonly", width=12)
+        conc_unit_box.pack(side="left", padx=(7, 0))
+        result_label = ttk.Label(card, text="", style="CardTitle.TLabel")
+        result_label.pack(anchor="w", pady=(18, 0))
+        def convert():
+            try:
+                result = convert_active_dose(state_var.get(), ia_var.get(), conc_var.get(), basis_var.get(), conc_unit_var.get())
+                result_label.configure(text=f"Dose comercial: {fmt(result['amount'])} {result['unit']}")
+                self.conversion_result = {**result, "product": product_var.get().strip(), "state": state_var.get()}
+            except Exception as exc:
+                messagebox.showerror("Confira os dados", str(exc), parent=self.root)
+        def use_conversion():
+            if not self.conversion_result:
+                messagebox.showwarning("Conversão", "Calcule uma conversão primeiro.")
+                return
+            result = self.conversion_result
+            self.mode = 1
+            self.calc_treatment_var = tk.StringVar()
+            self.calc_volume_var = tk.StringVar(value="200")
+            self.show_page("calculator")
+            if self.product_vars:
+                self.product_vars[0]["name"].set(result.get("product", ""))
+                self.product_vars[0]["dose"].set(fmt(result["amount"]))
+                if result.get("product"):
+                    self.on_product_selected(0)
+        buttons = ttk.Frame(card, style="Surface.TFrame")
+        buttons.pack(fill="x", pady=(16, 0))
+        ttk.Button(buttons, text="Converter dose", style="Primary.TButton", command=convert).pack(side="left")
+        ttk.Button(buttons, text="Usar na calculadora", command=use_conversion).pack(side="left", padx=8)
+        note = self.card(self.content, 15)
+        note.pack(fill="x", pady=(12, 0))
+        ttk.Label(note, text="Fórmulas utilizadas", style="CardTitle.TLabel").pack(anchor="w")
+        ttk.Label(note, text="Líquidos: L/ha = g i.a./ha ÷ g i.a./L\nSólidos: g/ha = (g i.a./ha ÷ g i.a./kg) × 1.000\nPara sólidos, 1% m/m equivale a 10 g/kg. Para líquidos, use g/L.", style="SurfaceMuted.TLabel", justify="left").pack(anchor="w", pady=(7, 0))
+
+    def backup_menu(self):
+        menu = tk.Menu(self.root, tearoff=0)
+        menu.add_command(label="Salvar backup dos dados...", command=self.export_backup)
+        menu.add_command(label="Restaurar backup...", command=self.import_backup)
+        try:
+            menu.tk_popup(self.root.winfo_pointerx(), self.root.winfo_pointery())
+        finally:
+            menu.grab_release()
+
+    def export_backup(self):
+        path = filedialog.asksaveasfilename(title="Salvar backup", defaultextension=".json", initialfile="Backup_Calculo_de_Dose.json", filetypes=[("Backup JSON", "*.json")])
+        if path:
+            backup_database(path, self.db)
+            messagebox.showinfo("Backup", "Backup salvo com sucesso.")
+
+    def import_backup(self):
+        path = filedialog.askopenfilename(title="Restaurar backup", filetypes=[("Backup JSON", "*.json")])
+        if not path:
+            return
+        try:
+            if not messagebox.askyesno("Restaurar backup", "Os dados atuais serão substituídos. Deseja continuar?"):
+                return
+            self.db = restore_database(path)
+            self.session_results = self.db.get("sessionResults", [])
+            self.theme = self.db.get("theme", "light")
+            self.persist()
+            self._build_shell()
+            self.show_page("home")
+            messagebox.showinfo("Backup", "Backup restaurado com sucesso.")
+        except Exception as exc:
+            messagebox.showerror("Erro ao restaurar", str(exc))
+
+    def on_close(self):
+        self.persist()
+        self.root.destroy()
+
+
+def FORMULATION_MAP_LABEL(code):
+    code = str(code or "").upper()
+    normalized = FORMULATION_ALIASES.get(code, code)
+    for form_code, label, _state in FORMULATIONS:
+        if form_code == normalized:
+            return label
+    return ""
+
+
+def main():
+    root = tk.Tk()
+    app = DoseApp(root)
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    main()
