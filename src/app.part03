@@ -1,0 +1,165 @@
+        vars_["dose_unit_label"].configure(text="g/ha" if state == "Sólido" else "L/ha")
+
+    def on_product_selected(self, index):
+        vars_ = self.product_vars[index]
+        chosen = vars_["name"].get().strip().casefold()
+        product = next((p for p in self.db["products"] if p.get("name", "").casefold() == chosen), None)
+        if product:
+            vars_["active"].set(product.get("activeIngredient", ""))
+            code = product.get("formulationCode", "")
+            label = FORMULATION_MAP_LABEL(code)
+            vars_["form"].set(f"{code} — {label}" if label else code)
+            self.update_state(index)
+
+    def quick_register(self, index):
+        vars_ = self.product_vars[index]
+        win = tk.Toplevel(self.root)
+        win.title("Cadastrar produto comercial")
+        win.transient(self.root)
+        win.grab_set()
+        win.resizable(False, False)
+        c = self.colors()
+        win.configure(bg=c["surface"])
+        panel = ttk.Frame(win, style="Surface.TFrame", padding=22)
+        panel.pack(fill="both", expand=True)
+        ttk.Label(panel, text="Novo produto", style="Title.TLabel").pack(anchor="w")
+        ttk.Label(panel, text="O produto será cadastrado e selecionado no tratamento.", style="SurfaceMuted.TLabel").pack(anchor="w", pady=(4, 14))
+        name_var = tk.StringVar(value=vars_["name"].get())
+        active_var = tk.StringVar()
+        code_var = tk.StringVar()
+        state_var = tk.StringVar(value="Selecione a formulação")
+        fields = [
+            ("Nome comercial", ttk.Entry(panel, textvariable=name_var, width=46)),
+            ("Ingrediente ativo", ttk.Entry(panel, textvariable=active_var, width=46)),
+        ]
+        for label, widget in fields:
+            ttk.Label(panel, text=label, style="Surface.TLabel", font=("Segoe UI Semibold", 9)).pack(anchor="w", pady=(8, 4))
+            widget.pack(fill="x")
+        ttk.Label(panel, text="Formulação", style="Surface.TLabel", font=("Segoe UI Semibold", 9)).pack(anchor="w", pady=(8, 4))
+        choices = [f"{code} — {label}" for code, label, _ in FORMULATIONS]
+        code_combo = ttk.Combobox(panel, textvariable=code_var, values=choices + [f"{a} — equivalente" for a in FORMULATION_ALIASES], state="readonly", width=43)
+        code_combo.pack(fill="x")
+        state_lbl = ttk.Label(panel, textvariable=state_var, style="SurfaceMuted.TLabel")
+        state_lbl.pack(anchor="w", pady=(6, 0))
+        def update_modal_state(_=None):
+            code = self._selected_code(code_var.get())
+            state = formulation_state(code)
+            state_var.set(f"Estado físico identificado: {state}" if state else "Formulação não reconhecida")
+        code_combo.bind("<<ComboboxSelected>>", update_modal_state)
+        btns = ttk.Frame(panel, style="Surface.TFrame")
+        btns.pack(fill="x", pady=(18, 0))
+        def save_and_use():
+            try:
+                code = self._selected_code(code_var.get())
+                record = validate_product_record({"name": name_var.get(), "activeIngredient": active_var.get(), "formulationCode": code}, self.db["products"])
+                self.db["products"].append(record)
+                self.persist()
+                vars_["name"].set(record["name"])
+                vars_["active"].set(record["activeIngredient"])
+                label = FORMULATION_MAP_LABEL(record["formulationCode"])
+                vars_["form"].set(f"{record['formulationCode']} — {label}" if label else record["formulationCode"])
+                self.update_state(index)
+                # refresh autocomplete values in all product dropdowns
+                for pv in self.product_vars:
+                    pv["name_combo"].configure(values=[p["name"] for p in self.db["products"]])
+                win.destroy()
+                messagebox.showinfo("Produto cadastrado", "Produto cadastrado e selecionado no tratamento.", parent=self.root)
+            except Exception as exc:
+                messagebox.showerror("Não foi possível cadastrar", str(exc), parent=win)
+        ttk.Button(btns, text="Cancelar", command=win.destroy).pack(side="right")
+        ttk.Button(btns, text="Salvar e usar", style="Primary.TButton", command=save_and_use).pack(side="right", padx=(0, 8))
+        win.update_idletasks()
+        self.center_window(win)
+
+    def center_window(self, window):
+        window.update_idletasks()
+        w, h = window.winfo_width(), window.winfo_height()
+        x = self.root.winfo_rootx() + max(0, (self.root.winfo_width() - w) // 2)
+        y = self.root.winfo_rooty() + max(0, (self.root.winfo_height() - h) // 2)
+        window.geometry(f"+{x}+{y}")
+
+    def add_treatment(self):
+        inputs = []
+        for vars_ in self.product_vars:
+            code = self._selected_code(vars_["form"].get())
+            state = formulation_state(code)
+            inputs.append({
+                "name": vars_["name"].get().strip(),
+                "activeIngredient": vars_.get("active", tk.StringVar()).get(),
+                "formulationCode": code,
+                "physicalState": state,
+                "dose": vars_["dose"].get(),
+            })
+        try:
+            result = calculate_treatment(self.calc_treatment_var.get(), self.calc_volume_var.get(), inputs)
+            self.session_results.append(result)
+            self.db["sessionResults"] = self.session_results
+            self.persist()
+            # keep spray volume for next item; clear treatment and product fields
+            old_volume = self.calc_volume_var.get()
+            self.calc_treatment_var = tk.StringVar()
+            self.calc_volume_var = tk.StringVar(value=old_volume)
+            self.show_page("calculator")
+            messagebox.showinfo("Tratamento adicionado", f"{result['treatment']} foi adicionado à lista.", parent=self.root)
+        except Exception as exc:
+            messagebox.showerror("Confira os dados", str(exc), parent=self.root)
+
+    def render_session_panel(self):
+        c = self.colors()
+        panel = self.card(self.content, 15)
+        panel.pack(fill="both", expand=True, pady=(3, 0))
+        header = ttk.Frame(panel, style="Surface.TFrame")
+        header.pack(fill="x", pady=(0, 9))
+        ttk.Label(header, text=f"Tratamentos adicionados ({len(self.session_results)})", style="CardTitle.TLabel").pack(side="left")
+        ttk.Button(header, text="Limpar lista", style="Danger.TButton", command=self.clear_session).pack(side="right")
+        # Scrollable list of treatment summary cards
+        canvas = tk.Canvas(panel, bg=c["surface"], highlightthickness=0, height=250)
+        scrollbar = ttk.Scrollbar(panel, orient="vertical", command=canvas.yview)
+        inner = ttk.Frame(canvas, style="Surface.TFrame")
+        inner.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.create_window((0, 0), window=inner, anchor="nw")
+        canvas.configure(yscrollcommand=scrollbar.set)
+        canvas.pack(side="left", fill="both", expand=True)
+        scrollbar.pack(side="right", fill="y")
+        for result in self.session_results:
+            self._treatment_summary(inner, result, saved_context=False)
+        footer = ttk.Frame(panel, style="Surface.TFrame")
+        footer.pack(fill="x", pady=(12, 0))
+        ttk.Button(footer, text="Exportar XLSX", command=lambda: self.export_calculations(self.session_results)).pack(side="right", padx=(7, 0))
+        ttk.Button(footer, text="Salvar no histórico", style="Primary.TButton", command=self.save_session).pack(side="right")
+
+    def _treatment_summary(self, parent, result, saved_context=False):
+        c = self.colors()
+        card = ttk.Frame(parent, style="Surface2.TFrame", padding=11)
+        card.pack(fill="x", pady=5, padx=2)
+        head = ttk.Frame(card, style="Surface2.TFrame")
+        head.pack(fill="x")
+        ttk.Label(head, text=result.get("treatment", "Tratamento"), background=c["surface2"], foreground=c["text"], font=("Segoe UI Semibold", 10)).pack(side="left")
+        ttk.Label(head, text="Salvo" if result.get("saved") else "Pendente", background=c["surface2"], foreground=c["success"] if result.get("saved") else c["muted"], font=("Segoe UI", 8)).pack(side="left", padx=10)
+        if not saved_context:
+            ttk.Button(head, text="Remover", style="Danger.TButton", command=lambda r=result: self.remove_session(r)).pack(side="right")
+        for product in result.get("products", []):
+            row = ttk.Frame(card, style="Surface2.TFrame")
+            row.pack(fill="x", pady=(7, 0))
+            nameblock = ttk.Frame(row, style="Surface2.TFrame")
+            nameblock.pack(side="left", fill="x", expand=True)
+            ttk.Label(nameblock, text=product.get("name", ""), background=c["surface2"], foreground=c["text"], font=("Segoe UI Semibold", 9)).pack(anchor="w")
+            metadata = f"{product.get('formulationCode', '')} · {product.get('form', '')}"
+            ttk.Label(nameblock, text=metadata, background=c["surface2"], foreground=c["muted"], font=("Segoe UI", 8)).pack(anchor="w")
+            ttk.Label(row, text=f"100 mL\n{fmt(product['q100'])} {product['unit']}", justify="right", background=c["surface2"], foreground=c["text"], font=("Segoe UI", 9)).pack(side="left", padx=10)
+            ttk.Label(row, text=f"2 L\n{fmt(product['q2000'])} {product['unit']}", justify="right", background=c["surface2"], foreground=c["text"], font=("Segoe UI Semibold", 9)).pack(side="left", padx=(10, 3))
+            if product.get("stock"):
+                ttk.Label(card, text="Atenção: quantidade inferior a 0,1 mL por 100 mL. Avalie solução estoque.", background=c["warning"], foreground=c["text"], padding=5).pack(fill="x", pady=(6, 0))
+
+    def remove_session(self, result):
+        self.session_results = [r for r in self.session_results if r.get("id") != result.get("id")]
+        self.db["sessionResults"] = self.session_results
+        self.persist()
+        self.show_page("calculator")
+
+    def clear_session(self):
+        if messagebox.askyesno("Limpar lista", "Remover todos os tratamentos desta lista? Os itens já salvos no histórico serão mantidos."):
+            self.session_results = []
+            self.db["sessionResults"] = []
+            self.persist()
+            self.show_page("calculator")
