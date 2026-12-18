@@ -939,7 +939,7 @@ function evaluationCreateView(){
       <div class="field"><label for="eval-design">Delineamento</label><select id="eval-design" onchange="evaluationCreate.design=this.value">${options([['DBC','DBC'],['DIC','DIC'],['Outro','Outro']],evaluationCreate.design)}</select></div>
       <div class="field"><label for="eval-reps">Número de repetições</label><input id="eval-reps" type="number" min="1" max="30" value="${evaluationCreate.repetitions}" oninput="evaluationCreate.repetitions=this.value"></div>
       <div class="field full"><label for="eval-protocol">Vincular protocolo de aplicação (opcional)</label><select id="eval-protocol" onchange="setEvaluationProtocol(this.value)">${protocolOptions}</select><small>Selecione um protocolo para importar a identificação dos tratamentos, produtos e doses.</small></div>
-      ${selected?'<div class="field full"><div class="evaluation-origin">Protocolo vinculado: '+esc(selected.name)+' · '+preview.length+' tratamentos</div><div class="eval-preview-list">'+treatmentPreview+'</div></div>':'<div class="field"><label for="eval-count">Número de tratamentos</label><input id="eval-count" type="number" min="1" max="100" value="'+esc(evaluationCreate.treatmentCount)+'" onchange="evaluationCreate.treatmentCount=this.value;draw()"><small>Sem protocolo, os tratamentos serão criados como T1, T2, T3...</small></div>'}
+      ${selected?'<div class="field full"><div class="evaluation-origin">Protocolo vinculado: '+esc(selected.name)+' · '+preview.length+' tratamentos</div><div class="eval-preview-list">'+treatmentPreview+'</div></div>':evaluationCreate.structure==='factorial'?'<div class="field"><label>Número de tratamentos</label><div class="evaluation-origin">Calculado automaticamente: '+(evaluationFactorCombinationCount()||'—')+' tratamentos</div><small>Em um fatorial sem protocolo, o número de tratamentos é o produto dos níveis de todos os fatores.</small></div>':'<div class="field"><label for="eval-count">Número de tratamentos</label><input id="eval-count" type="number" min="1" max="100" value="'+esc(evaluationCreate.treatmentCount)+'" onchange="evaluationCreate.treatmentCount=this.value;draw()"><small>Sem protocolo, os tratamentos serão criados como T1, T2, T3...</small></div>'}
       <div class="field full"><label for="eval-structure">Estrutura experimental</label><select id="eval-structure" onchange="setEvaluationStructure(this.value)"><option value="individual" ${evaluationCreate.structure==='individual'?'selected':''}>Tratamentos individuais (não fatorial)</option><option value="factorial" ${evaluationCreate.structure==='factorial'?'selected':''}>Experimento fatorial</option></select><small>Em experimentos fatoriais, informe os fatores e associe os níveis a cada tratamento.</small></div>
       ${evaluationCreate.structure==='factorial'?evaluationFactorialConfiguration():''}
     </div>
@@ -950,11 +950,16 @@ async function createEvaluationSheet(){
   try{
     const payload={...evaluationCreate};
     if(payload.structure==='factorial'){
-      const factors=evaluationDraftFactors();
-      if(factors.some(f=>!f.name||f.levels.length<2))throw new Error('Informe o nome e pelo menos dois níveis para cada fator.');
-      const treatments=evaluationDraftTreatments();
+      const factors=evaluationDraftFactors(),combinationCount=evaluationFactorCombinationCount(factors),combinations=evaluationFactorCombinations(factors);
+      if(!combinationCount)throw new Error('Informe pelo menos dois fatores válidos e mantenha o fatorial em até 100 tratamentos.');
+      const treatments=evaluationDraftTreatments(),protocol=getEvaluationProtocol();
+      if(protocol&&treatments.length!==combinationCount)throw new Error('O protocolo possui '+treatments.length+' tratamentos, mas o fatorial gera '+combinationCount+' combinações.');
+      if(!protocol)payload.treatmentCount=combinationCount;
       const assignments=treatments.map((_,i)=>getEvaluationFactorAssignment(i,factors,treatments.length));
-      if(assignments.some(a=>factors.some((_,j)=>!a['fator_'+(j+1)])))throw new Error('Associe os níveis de todos os fatores a cada tratamento.');
+      if(assignments.some(a=>factors.some((_,j)=>!a['fator_'+(j+1)])))throw new Error('Clique em "'+(protocol?'Atribuir combinações aos tratamentos':'Gerar '+combinationCount+' tratamentos automaticamente')+'" antes de criar a ficha.');
+      const assignedKeys=assignments.map(a=>JSON.stringify(factors.map((_,i)=>a['fator_'+(i+1)])));
+      const expectedKeys=combinations.map(combo=>JSON.stringify(combo));
+      if(new Set(assignedKeys).size!==expectedKeys.length||expectedKeys.some(key=>!assignedKeys.includes(key)))throw new Error('As associações não representam todas as combinações fatoriais. Gere novamente as combinações automáticas ou revise os níveis.');
       payload.factors=factors;
       payload.factorAssignments=assignments;
     }
