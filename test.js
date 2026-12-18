@@ -7,7 +7,7 @@ assert(inlineScripts.length > 0, 'A interface deve conter seu script principal.'
 inlineScripts.forEach((match, i) => new vm.Script(match[1], { filename: `index.html inline script ${i + 1}` }));
 new vm.Script(fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8'), { filename: 'main.js' });
 assert(html.includes('function evaluationExpandedPage(sheet)'), 'A ficha deve oferecer modo expandido.');
-assert(html.includes('openEvaluationCreate(\${id})'), 'Protocolos salvos devem permitir criar uma ficha vinculada.');
+assert(html.includes('openEvaluationCreate(${id})'), 'Protocolos salvos devem permitir criar uma ficha vinculada.');
 assert(html.includes('Ficha de avaliação'), 'A ficha deve estar identificada na interface.');
 const near = (a, b) => assert(Math.abs(a - b) < 1e-8, `${a} != ${b}`);
 const one = (code, dose) => c.treatment('T', '200', [{ name: 'p', formulationCode: code, dose }]).products[0];
