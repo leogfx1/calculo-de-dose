@@ -2,7 +2,7 @@ const assert = require('assert'), fs = require('fs'), os = require('os'), path =
 const ExcelJS = require('exceljs-community');
 async function main() {
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
-const inlineScripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];
+const inlineScripts = [...html.matchAll(new RegExp('<script>([\\s\\S]*?)<\\/script>', 'g'))];
 assert(inlineScripts.length > 0, 'A interface deve conter seu script principal.');
 inlineScripts.forEach((match, i) => new vm.Script(match[1], { filename: `index.html inline script ${i + 1}` }));
 new vm.Script(fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8'), { filename: 'main.js' });
