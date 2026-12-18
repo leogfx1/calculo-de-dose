@@ -918,7 +918,7 @@ function clearEvaluationPeriod(){
 }
 async function saveCurrentEvaluation(){
   const sheet=currentEvaluation();if(!sheet)return;
-  const r=await api.run('saveEvaluation',{id:sheet.id,periods:sheet.periods,data:sheet.data,activeVariable:sheet.activeVariable,reference:sheet.reference,referenceOther:sheet.referenceOther});
+  const r=await api.run('saveEvaluation',{id:sheet.id,periods:sheet.periods,data:sheet.data,manualTreatments:(sheet.treatments||[]).filter(t=>t.manual).map(t=>({id:t.id,treatment:t.treatment})),activeVariable:sheet.activeVariable,reference:sheet.reference,referenceOther:sheet.referenceOther});
   if(r.error){toast(r.error);return}
   S=r;toast(r.msg||'Avaliação salva.');draw();
 }
