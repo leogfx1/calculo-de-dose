@@ -24,6 +24,82 @@ html[data-theme="dark"] .topbtn,html[data-theme="dark"] .secondary,html[data-the
 ::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:var(--line);border-radius:9px}
 @media(max-width:1180px){aside{width:215px}.maincontent{padding:25px 24px}.topbar{padding:0 24px}.calc-layout{grid-template-columns:minmax(0,1fr) minmax(290px,.85fr)}.product-fields{grid-template-columns:1fr 1fr}.product-fields .dose-field{grid-column:1/-1}.overlay{padding-left:215px}}
 @media(max-width:980px){.calc-layout{grid-template-columns:1fr}.live-card{position:static}.title-row{align-items:flex-start;flex-direction:column}.seg{align-self:flex-start}.treatment-row{grid-template-columns:58px minmax(0,1fr) 90px 90px 65px}.amount-value{font-size:20px}}
+/* Calculadora unificada: protocolos com tratamentos independentes */
+.maincontent:has(.unified-calc){overflow:hidden;padding:20px 28px 20px}
+.maincontent:has(.unified-calc) .page{height:100%;max-width:1240px;display:flex;flex-direction:column;min-height:0}
+.unified-calc{height:100%;min-height:0;display:flex;flex-direction:column;gap:12px}
+.unified-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex:none}
+.unified-heading .title{font-size:25px}.unified-heading .subtitle{font-size:11px;margin-top:6px}
+.unified-top{display:grid;grid-template-columns:minmax(0,1.48fr) minmax(310px,.82fr);gap:14px;align-items:stretch;flex:none}
+.unified-form{padding:15px 17px 13px;min-width:0}
+.unified-cardhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px;gap:10px}
+.unified-cardhead h2{font-size:13px;margin:0;font-weight:740}
+.unified-count{font-size:9px;color:var(--muted);background:var(--surface-3);border-radius:20px;padding:5px 8px;font-weight:700;white-space:nowrap}
+.unified-fields{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:12px}
+.unified-calc .field{gap:5px}.unified-calc .field label{font-size:9px}
+.unified-calc .field input,.unified-calc .field select{height:35px;border-radius:9px;padding:0 10px;font-size:10px}
+.unified-products-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;gap:10px}
+.unified-products-head strong{font-size:11px}.unified-muted{font-size:9px;color:var(--muted2)}
+.unified-product-rows{display:flex;flex-direction:column;gap:7px;max-height:164px;overflow-y:auto;padding-right:2px}
+.unified-product-row{display:grid;grid-template-columns:minmax(160px,1.4fr) minmax(112px,.82fr) minmax(145px,1fr) 23px;gap:9px;align-items:end;padding:7px 9px;border:1px solid var(--line);background:var(--surface-2);border-radius:10px}
+.unified-product-row .field label{font-size:8px}.unified-product-row .field input,.unified-product-row .field select{height:32px;font-size:10px}
+.unified-formula{height:32px;display:flex;align-items:center;gap:6px;min-width:0}
+.unified-formula-code{height:30px;min-width:42px;padding:0 9px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:10px;font-weight:750;color:var(--text)}
+.unified-physical{display:inline-flex;align-items:center;padding:3px 5px;border-radius:14px;background:var(--blue-soft);color:var(--blue);font-size:7px;letter-spacing:.1px;font-weight:750;white-space:nowrap}
+.unified-physical.solid{background:var(--amber-soft);color:var(--amber)}
+.unified-dose{position:relative}.unified-dose input{padding-right:50px!important}.unified-dose-unit{position:absolute;right:9px;top:50%;transform:translateY(-50%);font-size:8px;color:var(--muted2);font-weight:650;pointer-events:none}
+.unified-remove{height:29px;width:23px;border:0;background:transparent;color:var(--muted2);font-size:17px;border-radius:6px}.unified-remove:hover{background:var(--red-soft);color:var(--red)}
+.unified-form-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
+.unified-add-product{height:27px;border:0;background:transparent;color:var(--blue);font:700 9px Inter;padding:0 4px}.unified-add-product:disabled{opacity:.35;cursor:not-allowed}
+.unified-submit{height:35px;padding:0 14px;font-size:10px}.unified-hint{font-size:9px;color:var(--muted2)}
+.unified-live{padding:15px 17px;min-width:0}
+.unified-live-head{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-bottom:5px}
+.unified-live-head h2{font-size:13px;margin:0;font-weight:740}
+.unified-live-caption{font-size:9px;color:var(--muted2);margin-bottom:8px}
+.unified-live-product{padding:8px 0;border-top:1px solid var(--line-soft)}
+.unified-live-product:first-of-type{border-top:0}
+.unified-live-name{font-size:10px;font-weight:720;margin-bottom:3px;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.unified-live-meta{font-size:8px;color:var(--muted2)}
+.unified-live-amounts{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:6px}
+.unified-live-amount{border:1px solid var(--line-soft);background:var(--surface-3);border-radius:9px;padding:7px 9px;min-width:0}
+.unified-live-amount-label{font-size:7px;color:var(--muted);font-weight:700;margin-bottom:4px}
+.unified-live-amount-value{font-size:17px;letter-spacing:-.4px;font-weight:750;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.unified-live-amount-value small{font-size:9px;color:var(--muted);font-weight:650}
+.unified-live-foot{margin-top:4px;font-size:8px;color:var(--muted2);display:flex;gap:6px;align-items:center}
+.unified-live-foot .dot{width:6px;height:6px;flex:none}
+.unified-empty-live{font-size:10px;line-height:1.6;color:var(--muted2);background:var(--surface-2);padding:13px;border-radius:9px}
+.unified-stock{font-size:8px;color:var(--amber);margin-top:5px;line-height:1.35}
+.unified-list{flex:1;min-height:0;padding:11px 15px 9px;display:flex;flex-direction:column}
+.unified-list-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:5px;flex:none}
+.unified-list-title{font-size:12px;font-weight:750}.unified-list-title small{font-size:9px;color:var(--muted2);font-weight:550;margin-left:4px}
+.unified-list-tools{display:flex;align-items:center;gap:7px}
+.unified-search{width:180px;height:29px;border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;gap:6px;padding:0 8px;color:var(--muted2);background:var(--surface)}
+.unified-search svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:1.8;flex:none}
+.unified-search input{border:0;outline:0;min-width:0;width:100%;font:500 9px Inter;color:var(--text);background:transparent}
+.unified-smallbtn{height:29px;border:1px solid var(--line);border-radius:8px;padding:0 9px;background:var(--surface);color:var(--muted);font:650 9px Inter;white-space:nowrap}
+.unified-smallbtn:hover{background:var(--surface-2)}.unified-smallbtn.primary-lite{background:var(--blue-soft);border-color:var(--line);color:var(--blue)}
+.unified-list-labels,.unified-treatment{display:grid;grid-template-columns:62px minmax(180px,1fr) minmax(125px,160px) minmax(125px,160px) 24px;gap:10px;align-items:center}
+.unified-list-labels{height:23px;border-bottom:1px solid var(--line);color:var(--muted2);font-size:7px;font-weight:750;letter-spacing:.5px;flex:none}
+.unified-treatment-list{overflow:auto;min-height:0;flex:1}
+.unified-treatment{min-height:24px;border-bottom:1px solid var(--line-soft);padding:2px 0}
+.unified-treatment:last-child{border-bottom:0}
+.unified-treatment-name{font-size:9px;font-weight:750;color:var(--text);background:var(--surface-3);border-radius:5px;text-align:center;padding:3px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.unified-treatment-products{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden}
+.unified-product-inline{font-size:8px;font-weight:650;overflow:hidden;text-overflow:ellipsis}.unified-product-inline small{font-size:7px;color:var(--muted2);font-weight:550;margin-left:3px}
+.unified-plus{font-size:8px;color:var(--muted2);flex:none}
+.unified-qty{font-size:8px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.unified-remove-treatment{height:20px;width:22px;border:0;background:transparent;color:var(--muted2);font-size:14px;border-radius:5px}.unified-remove-treatment:hover{background:var(--red-soft);color:var(--red)}
+.unified-list-foot{border-top:1px solid var(--line-soft);margin-top:4px;padding-top:7px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none}
+.unified-footnote{font-size:8px;color:var(--muted2)}.unified-foot-buttons{display:flex;gap:7px}
+html[data-theme="dark"] .unified-formula-code,html[data-theme="dark"] .unified-search,html[data-theme="dark"] .unified-smallbtn{background:var(--surface-2);border-color:var(--line);color:var(--text)}
+html[data-theme="dark"] .unified-product-row{background:var(--surface-2)}
+@media(max-width:1180px){.maincontent:has(.unified-calc){padding:17px 20px}.unified-top{grid-template-columns:minmax(0,1.25fr) minmax(285px,.85fr)}.unified-product-row{grid-template-columns:minmax(140px,1.2fr) minmax(102px,.75fr) minmax(130px,1fr) 22px}.unified-list-labels,.unified-treatment{grid-template-columns:55px minmax(150px,1fr) minmax(110px,145px) minmax(110px,145px) 22px;gap:7px}}
+@media(max-height:790px){.unified-product-rows{max-height:124px}.unified-list{min-height:190px}}
+@media(max-width:980px){.unified-top{grid-template-columns:1fr}.unified-live{display:none}.unified-heading{align-items:flex-start}.unified-list-labels,.unified-treatment{grid-template-columns:50px minmax(130px,1fr) minmax(95px,120px) minmax(95px,120px) 20px;gap:6px}}
+
+
+.unified-live{width:auto;flex:initial}
+.unified-register-product{border:0;background:transparent;color:var(--blue);font:700 9px Inter;padding:3px 5px}.unified-register-product:hover{text-decoration:underline}
 </style>
 </head>
 <body>
@@ -45,14 +121,14 @@ const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const js=v=>JSON.stringify(String(v??'')).replace(/\"/g,'&quot;');
 const blank=()=>({name:'',formulationCode:'',dose:''});
-let S=null,page='home',n=1,edit={},modalTargetIndex=null,detailId=null,queryHistory='',queryProducts='',formulationFilter='all';
-let F={treatment:'',volume:'200',products:[blank(),blank(),blank()]};
+let S=null,page='home',edit={},modalTargetIndex=null,detailId=null,queryHistory='',queryProducts='',querySession='',formulationFilter='all';
+let F={treatment:'',volume:'200',products:[blank()]};
 let conv={state:'Líquido',basis:'ia',unit:'g/L',ia:'',conc:'',out:null};
 const labels={home:'Início',calc:'Calculadoras',history:'Cálculos salvos',products:'Produtos cadastrados',conversion:'Conversão de dose'};
 const navIcons={home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/>',calc:'<path d="M4 4h16v16H4zM8 8h3M8 12h3M8 16h3M15 8h2M15 12h2M15 16h2"/>',history:'<path d="M4 12a8 8 0 1 0 2-5.3M4 4v5h5M12 8v4l3 2"/>',products:'<path d="M4 8 12 4l8 4v10l-8 4-8-4zM4 8l8 4 8-4M12 12v10"/>',conversion:'<path d="M4 8h15l-4-4M20 16H5l4 4"/>'};
 const icons={bottle:'<svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v5l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7 14h10"/></svg>',mix:'<svg viewBox="0 0 24 24"><path d="M5 4h4v3H5zM15 4h4v3h-4zM7 7v3l-3 6a2 2 0 0 0 2 3h3a2 2 0 0 0 2-3l-3-6V7M17 7v3l-3 6a2 2 0 0 0 2 3h3a2 2 0 0 0 2-3l-3-6V7"/></svg>',trip:'<svg viewBox="0 0 24 24"><path d="M3 5h4v3H3zM10 5h4v3h-4zM17 5h4v3h-4zM5 8v3l-2 5a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2l-2-5V8m6 0v3l-2 5a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2l-2-5V8m6 0v3l-2 5a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2l-2-5V8"/></svg>',convert:'<svg viewBox="0 0 24 24"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg>',history:'<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2-5.3M4 4v5h5M12 8v4l3 2"/></svg>',product:'<svg viewBox="0 0 24 24"><path d="M4 8 12 4l8 4v10l-8 4-8-4zM4 8l8 4 8-4M12 12v10"/></svg>'};
 const fmt=v=>Number(v).toLocaleString('pt-BR',{maximumFractionDigits:8});
-const formOptions=()=>[['','Selecione a formulação'],...S.formulations.map(f=>[f[0],`${f[0]} · ${f[2]}`]),...Object.keys(S.aliases).map(a=>[a,`${a} · equivalente a ${S.aliases[a]}`])];
+const formOptions=()=>[['','Selecione a formulação'],...S.formulations.map(f=>[f[0],`${f[0]} · ${f[2]}`]),...Object.keys(S.aliases).filter(a=>S.aliases[a]!=='WG').map(a=>[a,`${a} · equivalente a ${S.aliases[a]}`])];
 const physical=code=>{const c=S.aliases[code]||code;return S.formulations.find(f=>f[0]===c)?.[2]||''};
 const isSolid=code=>physical(code)==='Sólido';
 const options=(opts,current)=>opts.map(([v,t])=>`<option value="${esc(v)}" ${String(current??'')===String(v)?'selected':''}>${esc(t)}</option>`).join('');
@@ -64,24 +140,90 @@ function syncTheme(){const theme=S?.db?.theme==='dark'?'dark':'light';document.d
 async function toggleTheme(){const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';const r=await api.run('theme',{theme});if(r.error){toast(r.error);return}S=r;syncTheme();draw()}
 async function restoreBackup(){if(!api.confirm('Os dados atuais serão substituídos pelo conteúdo do backup. Deseja continuar?'))return;await run('restore')}
 function setPage(p){page=p;detailId=null;draw()}
-function setMode(value){n=Number(value);draw()}
-function selectProduct(i,id){const found=S.db.products.find(p=>p.id===id);F.products[i]=found?{...F.products[i],id:found.id,name:found.name,formulationCode:found.formulationCode,activeIngredient:found.activeIngredient}:blank();draw()}
+function selectProduct(i,id){
+  const found=S.db.products.find(p=>p.id===id);
+  F.products[i]=found?{...F.products[i],id:found.id,name:found.name,formulationCode:S.aliases[found.formulationCode]==='WG'?'WG':found.formulationCode,activeIngredient:found.activeIngredient}:blank();
+  draw();
+}
+function addProductRow(){if(F.products.length>=3)return;F.products.push(blank());draw()}
+function removeProductRow(i){if(F.products.length<=1)return;F.products.splice(i,1);draw()}
 function openProductModal(id='',targetIndex=null){modalTargetIndex=targetIndex;edit=id?{...S.db.products.find(p=>p.id===id)}:{name:'',activeIngredient:'',formulationCode:'',concentration:'',concentrationUnit:'g/L'};if(!edit.id&&id)edit={};draw()}
 function closeModal(){modalTargetIndex=null;detailId=null;edit={};draw()}
 async function saveProduct(){const target=modalTargetIndex;const rec={...edit,concentration:edit.concentration===''?null:edit.concentration};const r=await api.run('product',rec);if(r.error){toast(r.error);return}S=r;toast(r.msg);if(target!==null){const p=S.db.products.find(x=>x.name.toLowerCase()===String(rec.name).trim().toLowerCase());if(p)F.products[target]={...F.products[target],id:p.id,name:p.name,formulationCode:p.formulationCode,activeIngredient:p.activeIngredient}}edit={};modalTargetIndex=null;syncTheme();draw()}
-async function addTreatment(){const r=await run('add',{...F,products:F.products.slice(0,n)});if(r){F.treatment='';F.products=[blank(),blank(),blank()];draw()}}
+async function addTreatment(){
+  const r=await run('add',{...F,products:F.products.slice()});
+  if(r){F={treatment:'',volume:F.volume||'200',products:[blank()]};querySession='';draw()}
+}
 async function convertDose(){const r=await api.run('convert',conv);if(r.error){toast(r.error);return}S=r;conv.out=r.result;draw()}
-async function reuseCalculation(id){const r=await run('reuse',{id});if(r){page='calc';n=Math.min(3,r.db.sessionResults[r.db.sessionResults.length-1]?.products?.length||1);draw()}}
+async function reuseCalculation(id){
+  const c=S.db.calculations.find(x=>String(x.id)===String(id));
+  if(!c)return;
+  F={treatment:c.treatment,volume:String(c.sprayVolume),products:c.products.map(p=>({id:S.db.products.find(x=>x.name===p.name)?.id||'',name:p.name,formulationCode:p.formulationCode,activeIngredient:p.activeIngredient,dose:String(p.dose)}))};
+  page='calc';detailId=null;draw();toast('Tratamento carregado na calculadora.');
+}
 function showDetails(id){detailId=id;draw()}
 function removeTreatment(id){if(api.confirm('Remover este tratamento da lista?'))run('remove',{id})}
 function clearSession(){if(api.confirm('Limpar todos os tratamentos adicionados?'))run('remove')}
 function tile(cls,icon,title,description,action){return `<div class="card calc-tile" role="button" tabindex="0" onclick="${action}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${action}}"><div class="icon-tile ${cls}">${icons[icon]}</div><div class="tilecopy"><div class="tiletitle">${title}</div><p class="tiletext">${description}</p><div class="tileaction">Abrir ${title==='Conversão de dose'?'conversão':'calculadora'} <span>→</span></div></div></div>`}
-function home(){return `<div class="title-row"><div><div class="eyebrow">VISÃO GERAL</div><h1 class="title">Início</h1><div class="subtitle">Escolha o cálculo que deseja realizar.</div></div></div><div class="grid-main">${tile('i-blue','bottle','1 produto','Calcule a dose de um produto para cada recipiente.','n=1;setPage(\'calc\')')}${tile('i-violet','mix','Mistura dupla','Calcule dois produtos no mesmo tratamento.','n=2;setPage(\'calc\')')}${tile('i-green','trip','Mistura tripla','Calcule três produtos separadamente.','n=3;setPage(\'calc\')')}${tile('i-amber','convert','Conversão de dose','Converta ingrediente ativo em produto comercial.','setPage(\'conversion\')')}</div><div class="shortcut-heading"><div class="sectiontitle">Acesso rápido</div><div class="sectionhint">Consulte e organize seus dados</div></div><div class="shortcut-grid"><div class="card shortcut" role="button" tabindex="0" onclick="setPage('history')"><div class="icon-tile i-blue">${icons.history}</div><div class="shortcut-copy"><div class="shortcut-title">Cálculos salvos</div><div class="shortcut-desc">Consulte tratamentos anteriores e exporte relatórios.</div></div><div class="arrow">→</div></div><div class="card shortcut" role="button" tabindex="0" onclick="setPage('products')"><div class="icon-tile i-violet">${icons.product}</div><div class="shortcut-copy"><div class="shortcut-title">Produtos cadastrados</div><div class="shortcut-desc">Gerencie nome comercial, ingrediente ativo e formulação.</div></div><div class="arrow">→</div></div></div>`}
-function liveResults(){let result=null;try{result=api.preview({...F,products:F.products.slice(0,n)})}catch{}if(!result)return `<div class="empty-live">Preencha produto, formulação e dose. As quantidades calculadas aparecerão aqui.</div>`;return result.products.map(p=>`<div class="live-product"><div class="live-prod-title">${esc(p.name)}</div><div class="live-prod-sub">Dose aplicada: ${fmt(p.dose)} ${p.doseUnit} · Volume: ${fmt(result.sprayVolume)} L/ha</div>${amountGrid(p)}${p.stock?'<div class="warning">Quantidade inferior a 0,1 mL para o recipiente de 100 mL. Considere preparar uma solução estoque.</div>':''}</div>`).join('')}
+function home(){return `<div class="title-row"><div><div class="eyebrow">VISÃO GERAL</div><h1 class="title">Início</h1><div class="subtitle">Monte protocolos com tratamentos simples ou misturas, sem separar as operações.</div></div></div><div class="grid-main">${tile('i-blue','bottle','Calcular dose','Adicione tratamentos com um, dois ou três produtos no mesmo protocolo.','setPage(\'calc\')')}${tile('i-amber','convert','Conversão de dose','Converta ingrediente ativo em produto comercial.','setPage(\'conversion\')')}</div><div class="shortcut-heading"><div class="sectiontitle">Acesso rápido</div><div class="sectionhint">Consulte e organize seus dados</div></div><div class="shortcut-grid"><div class="card shortcut" role="button" tabindex="0" onclick="setPage('history')"><div class="icon-tile i-blue">${icons.history}</div><div class="shortcut-copy"><div class="shortcut-title">Cálculos salvos</div><div class="shortcut-desc">Consulte tratamentos anteriores e exporte relatórios.</div></div><div class="arrow">→</div></div><div class="card shortcut" role="button" tabindex="0" onclick="setPage('products')"><div class="icon-tile i-violet">${icons.product}</div><div class="shortcut-copy"><div class="shortcut-title">Produtos cadastrados</div><div class="shortcut-desc">Gerencie nome comercial, ingrediente ativo e formulação.</div></div><div class="arrow">→</div></div></div>`}
+function liveResults(){
+  let result=null;
+  try{result=api.preview({...F,products:F.products.slice()})}catch{}
+  if(!result)return `<div class="unified-empty-live">Selecione um produto e informe a dose para visualizar as quantidades calculadas.</div>`;
+  return result.products.map(p=>`<div class="unified-live-product">
+    <div class="unified-live-name">${esc(p.name)} <span class="unified-physical ${p.form==='Sólido'?'solid':''}">${p.form==='Sólido'?'SÓLIDO':'LÍQUIDO'}</span></div>
+    <div class="unified-live-meta">Dose aplicada: ${fmt(p.dose)} ${p.doseUnit} · Volume: ${fmt(result.sprayVolume)} L/ha</div>
+    <div class="unified-live-amounts">
+      <div class="unified-live-amount"><div class="unified-live-amount-label">RECIPIENTE DE 100 mL</div><div class="unified-live-amount-value">${fmt(p.q100)} <small>${p.unit}</small></div></div>
+      <div class="unified-live-amount"><div class="unified-live-amount-label">RECIPIENTE DE 2 L</div><div class="unified-live-amount-value">${fmt(p.q2000)} <small>${p.unit}</small></div></div>
+    </div>
+    ${p.stock?'<div class="unified-stock">Quantidade inferior a 0,1 mL para o recipiente de 100 mL. Considere preparar uma solução estoque.</div>':''}
+  </div>`).join('');
+}
 function summaryProducts(products){return products.map(p=>`<div class="product-name">${esc(p.name)}</div><div class="product-meta">${esc(p.formulationCode)} · ${esc(p.form)}</div>`).join('')}
 function joinedAmounts(products,key){return products.map(p=>`${fmt(p[key])} ${p.unit}`).join(' + ')}
-function sessionRows(){return S.db.sessionResults.map(r=>`<div class="treatment-row"><div class="treatment-tag">${esc(r.treatment)}</div><div>${summaryProducts(r.products)}</div><div class="miniamount"><span>100 mL</span>${joinedAmounts(r.products,'q100')}</div><div class="miniamount"><span>2 L</span>${joinedAmounts(r.products,'q2000')}</div><div class="table-actions"><span class="status">Calculado</span><button class="action" onclick="removeTreatment(${js(r.id)})" title="Remover">Remover</button></div></div>`).join('')}
-function calcPage(){return `<div class="title-row"><div><div class="eyebrow">CALCULADORA</div><h1 class="title">Calcular dose</h1><div class="subtitle">Informe o tratamento e os produtos para visualizar as quantidades por recipiente.</div></div><div class="seg">${[1,2,3].map(i=>`<button class="${n===i?'selected':''}" onclick="setMode(${i})">${i===1?'1 produto':i===2?'Mistura dupla':'Mistura tripla'}</button>`).join('')}</div></div><div class="calc-layout"><div class="card form-card"><div class="cardhead"><h2>Dados do tratamento</h2><span class="step">ETAPA 1 DE 2</span></div><div class="fields"><div class="field"><label for="treatment">Tratamento</label><input id="treatment" value="${esc(F.treatment)}" placeholder="Ex.: T1" oninput="F.treatment=this.value"></div><div class="field"><label for="volume">Volume de calda (L/ha)</label><input id="volume" inputmode="decimal" value="${esc(F.volume)}" oninput="F.volume=this.value;refreshLive()"></div></div><div class="cardhead"><h2>Produtos</h2><span class="step">${n} ${n===1?'PRODUTO':'PRODUTOS'}</span></div>${F.products.slice(0,n).map((p,i)=>`<div class="product-block"><div class="product-head"><div class="product-label"><span>${i+1}</span>Produto ${i+1}</div><button class="quick-add" onclick="openProductModal('',${i})">+ Cadastrar produto</button></div><div class="product-fields"><div class="field"><label for="product-${i}">Produto comercial</label><select id="product-${i}" onchange="selectProduct(${i},this.value)"><option value="">Selecione um produto cadastrado</option>${S.db.products.map(x=>`<option value="${esc(x.id)}" ${x.id===p.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select><small>${p.activeIngredient?'Ingrediente ativo: '+esc(p.activeIngredient):S.db.products.length?'Selecione o produto da lista ou cadastre um novo.':'Nenhum produto cadastrado ainda.'}</small></div><div class="field"><label>Formulação</label><div class="field-readonly">${p.formulationCode?esc(p.formulationCode)+' · '+esc(physical(p.formulationCode)||''):'Automática após selecionar'}</div></div><div class="field dose-field"><label for="dose-${i}">Dose (${isSolid(p.formulationCode)?'g':'L'}/ha)</label><input id="dose-${i}" inputmode="decimal" placeholder="Ex.: ${isSolid(p.formulationCode)?'50':'0,6'}" value="${esc(p.dose)}" oninput="F.products[${i}].dose=this.value;refreshLive()"></div></div></div>`).join('')}<div class="buttonrow"><button class="primary" onclick="addTreatment()">＋ Adicionar tratamento</button><span class="textlink">Os tratamentos serão reunidos em uma única lista.</span></div></div><div class="card live-card" id="live"><div class="live-top"><h2>Resultado do cálculo</h2>${F.products.slice(0,n).some(p=>p.formulationCode)?`<span class="formula-state">${F.products.slice(0,n).filter(p=>p.formulationCode).map(p=>physical(p.formulationCode)+' · '+p.formulationCode).join(' / ')}</span>`:''}</div><div class="live-caption">Quantidade de produto comercial por recipiente</div><div id="live-content">${liveResults()}</div><div class="live-foot"><span class="dot"></span> Quantidades atualizadas conforme os dados informados.</div></div></div>${S.db.sessionResults.length?`<div class="card results-list"><div class="listhead"><h2>Tratamentos adicionados <span style="color:var(--muted2);font-weight:500">(${S.db.sessionResults.length})</span></h2><div class="listbuttons"><button class="smallbtn" onclick="clearSession()">Limpar lista</button><button class="smallbtn" onclick="run('export',{source:'sessionResults'})">Exportar Excel</button><button class="smallbtn blue" onclick="run('save')">Salvar no histórico</button></div></div><div class="treatment-row" style="border-top:0;padding-top:4px"><div class="subcell">TRATAMENTO</div><div class="subcell">PRODUTOS</div><div class="subcell">DOSE · 100 mL</div><div class="subcell">DOSE · 2 L</div><div></div></div>${sessionRows()}</div>`:''}`}
+function sessionRows(){
+  const items=S.db.sessionResults.filter(r=>(r.treatment+' '+r.products.map(p=>p.name).join(' ')).toLowerCase().includes(querySession.toLowerCase()));
+  return items.map(r=>`<div class="unified-treatment">
+    <div class="unified-treatment-name">${esc(r.treatment)}</div>
+    <div class="unified-treatment-products">${r.products.map((p,i)=>`${i?'<span class="unified-plus">+</span>':''}<span class="unified-product-inline">${esc(p.name)}<small>${esc(p.formulationCode)}</small></span>`).join('')}</div>
+    <div class="unified-qty">${esc(joinedAmounts(r.products,'q100'))}</div>
+    <div class="unified-qty">${esc(joinedAmounts(r.products,'q2000'))}</div>
+    <button class="unified-remove-treatment" onclick="removeTreatment(${js(r.id)})" title="Remover tratamento">×</button>
+  </div>`).join('')||`<div class="empty-state">${querySession?'Nenhum tratamento corresponde à busca.':'Adicione o primeiro tratamento ao protocolo.'}</div>`;
+}
+function calcPage(){
+  const rows=F.products.map((p,i)=>`<div class="unified-product-row">
+    <div class="field"><label for="product-${i}">Produto comercial</label><select id="product-${i}" onchange="selectProduct(${i},this.value)"><option value="">Selecione um produto</option>${S.db.products.map(x=>`<option value="${esc(x.id)}" ${x.id===p.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>
+    <div class="field"><label>Formulação</label><div class="unified-formula"><span class="unified-formula-code">${p.formulationCode?esc(p.formulationCode):'—'}</span>${p.formulationCode?`<span class="unified-physical ${isSolid(p.formulationCode)?'solid':''}">${isSolid(p.formulationCode)?'SÓLIDO':'LÍQUIDO'}</span>`:''}</div></div>
+    <div class="field"><label for="dose-${i}">Dose (${isSolid(p.formulationCode)?'g':'L'}/ha)</label><div class="unified-dose"><input id="dose-${i}" inputmode="decimal" placeholder="Ex.: ${isSolid(p.formulationCode)?'50':'0,6'}" value="${esc(p.dose)}" oninput="F.products[${i}].dose=this.value;refreshLive()"><span class="unified-dose-unit">${isSolid(p.formulationCode)?'g/ha':'L/ha'}</span></div></div>
+    <button class="unified-remove" onclick="removeProductRow(${i})" title="Remover produto" ${F.products.length===1?'style="visibility:hidden"':''}>×</button>
+  </div>`).join('');
+  return `<div class="unified-calc">
+    <div class="unified-heading"><div><div class="eyebrow">CALCULADORA</div><h1 class="title">Calcular dose</h1><div class="subtitle">Adicione tratamentos ao mesmo protocolo. Cada tratamento pode ter de um a três produtos.</div></div><span class="unified-muted">Composição independente por tratamento</span></div>
+    <div class="unified-top">
+      <section class="card unified-form">
+        <div class="unified-cardhead"><h2>Novo tratamento</h2><span class="unified-count">${F.products.length} ${F.products.length===1?'produto':'produtos'}</span></div>
+        <div class="unified-fields">
+          <div class="field"><label for="treatment">Identificação do tratamento</label><input id="treatment" value="${esc(F.treatment)}" placeholder="Ex.: T1" oninput="F.treatment=this.value"></div>
+          <div class="field"><label for="volume">Volume de calda (L/ha)</label><input id="volume" inputmode="decimal" value="${esc(F.volume)}" placeholder="Ex.: 200" oninput="F.volume=this.value;refreshLive()"></div>
+        </div>
+        <div class="unified-products-head"><strong>Produtos deste tratamento</strong><button class="unified-register-product" onclick="openProductModal('',F.products.length-1)">＋ Cadastrar produto</button></div>
+        <div class="unified-product-rows" id="unified-product-rows">${rows}</div>
+        <div class="unified-form-footer"><button class="unified-add-product" onclick="addProductRow()" ${F.products.length>=3?'disabled':''}>＋ Adicionar outro produto</button><div style="display:flex;align-items:center;gap:10px"><span class="unified-hint">Cálculo atualizado automaticamente.</span><button class="primary unified-submit" onclick="addTreatment()">＋ Adicionar tratamento</button></div></div>
+      </section>
+      <aside class="card unified-live"><div class="unified-live-head"><h2>Resultado do cálculo</h2><span class="unified-count">${esc(F.treatment||'Novo tratamento')} · ${F.products.length} ${F.products.length===1?'produto':'produtos'}</span></div><div class="unified-live-caption">Quantidade de produto comercial por recipiente</div><div id="live-content">${liveResults()}</div><div class="unified-live-foot"><span class="dot"></span> Quantidades atualizadas conforme os dados informados.</div></aside>
+    </div>
+    <section class="card unified-list">
+      <div class="unified-list-head"><div class="unified-list-title">Tratamentos adicionados <small id="unified-session-count">${S.db.sessionResults.length} no protocolo</small></div>
+        <div class="unified-list-tools"><div class="unified-search"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input placeholder="Buscar tratamento" value="${esc(querySession)}" oninput="querySession=this.value;const list=$('unified-treatment-list');if(list)list.innerHTML=sessionRows();"></div><button class="unified-smallbtn" onclick="clearSession()">Limpar lista</button></div>
+      </div>
+      <div class="unified-list-labels"><div>TRAT.</div><div>PRODUTOS DO TRATAMENTO</div><div>DOSE · 100 mL</div><div>DOSE · 2 L</div><div></div></div>
+      <div class="unified-treatment-list" id="unified-treatment-list">${sessionRows()}</div>
+      <div class="unified-list-foot"><div class="unified-footnote">Cada tratamento pode ter um número diferente de produtos. Todos permanecem no mesmo protocolo.</div><div class="unified-foot-buttons"><button class="unified-smallbtn" onclick="run('export',{source:'sessionResults'})">Exportar Excel</button><button class="unified-smallbtn primary-lite" onclick="run('save')">Salvar no histórico</button></div></div>
+    </section>
+  </div>`;
+}
 function historyPage(){const items=S.db.calculations.filter(c=>(c.treatment+' '+c.products.map(p=>p.name).join(' ')).toLowerCase().includes(queryHistory.toLowerCase()));return `<div class="title-row"><div><div class="eyebrow">ARQUIVO</div><h1 class="title">Cálculos salvos</h1><div class="subtitle">Consulte seus tratamentos e exporte os resultados em Excel.</div></div><button class="primary" onclick="run('export',{source:'calculations'})">Exportar todos</button></div><div class="toolbar"><div class="search"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input id="history-search" placeholder="Buscar por tratamento ou produto" value="${esc(queryHistory)}" oninput="queryHistory=this.value;draw();const q=$('history-search');q.focus();q.setSelectionRange(q.value.length,q.value.length)"></div><div class="spacer"></div><span class="sectionhint">${items.length} registro(s)</span></div><div class="card tablecard"><table class="table"><thead><tr><th>TRATAMENTO</th><th>PRODUTOS</th><th>DOSE · 100 mL</th><th>DOSE · 2 L</th><th>DATA</th><th></th></tr></thead><tbody>${items.map(c=>{const id=js(c.id),date=c.createdAt?new Date(c.createdAt).toLocaleDateString('pt-BR'):'—';return `<tr><td><strong>${esc(c.treatment)}</strong><span class="subcell">${fmt(c.sprayVolume)} L/ha</span></td><td>${c.products.map(p=>`<strong>${esc(p.name)}</strong><span class="subcell">${esc(p.formulationCode)} · ${esc(p.form)}</span>`).join('')}</td><td><strong>${esc(joinedAmounts(c.products,'q100'))}</strong></td><td><strong>${esc(joinedAmounts(c.products,'q2000'))}</strong></td><td>${date}</td><td><div class="table-actions"><button class="action" onclick="showDetails(${id})">Abrir</button><button class="action" onclick="reuseCalculation(${id})">Reutilizar</button><button class="action" onclick="run('export',{source:'calculations',id:${id}})">Excel</button><button class="action" onclick="deleteCalculation(${id})">Excluir</button></div></td></tr>`}).join('')||`<tr><td colspan="6"><div class="empty-state">${queryHistory?'Nenhum cálculo corresponde à busca.':'Ainda não há cálculos salvos no histórico.'}</div></td></tr>`}</tbody></table></div>`}
 async function deleteCalculation(id){if(api.confirm('Excluir este cálculo do histórico?'))run('delete',{kind:'calculations',id})}
 function productPage(){const items=S.db.products.filter(p=>(p.name+' '+p.activeIngredient).toLowerCase().includes(queryProducts.toLowerCase())&&(formulationFilter==='all'||p.formulationCode===formulationFilter));return `<div class="title-row"><div><div class="eyebrow">CADASTRO</div><h1 class="title">Produtos cadastrados</h1><div class="subtitle">Organize seus produtos comerciais, ingredientes ativos e formulações.</div></div><button class="primary" onclick="openProductModal()">＋ Cadastrar produto</button></div><div class="toolbar"><div class="search"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input id="product-search" placeholder="Buscar produto ou ingrediente ativo" value="${esc(queryProducts)}" oninput="queryProducts=this.value;draw();const q=$('product-search');q.focus();q.setSelectionRange(q.value.length,q.value.length)"></div><div class="spacer"></div><select class="filter-select" aria-label="Filtrar formulação" onchange="formulationFilter=this.value;draw()"><option value="all">Todas as formulações</option>${[...new Set(S.db.products.map(p=>p.formulationCode))].sort().map(c=>`<option value="${esc(c)}" ${formulationFilter===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div><div class="card tablecard"><table class="table"><thead><tr><th>PRODUTO COMERCIAL</th><th>INGREDIENTE ATIVO</th><th>FORMULAÇÃO</th><th>ESTADO FÍSICO</th><th>CONCENTRAÇÃO</th><th></th></tr></thead><tbody>${items.map(p=>`<tr><td><strong>${esc(p.name)}</strong><span class="subcell">Produto comercial</span></td><td>${esc(p.activeIngredient)}</td><td><span class="tag">${esc(p.formulationCode)}</span></td><td><span class="phys">● ${esc(p.form||physical(p.formulationCode))}</span></td><td>${p.concentration?`${fmt(p.concentration)} ${esc(p.concentrationUnit||'')}`:'—'}</td><td><div class="table-actions"><button class="action" onclick="openProductModal(${js(p.id)})">Editar</button><button class="action" onclick="deleteProduct(${js(p.id)})">Excluir</button></div></td></tr>`).join('')||`<tr><td colspan="6"><div class="empty-state">${queryProducts?'Nenhum produto corresponde à busca.':'Nenhum produto cadastrado. Use “Cadastrar produto” para adicionar o primeiro.'}</div></td></tr>`}</tbody></table></div>`}
@@ -91,7 +233,11 @@ function productModal(){const formulations=formOptions();return `<div class="ove
 function updateConcentrationUnit(){const unit=$('edit-unit');if(!unit)return;const solid=isSolid(edit.formulationCode);unit.value=solid?'g/kg':'g/L';edit.concentrationUnit=unit.value}
 function detailsModal(){const c=S.db.calculations.find(x=>x.id===detailId);if(!c)return '';return `<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal wide"><div class="modalhead"><h3>Detalhes do tratamento ${esc(c.treatment)}</h3><button class="close" onclick="closeModal()" aria-label="Fechar">×</button></div><div class="modaldesc">Volume de calda: ${fmt(c.sprayVolume)} L/ha · ${c.createdAt?new Date(c.createdAt).toLocaleString('pt-BR'):'Data não informada'}</div>${c.products.map(p=>`<div class="detail-block"><div class="detail-title">${esc(p.name)}</div><div class="detail-meta">${esc(p.activeIngredient||'')} ${p.activeIngredient?'· ':''}${esc(p.formulationCode)} · ${esc(p.form)}</div><div class="detail-amounts"><span>100 mL: <strong>${fmt(p.q100)} ${esc(p.unit)}</strong></span><span>2 L: <strong>${fmt(p.q2000)} ${esc(p.unit)}</strong></span></div></div>`).join('')}<div class="modalactions"><button class="secondary" onclick="closeModal()">Fechar</button><button class="primary" onclick="reuseCalculation(${js(c.id)})">Reutilizar tratamento</button></div></div></div>`}
 function draw(){if(!S)return;const navKeys=Object.keys(labels);$('nav').innerHTML=navKeys.map(k=>`<button data-page="${k}" class="${page===k?'active':''}" onclick="setPage('${k}')"><svg viewBox="0 0 24 24">${navIcons[k]}</svg>${labels[k]}</button>`).join('');$('crumb').textContent=labels[page];$('page').innerHTML=({home,calc:calcPage,history:historyPage,products:productPage,conversion:conversionPage})[page]();$('modal-root').innerHTML=detailId?detailsModal():(edit&&Object.keys(edit).length?productModal():'')}
-function refreshLive(){if($('live-content'))$('live-content').innerHTML=liveResults()}
+function refreshLive(){
+  if($('live-content'))$('live-content').innerHTML=liveResults();
+  const h=document.querySelector('.unified-live-head .unified-count');
+  if(h)h.textContent=(F.treatment||'Novo tratamento')+' · '+F.products.length+' '+(F.products.length===1?'produto':'produtos');
+}
 async function boot(){const r=await api.run('load');if(r.error){toast(r.error);return}S=r;syncTheme();draw()}
 boot();
 </script>
