@@ -176,7 +176,7 @@ async function writeReportWorkbook(file, sheetName, headers, rows, widths, optio
         if (typeof cell.value === 'number' && Number.isFinite(cell.value)) {
           cell.numFmt = '0.########';
           cell.alignment = { vertical: 'middle', horizontal: 'right' };
-        } else if (typeof cell.value === 'string' && /^[=+\\-@\\t\\r]/.test(cell.value)) {
+        } else if (typeof cell.value === 'string' && /^[=+\-@\t\r]/.test(cell.value)) {
           cell.quotePrefix = true;
         }
       });
@@ -190,7 +190,7 @@ async function writeReportWorkbook(file, sheetName, headers, rows, widths, optio
         if (typeof cell.value === 'number' && Number.isFinite(cell.value)) {
           cell.alignment = { vertical: 'middle', horizontal: 'left' };
         }
-        if (typeof cell.value === 'string' && /^[=+\\-@\\t\\r]/.test(cell.value)) cell.quotePrefix = true;
+        if (typeof cell.value === 'string' && /^[=+\-@\t\r]/.test(cell.value)) cell.quotePrefix = true;
       });
     }
   });
