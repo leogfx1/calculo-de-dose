@@ -59,7 +59,7 @@ assert(html.includes('openEvaluationCreate(${id})'), 'Protocolos salvos devem pe
 assert(html.includes('Ficha de avaliação'), 'A ficha deve estar identificada na interface.');
 assert(html.indexOf("curve:'Curva dose-resposta'") < html.indexOf("evaluations:'Ficha de avaliação'"), 'A ficha deve ficar logo abaixo da curva no menu.');
 const homeStart = html.indexOf('function home(){');
-const homeEnd = html.indexOf('\\nfunction liveResults()', homeStart);
+const homeEnd = html.indexOf('\nfunction liveResults()', homeStart);
 const homeMarkup = html.slice(homeStart, homeEnd);
 assert(homeMarkup.includes("tile('i-violet','evaluation','Ficha de avaliação'"), 'A ficha deve ficar junto das duas ferramentas principais na dashboard.');
 assert(!homeMarkup.includes("onclick=\\"setPage('evaluations')\\""), 'A ficha não deve permanecer no acesso rápido.');
