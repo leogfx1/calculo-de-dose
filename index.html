@@ -815,7 +815,7 @@ let evaluationCreate={title:'',species:'',crop:'',design:'DBC',repetitions:5,tre
 let activeEvaluationId=null;
 let activeEvaluationPeriodId='p7';
 
-function getEvaluationProtocol(){return (S?.db?.protocols||[]).find(p=>p.id===evaluationCreate.protocolId)||null}
+function getEvaluationProtocol(){return (S?.db?.protocols||[]).find(p=>p.id===evaluationCreate.protocolId)||null}\nfunction setEvaluationProtocol(value){evaluationCreate.protocolId=value;evaluationCreate.factorAssignments=[];draw()}
 function openEvaluationCreate(protocolId=''){
   evaluationCreate={title:'',species:'',crop:'',design:'DBC',repetitions:5,treatmentCount:7,protocolId:protocolId||'',structure:'individual',factors:[{name:'Fator A',levelsText:''},{name:'Fator B',levelsText:''}],factorAssignments:[]};
   evaluationCreateModal=true;draw();
@@ -900,8 +900,8 @@ function evaluationCreateView(){
       <div class="field"><label for="eval-crop">Cultura</label><input id="eval-crop" value="${esc(evaluationCreate.crop)}" placeholder="Ex.: Soja" oninput="evaluationCreate.crop=this.value"></div>
       <div class="field"><label for="eval-design">Delineamento</label><select id="eval-design" onchange="evaluationCreate.design=this.value">${options([['DBC','DBC'],['DIC','DIC'],['Outro','Outro']],evaluationCreate.design)}</select></div>
       <div class="field"><label for="eval-reps">Número de repetições</label><input id="eval-reps" type="number" min="1" max="30" value="${evaluationCreate.repetitions}" oninput="evaluationCreate.repetitions=this.value"></div>
-      <div class="field full"><label for="eval-protocol">Vincular protocolo de aplicação (opcional)</label><select id="eval-protocol" onchange="evaluationCreate.protocolId=this.value;draw()">${protocolOptions}</select><small>Selecione um protocolo para importar a identificação dos tratamentos, produtos e doses.</small></div>
-      ${selected?'<div class="field full"><div class="evaluation-origin">Protocolo vinculado: '+esc(selected.name)+' · '+preview.length+' tratamentos</div><div class="eval-preview-list">'+treatmentPreview+'</div></div>':'<div class="field"><label for="eval-count">Número de tratamentos</label><input id="eval-count" type="number" min="1" max="100" value="'+esc(evaluationCreate.treatmentCount)+'" oninput="evaluationCreate.treatmentCount=this.value"><small>Sem protocolo, os tratamentos serão criados como T1, T2, T3...</small></div>'}
+      <div class="field full"><label for="eval-protocol">Vincular protocolo de aplicação (opcional)</label><select id="eval-protocol" onchange="setEvaluationProtocol(this.value)">${protocolOptions}</select><small>Selecione um protocolo para importar a identificação dos tratamentos, produtos e doses.</small></div>
+      ${selected?'<div class="field full"><div class="evaluation-origin">Protocolo vinculado: '+esc(selected.name)+' · '+preview.length+' tratamentos</div><div class="eval-preview-list">'+treatmentPreview+'</div></div>':'<div class="field"><label for="eval-count">Número de tratamentos</label><input id="eval-count" type="number" min="1" max="100" value="'+esc(evaluationCreate.treatmentCount)+'" onchange="evaluationCreate.treatmentCount=this.value;draw()"><small>Sem protocolo, os tratamentos serão criados como T1, T2, T3...</small></div>'}
       <div class="field full"><label for="eval-structure">Estrutura experimental</label><select id="eval-structure" onchange="setEvaluationStructure(this.value)"><option value="individual" ${evaluationCreate.structure==='individual'?'selected':''}>Tratamentos individuais (não fatorial)</option><option value="factorial" ${evaluationCreate.structure==='factorial'?'selected':''}>Experimento fatorial</option></select><small>Em experimentos fatoriais, informe os fatores e associe os níveis a cada tratamento.</small></div>
       ${evaluationCreate.structure==='factorial'?evaluationFactorialConfiguration():''}
     </div>
