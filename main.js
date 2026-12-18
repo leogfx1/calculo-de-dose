@@ -39,6 +39,80 @@ const actions = {
     db.curveProtocols.unshift(protocol);
     return `Protocolo de curva "${protocol.name}" salvo com ${protocol.curves.length} curva(s).`;
   },
+  createEvaluation(d, out) {
+    const title = String(d.title || '').trim();
+    if (!title) throw new Error('Informe um nome para a ficha de avaliação.');
+    const repetitions = Number(d.repetitions);
+    if (!Number.isInteger(repetitions) || repetitions < 1 || repetitions > 30)
+      throw new Error('O número de repetições deve estar entre 1 e 30.');
+    const protocol = d.protocolId ? db.protocols.find(p => p.id === d.protocolId) : null;
+    if (d.protocolId && !protocol) throw new Error('O protocolo selecionado não foi encontrado.');
+    let treatments;
+    if (protocol) {
+      treatments = copy(protocol.treatments || []).map((t, i) => ({
+        ...t,
+        id: core.makeId(),
+        treatment: String(t.treatment || `T${i + 1}`),
+        products: copy(t.products || []),
+      }));
+    } else {
+      const count = Number(d.treatmentCount || 7);
+      if (!Number.isInteger(count) || count < 1 || count > 100)
+        throw new Error('O número de tratamentos deve estar entre 1 e 100.');
+      treatments = Array.from({ length: count }, (_, i) => ({
+        id: core.makeId(),
+        treatment: `T${i + 1}`,
+        products: [],
+        manual: true,
+      }));
+    }
+    if (!treatments.length) throw new Error('O protocolo não possui tratamentos para importar.');
+    const linkedAt = core.now();
+    const sheet = {
+      id: core.makeId(),
+      title,
+      species: String(d.species || '').trim(),
+      crop: String(d.crop || '').trim(),
+      design: String(d.design || 'DBC'),
+      repetitions,
+      protocolId: protocol ? protocol.id : null,
+      protocolName: protocol ? protocol.name : '',
+      protocolLinkedAt: protocol ? linkedAt : null,
+      treatments,
+      periods: [7, 14, 21, 28, 35].map(day => ({
+        id: `p${day}`, day, date: '', reference: 'DAA',
+      })),
+      activeVariable: 'control',
+      reference: 'DAA',
+      referenceOther: '',
+      data: {},
+      createdAt: linkedAt,
+      updatedAt: linkedAt,
+    };
+    db.evaluationSheets.unshift(sheet);
+    out.evaluationSheet = sheet;
+    return protocol
+      ? `Ficha criada e vinculada ao protocolo "${protocol.name}".`
+      : 'Ficha de avaliação criada.';
+  },
+  saveEvaluation(d) {
+    const sheet = db.evaluationSheets.find(item => item.id === d.id);
+    if (!sheet) throw new Error('Ficha de avaliação não encontrada.');
+    if (!Array.isArray(d.periods) || !d.periods.length) throw new Error('Adicione pelo menos uma época de avaliação.');
+    if (d.periods.some(period => !Number.isInteger(Number(period.day)) || Number(period.day) < 0 || Number(period.day) > 999))
+      throw new Error('Confira os dias das épocas de avaliação.');
+    sheet.periods = copy(d.periods);
+    sheet.data = copy(d.data || {});
+    sheet.activeVariable = String(d.activeVariable || sheet.activeVariable || 'control');
+    sheet.reference = String(d.reference || sheet.reference || 'DAA');
+    sheet.referenceOther = String(d.referenceOther || '');
+    sheet.updatedAt = core.now();
+    return 'Avaliação salva.';
+  },
+  deleteEvaluation(d) {
+    db.evaluationSheets = db.evaluationSheets.filter(item => item.id !== d.id);
+    return 'Ficha de avaliação excluída.';
+  },
   reuse(d) {
     const fromLegacy = db.calculations.find(c => c.id === d.id);
     const fromProtocol = db.protocols.flatMap(p => p.treatments || []).find(c => c.id === d.id);
@@ -129,6 +203,7 @@ app.whenReady().then(() => {
   }
   if (!Array.isArray(db.protocols)) db.protocols = [];
   if (!Array.isArray(db.curveProtocols)) db.curveProtocols = [];
+  if (!Array.isArray(db.evaluationSheets)) db.evaluationSheets = [];
   win = new BrowserWindow({ width: 1280, height: 860, minWidth: 640, minHeight: 480, resizable: true, backgroundColor: '#f5f7fb',
     autoHideMenuBar: true, titleBarStyle: 'hidden', titleBarOverlay: { color: '#ffffff', symbolColor: '#64748b', height: 36 }, webPreferences: { preload: path.join(__dirname, 'preload.js') } });
   win.removeMenu();
