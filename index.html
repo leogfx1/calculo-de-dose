@@ -887,7 +887,6 @@ function evaluationFactorialConfiguration(){
     (levelsValid?'<div class="eval-preview-list"><table class="table" style="min-width:100%"><thead><tr><th>Tratamento</th>'+factors.map(f=>'<th>'+esc(f.name)+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="eval-empty-note">Informe o nome e pelo menos dois níveis para cada fator. Depois, associe os níveis a cada tratamento.</div>')+
     '<div class="eval-empty-note">A ordem automática segue a combinação cartesiana dos níveis, com o último fator variando mais rapidamente. Você pode ajustar cada associação manualmente.</div></div>';
 }
-function closeEvaluationCreate(){evaluationCreateModal=false;draw()}
 function evaluationCreateView(){
   const protocols=S.db.protocols||[],selected=getEvaluationProtocol();
   const preview=selected?(selected.treatments||[]):[];
