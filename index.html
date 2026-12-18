@@ -907,16 +907,21 @@ function assignEvaluationFactorCombinations(){
 }
 function evaluationFactorialConfiguration(){
   const factors=evaluationDraftFactors(),treatments=evaluationDraftTreatments(),combinations=evaluationFactorCombinations(factors);
+  const combinationCount=evaluationFactorCombinationCount(factors),levelsValid=combinationCount>0,protocol=getEvaluationProtocol();
   const assignments=treatments.map((_,i)=>getEvaluationFactorAssignment(i,factors,treatments.length));
-  const levelsValid=factors.length>=2&&factors.every(f=>f.name&&f.levels.length>=2);
   const rows=treatments.map((t,i)=>'<tr><td>'+(t.treatment||('T'+(i+1)))+'</td>'+factors.map((factor,j)=>{
     const key='fator_'+(j+1),selected=assignments[i][key];
     return '<td><select class="filter-select" style="width:100%" aria-label="'+esc(factor.name)+' para '+esc(t.treatment||('T'+(i+1)))+'" onchange="setEvaluationFactorAssignment('+i+','+j+',this.value)"><option value="">Selecionar nível</option>'+factor.levels.map(level=>'<option value="'+esc(level)+'" '+(level===selected?'selected':'')+'>'+esc(level)+'</option>').join('')+'</select></td>';
   }).join('')+'</tr>').join('');
+  const buttonLabel=protocol?'Atribuir combinações aos tratamentos':'Gerar '+(combinationCount||'')+' tratamentos automaticamente';
+  const countSummary=levelsValid?combinationCount+' combinações possíveis'+(protocol?' · '+treatments.length+' tratamentos no protocolo':' · '+combinationCount+' tratamentos serão criados'):'informe pelo menos dois níveis por fator';
+  const protocolWarning=protocol&&levelsValid&&treatments.length!==combinationCount?'<div class="eval-empty-note">O protocolo vinculado possui '+treatments.length+' tratamentos, mas os fatores geram '+combinationCount+' combinações. Não é possível fazer a associação automática com quantidades diferentes.</div>':'';
+  const tooMany=factors.length>=2&&factors.every(f=>f.name&&f.levels.length>=2)&&!combinationCount?'<div class="eval-empty-note">O fatorial excede o limite de 100 tratamentos. Reduza o número de níveis.</div>':'';
   return '<div class="field full"><div class="shortcut-heading"><div><div class="sectiontitle">Configuração fatorial</div><div class="sectionhint">Informe os fatores e os níveis que compõem cada tratamento.</div></div><button class="evaluation-create-link" onclick="addEvaluationFactor()" '+(evaluationCreate.factors.length>=5?'disabled':'')+'>＋ Adicionar fator</button></div>'+
     '<div class="modalgrid">'+evaluationCreate.factors.map((factor,i)=>'<div class="card" style="padding:10px"><div class="field"><label>Nome do fator '+(i+1)+'</label><input value="'+esc(factor.name)+'" placeholder="Ex.: Herbicida" onchange="setEvaluationFactorName('+i+',this.value)"></div><div class="field" style="margin-top:8px"><label>Níveis (separados por ponto e vírgula)</label><input value="'+esc(factor.levelsText)+'" placeholder="Ex.: A1; A2; A3" onchange="setEvaluationFactorLevels('+i+',this.value)"></div>'+(evaluationCreate.factors.length>2?'<button class="action" onclick="removeEvaluationFactor('+i+')">Remover fator</button>':'')+'</div>').join('')+'</div>'+
-    '<div class="shortcut-heading"><div><div class="sectiontitle">Combinação por tratamento</div><div class="sectionhint">'+treatments.length+' tratamentos · '+(levelsValid?combinations.length+' combinação(ões) possíveis':'informe pelo menos dois níveis por fator')+'</div></div><button class="evaluation-create-link" onclick="assignEvaluationFactorCombinations()" '+(!levelsValid||combinations.length!==treatments.length?'disabled':'')+'>Atribuir combinações automaticamente</button></div>'+
-    (levelsValid?'<div class="eval-preview-list"><table class="table" style="min-width:100%"><thead><tr><th>Tratamento</th>'+factors.map(f=>'<th>'+esc(f.name)+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="eval-empty-note">Informe o nome e pelo menos dois níveis para cada fator. Depois, associe os níveis a cada tratamento.</div>')+
+    '<div class="shortcut-heading"><div><div class="sectiontitle">Combinação por tratamento</div><div class="sectionhint">'+countSummary+'</div></div><button class="evaluation-create-link" onclick="assignEvaluationFactorCombinations()" '+(!levelsValid?'disabled':'')+'>'+buttonLabel+'</button></div>'+
+    (levelsValid?'<div class="eval-preview-list"><table class="table" style="min-width:100%"><thead><tr><th>Tratamento</th>'+factors.map(f=>'<th>'+esc(f.name)+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="eval-empty-note">Informe o nome e pelo menos dois níveis para cada fator. Depois, gere as combinações automaticamente.</div>')+
+    protocolWarning+tooMany+
     '<div class="eval-empty-note">A ordem automática segue a combinação cartesiana dos níveis, com o último fator variando mais rapidamente. Você pode ajustar cada associação manualmente.</div></div>';
 }
 function evaluationCreateView(){
