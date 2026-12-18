@@ -64,7 +64,7 @@ const actions = {
     const r = core.convert(d.state, d.ia, d.conc, d.basis, d.unit);
     out.result = { text: core.fmt(r.amount), unit: r.unit };
   },
-  export(d) {
+  async export(d) {
     let rows;
     if (d.source === 'protocols') {
       const selected = db.protocols.filter(p => !d.id || p.id === d.id);
@@ -77,16 +77,16 @@ const actions = {
       ? (db.protocols.find(p => p.id === d.id)?.name || 'Protocolo')
       : d.source === 'protocols' ? 'Protocolos_Salvos' : 'Relatorio_de_Doses';
     const target = askSave(`${base.replace(/[\\/:*?"<>|]/g, '_')}.xlsx`, xlsx);
-    if (target) { core.exportXlsx(rows, target); return 'Relatório Excel salvo.'; }
+    if (target) { await core.exportXlsx(rows, target); return 'Relatório Excel salvo.'; }
   },
-  exportCurveProtocol(d) {
+  async exportCurveProtocol(d) {
     const protocols = d.id
       ? db.curveProtocols.filter(p => p.id === d.id)
       : d.curves ? [{ name: d.name || 'Curvas calculadas', curves: d.curves }] : db.curveProtocols;
     if (!protocols.length || !protocols.some(p => (p.curves || []).length)) throw new Error('Não há curvas para exportar.');
     const base = d.id ? (protocols[0].name || 'Protocolo_de_curva') : d.curves ? 'Curvas_calculadas' : 'Protocolos_de_curva';
     const target = askSave(`${base.replace(/[\\/:*?"<>|]/g, '_')}.xlsx`, xlsx);
-    if (target) { core.exportCurveXlsx(protocols, target); return 'Planilha de curvas salva.'; }
+    if (target) { await core.exportCurveXlsx(protocols, target); return 'Planilha de curvas salva.'; }
   },
   backup() {
     const target = askSave('Backup_Calculo_de_Dose.json', json);
@@ -98,10 +98,10 @@ const actions = {
   },
 };
 
-ipcMain.handle('run', (_e, action, data = {}) => {
+ipcMain.handle('run', async (_e, action, data = {}) => {
   try {
     const out = {};
-    out.msg = actions[action](data, out);
+    out.msg = await actions[action](data, out);
     fs.writeFileSync(file + '.tmp', JSON.stringify(db, null, 2));
     fs.renameSync(file + '.tmp', file);
     return { ...out, db, formulations: core.formulations, aliases: core.aliases };
