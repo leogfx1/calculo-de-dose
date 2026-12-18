@@ -6,9 +6,65 @@ const inlineScripts = [...html.matchAll(new RegExp('<script>([\\s\\S]*?)<\\/scri
 assert(inlineScripts.length > 0, 'A interface deve conter seu script principal.');
 inlineScripts.forEach((match, i) => new vm.Script(match[1], { filename: `index.html inline script ${i + 1}` }));
 new vm.Script(fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8'), { filename: 'main.js' });
+const uiFactorStart = html.indexOf('function getEvaluationProtocol()');
+const uiFactorEnd = html.indexOf('\nfunction evaluationCreateView()', uiFactorStart);
+assert(uiFactorStart >= 0 && uiFactorEnd > uiFactorStart, 'As funções de configuração fatorial devem estar presentes.');
+let factorDrawCount = 0, factorToast = '';
+const factorElements = {
+  'eval-factor-auto-btn': { disabled: true, textContent: '' },
+  'eval-factor-summary': { textContent: '' },
+  'eval-factor-treatment-count': { textContent: '—' },
+};
+const factorUi = {
+  evaluationCreate: {
+    title: '', species: '', crop: '', design: 'DBC', repetitions: 4,
+    treatmentCount: 7, protocolId: '', structure: 'factorial',
+    factors: [{ name: 'Fator A', levelsText: '' }, { name: 'Fator B', levelsText: '' }],
+    factorAssignments: [],
+  },
+  S: { db: { protocols: [] } },
+  $: id => factorElements[id] || null,
+  draw: () => { factorDrawCount++; },
+  toast: message => { factorToast = message; },
+};
+vm.runInNewContext(html.slice(uiFactorStart, uiFactorEnd), factorUi, { filename: 'WeedLab factorial UI helpers' });
+factorUi.setEvaluationFactorName(0, 'Herbicida');
+factorUi.setEvaluationFactorLevels(0, 'Glyphosate; Glufosinate');
+factorUi.setEvaluationFactorName(1, 'Dose');
+factorUi.setEvaluationFactorLevels(1, '0,5x; 1,0x; 1,5x');
+assert.strictEqual(factorUi.evaluationFactorCombinationCount(), 6, 'O fatorial 2 × 3 deve gerar seis combinações.');
+assert.strictEqual(factorUi.evaluationDraftTreatments().length, 6, 'Sem protocolo, os seis tratamentos devem ser gerados pelo fatorial.');
+assert.strictEqual(factorElements['eval-factor-auto-btn'].disabled, false, 'O botão deve habilitar assim que os níveis estiverem válidos.');
+assert.strictEqual(factorElements['eval-factor-treatment-count'].textContent, 6, 'A contagem exibida deve acompanhar o fatorial.');
+assert.strictEqual(factorDrawCount, 0, 'Editar nomes e níveis não deve redesenhar e remover o botão antes do clique.');
+factorUi.assignEvaluationFactorCombinations();
+assert.strictEqual(factorUi.evaluationCreate.factorAssignments.length, 6, 'O botão automático deve atribuir as seis combinações.');
+assert.strictEqual(factorUi.getEvaluationFactorAssignment(0, factorUi.evaluationDraftFactors(), 6).fator_1, 'Glyphosate');
+assert.strictEqual(factorUi.getEvaluationFactorAssignment(0, factorUi.evaluationDraftFactors(), 6).fator_2, '0,5x');
+assert.strictEqual(factorUi.getEvaluationFactorAssignment(5, factorUi.evaluationDraftFactors(), 6).fator_1, 'Glufosinate');
+assert.strictEqual(factorUi.getEvaluationFactorAssignment(5, factorUi.evaluationDraftFactors(), 6).fator_2, '1,5x');
+assert(factorToast.includes('6 tratamentos'), 'A geração automática deve confirmar a quantidade criada.');
+const linkedProtocol = { id: 'p1', name: 'Protocolo herbicidas', treatments: Array.from({length:6},(_,i)=>({treatment:'T'+(i+1)})) };
+factorUi.S.db.protocols = [linkedProtocol];
+factorUi.openEvaluationCreate();
+factorUi.setEvaluationProtocol('p1');
+assert.strictEqual(factorUi.evaluationCreate.title, 'Protocolo herbicidas', 'Ao selecionar protocolo, o nome deve preencher o campo do experimento.');
+factorUi.openEvaluationCreate('p1');
+assert.strictEqual(factorUi.evaluationCreate.title, 'Protocolo herbicidas', 'Ao iniciar a ficha diretamente de um protocolo, o nome também deve ser preenchido.');
+const mainSource = fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8');
+assert(mainSource.includes('As combinações fatoriais devem estar todas presentes uma única vez.'), 'O backend deve rejeitar combinações fatoriais repetidas ou incompletas.');
+
 assert(html.includes('function evaluationExpandedPage(sheet)'), 'A ficha deve oferecer modo expandido.');
 assert(html.includes('openEvaluationCreate(${id})'), 'Protocolos salvos devem permitir criar uma ficha vinculada.');
 assert(html.includes('Ficha de avaliação'), 'A ficha deve estar identificada na interface.');
+assert(html.indexOf("curve:'Curva dose-resposta'") < html.indexOf("evaluations:'Ficha de avaliação'"), 'A ficha deve ficar logo abaixo da curva no menu.');
+const homeStart = html.indexOf('function home(){');
+const homeEnd = html.indexOf('\nfunction liveResults()', homeStart);
+const homeMarkup = html.slice(homeStart, homeEnd);
+assert(homeMarkup.includes("tile('i-violet','evaluation','Ficha de avaliação'"), 'A ficha deve ficar junto das duas ferramentas principais na dashboard.');
+assert(!homeMarkup.includes("onclick=\\"setPage('evaluations')\\""), 'A ficha não deve permanecer no acesso rápido.');
+assert(homeMarkup.includes('monte curvas dose-resposta, organize protocolos e registre avaliações experimentais'), 'A descrição inicial deve refletir as funcionalidades experimentais.');
+
 const near = (a, b) => assert(Math.abs(a - b) < 1e-8, `${a} != ${b}`);
 const one = (code, dose) => c.treatment('T', '200', [{ name: 'p', formulationCode: code, dose }]).products[0];
 
