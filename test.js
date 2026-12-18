@@ -62,7 +62,7 @@ const homeStart = html.indexOf('function home(){');
 const homeEnd = html.indexOf('\nfunction liveResults()', homeStart);
 const homeMarkup = html.slice(homeStart, homeEnd);
 assert(homeMarkup.includes("tile('i-violet','evaluation','Ficha de avaliação'"), 'A ficha deve ficar junto das duas ferramentas principais na dashboard.');
-assert(!homeMarkup.includes("onclick=\\"setPage('evaluations')\\""), 'A ficha não deve permanecer no acesso rápido.');
+assert(!homeMarkup.includes('<div class="shortcut-title">Ficha de avaliação</div>'), 'A ficha não deve permanecer no acesso rápido.');
 assert(homeMarkup.includes('monte curvas dose-resposta, organize protocolos e registre avaliações experimentais'), 'A descrição inicial deve refletir as funcionalidades experimentais.');
 
 const near = (a, b) => assert(Math.abs(a - b) < 1e-8, `${a} != ${b}`);
