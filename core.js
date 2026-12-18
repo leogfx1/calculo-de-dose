@@ -286,19 +286,20 @@ async function writeRawWorkbook(file, dataHeaders, dataRows, metadataRows) {
   workbook.creator = 'Cálculo de Dose';
   workbook.lastModifiedBy = 'Cálculo de Dose';
   const dataSheet = workbook.addWorksheet('Dados_R');
-  dataSheet.addRow(dataHeaders);
+  dataSheet.columns = dataHeaders.map((header, index) => ({
+    header,
+    key: 'column' + (index + 1),
+    width: Math.max(12, Math.min(28, String(header).length + (index === dataHeaders.length - 1 ? 5 : 3))),
+  }));
   dataRows.forEach(row => dataSheet.addRow(row.map(value =>
     typeof value === 'string' ? safeReportText(value) : value
   )));
   dataSheet.views = [{ state: 'frozen', ySplit: 1 }];
-  dataSheet.columns = dataHeaders.map((header, index) => ({
-    width: Math.max(12, Math.min(28, String(header).length + (index === dataHeaders.length - 1 ? 5 : 3))),
-  }));
   const metaSheet = workbook.addWorksheet('Metadados');
-  metaSheet.addRows([['Campo', 'Informação'], ...metadataRows.map(row => row.map(value =>
+  metaSheet.columns = [{ header: 'Campo', width: 28 }, { header: 'Informação', width: 72 }];
+  metadataRows.forEach(row => metaSheet.addRow(row.map(value =>
     typeof value === 'string' ? safeReportText(value) : value
-  ))]);
-  metaSheet.columns = [{ width: 28 }, { width: 72 }];
+  )));
   await workbook.xlsx.writeFile(file);
 }
 
