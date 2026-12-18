@@ -67,6 +67,34 @@ const actions = {
       }));
     }
     if (!treatments.length) throw new Error('O protocolo não possui tratamentos para importar.');
+    let factorial = null;
+    if (d.structure === 'factorial') {
+      if (!Array.isArray(d.factors) || d.factors.length < 2 || d.factors.length > 5)
+        throw new Error('Um experimento fatorial deve ter de 2 a 5 fatores.');
+      const names = new Set();
+      factorial = { factors: d.factors.map((factor, index) => {
+        const name = String(factor.name || '').trim();
+        const levels = Array.isArray(factor.levels) ? factor.levels.map(level => String(level).trim()).filter(Boolean) : [];
+        const key = name.toLocaleLowerCase('pt-BR');
+        if (!name || names.has(key)) throw new Error('Informe nomes únicos para todos os fatores.');
+        names.add(key);
+        if (levels.length < 2 || new Set(levels.map(level => level.toLocaleLowerCase('pt-BR'))).size !== levels.length)
+          throw new Error('O fator "' + name + '" deve possuir pelo menos dois níveis diferentes.');
+        return { name, levels };
+      }) };
+      if (!Array.isArray(d.factorAssignments) || d.factorAssignments.length !== treatments.length)
+        throw new Error('Associe os níveis dos fatores a todos os tratamentos.');
+      treatments.forEach((treatment, treatmentIndex) => {
+        const assignment = d.factorAssignments[treatmentIndex] || {};
+        treatment.factorLevels = {};
+        factorial.factors.forEach((factor, factorIndex) => {
+          const level = String(assignment['fator_' + (factorIndex + 1)] || '');
+          if (!factor.levels.includes(level))
+            throw new Error('Associe um nível do fator "' + factor.name + '" ao tratamento ' + treatment.treatment + '.');
+          treatment.factorLevels['fator_' + (factorIndex + 1)] = level;
+        });
+      });
+    }
     const linkedAt = core.now();
     const sheet = {
       id: core.makeId(),
@@ -74,6 +102,8 @@ const actions = {
       species: String(d.species || '').trim(),
       crop: String(d.crop || '').trim(),
       design: String(d.design || 'DBC'),
+      structure: factorial ? 'factorial' : 'individual',
+      factorial,
       repetitions,
       protocolId: protocol ? protocol.id : null,
       protocolName: protocol ? protocol.name : '',
@@ -116,6 +146,16 @@ const actions = {
   deleteEvaluation(d) {
     db.evaluationSheets = db.evaluationSheets.filter(item => item.id !== d.id);
     return 'Ficha de avaliação excluída.';
+  },
+  async exportEvaluationR(d) {
+    const sheet = db.evaluationSheets.find(item => item.id === d.id);
+    if (!sheet) throw new Error('Ficha de avaliação não encontrada.');
+    const base = String(sheet.title || 'Ficha_de_avaliacao').replace(/[\\/:*?"<>|]/g, '_');
+    const target = askSave(base + '_Dados_R.xlsx', xlsx);
+    if (target) {
+      await core.exportEvaluationR(sheet, target);
+      return 'Planilha para análise no R salva.';
+    }
   },
   reuse(d) {
     const fromLegacy = db.calculations.find(c => c.id === d.id);
