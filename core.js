@@ -167,14 +167,11 @@ async function writeReportWorkbook(file, sheetName, headers, rows, widths) {
     row.height = 23;
     row.eachCell(cell => {
       cell.alignment = { vertical: 'middle', wrapText: true };
-      cell.border = {
-        bottom: { style: 'hair', color: { argb: 'FFDCE4EE' } },
-      };
+      cell.border = { bottom: { style: 'hair', color: { argb: 'FFDCE4EE' } } };
       if (typeof cell.value === 'number' && Number.isFinite(cell.value)) {
         cell.numFmt = '0.########';
         cell.alignment = { vertical: 'middle', horizontal: 'right' };
       } else if (typeof cell.value === 'string' && /^[=+\-@\t\r]/.test(cell.value)) {
-        // Impede que texto fornecido pelo usuário seja interpretado como fórmula.
         cell.quotePrefix = true;
       }
     });
@@ -193,18 +190,9 @@ async function exportXlsx(calcs, file) {
   const hasProtocol = calcs.some(c => str(c.protocolName));
   const headers = [
     ...(hasProtocol ? ['Protocolo'] : []),
-    'Tratamento',
-    'Produto comercial',
-    'Ingrediente ativo',
-    'Formulação',
-    'Estado físico',
-    'Volume de calda (L/ha)',
-    'Dose comercial',
-    'Unidade da dose',
-    'Quantidade para 100 mL',
-    'Unidade',
-    'Quantidade para 2 L',
-    'Unidade',
+    'Tratamento', 'Produto comercial', 'Ingrediente ativo', 'Formulação', 'Estado físico',
+    'Volume de calda (L/ha)', 'Dose comercial', 'Unidade da dose',
+    'Quantidade para 100 mL', 'Unidade', 'Quantidade para 2 L', 'Unidade',
   ];
   const widths = [
     ...(hasProtocol ? [28] : []),
@@ -234,19 +222,9 @@ async function exportCurveXlsx(protocols, file) {
   if (!Array.isArray(protocols) || !protocols.length || !protocols.some(p => (p.curves || []).length))
     throw new Error('Não há curvas para exportar.');
   const headers = [
-    'Protocolo de curva',
-    'Produto comercial',
-    'Formulação',
-    'Estado físico',
-    'Nível',
-    'Fator',
-    'Dose comercial',
-    'Unidade da dose',
-    'Volume de calda (L/ha)',
-    'Quantidade para 100 mL',
-    'Unidade',
-    'Quantidade para 2 L',
-    'Unidade',
+    'Protocolo de curva', 'Produto comercial', 'Formulação', 'Estado físico',
+    'Nível', 'Fator', 'Dose comercial', 'Unidade da dose', 'Volume de calda (L/ha)',
+    'Quantidade para 100 mL', 'Unidade', 'Quantidade para 2 L', 'Unidade',
   ];
   const widths = [28, 28, 13, 14, 10, 12, 17, 15, 20, 21, 10, 19, 10];
   const rows = [];
@@ -273,7 +251,7 @@ async function exportCurveXlsx(protocols, file) {
 
 function convert(st, iaDose, concentration, basis = 'ia', unit = '') {
   const ia = parseNumber(iaDose);
-  let conc = parseNumber(concentration);
+  const conc = parseNumber(concentration);
   if (ia <= 0) throw new Error('Informe a dose do ingrediente ativo maior que zero.');
   if (conc <= 0) throw new Error('Informe uma concentração maior que zero.');
   if (st === L) {
@@ -282,32 +260,6 @@ function convert(st, iaDose, concentration, basis = 'ia', unit = '') {
   }
   if (st === S) return { amount: ia / (unit === '% m/m' ? conc * 10 : conc) * 1000, unit: 'g/ha' };
   throw new Error('Selecione o estado físico do produto.');
-}
-
-function exportXlsx(calcs, file) {
-  if (!calcs.length) throw new Error('Não há tratamentos para exportar.');
-  const esc = xmlText;
-  const list = (c, k) => c.products.map(p => `${p.name} — ${fmt(p[k])} ${p.unit}`).join('\n');
-  const hasProtocol = calcs.some(c => str(c.protocolName));
-  const rows = hasProtocol
-    ? [['Protocolo', 'Tratamento', 'Dose para 100 mL', 'Dose para 2 L'], ...calcs.map(c => [c.protocolName || '', c.treatment, list(c, 'q100'), list(c, 'q2000')])]
-    : [['Tratamento', 'Dose para 100 mL', 'Dose para 2 L'], ...calcs.map(c => [c.treatment, list(c, 'q100'), list(c, 'q2000')])];
-  const columns = hasProtocol ? 'ABCD' : 'ABC';
-  const xml = rows.map((r, i) => {
-    const qtyIndex = hasProtocol ? 2 : 1;
-    const height = i ? Math.min(100, Math.max(28, 18 * r[qtyIndex].split('\n').length)) : 25;
-    return `<row r="${i + 1}" ht="${height}" customHeight="1">` + r.map((v, j) =>
-      `<c r="${columns[j]}${i + 1}" t="inlineStr" s="${i ? 2 : 1}"><is><t xml:space="preserve">${esc(v)}</t></is></c>`).join('') + '</row>';
-  }).join('');
-  const files = {};
-  for (const n of ['[Content_Types].xml', '_rels/.rels', 'xl/workbook.xml', 'xl/_rels/workbook.xml.rels', 'xl/styles.xml'])
-    files[n] = new Uint8Array(fs.readFileSync(path.join(__dirname, 'xlsx', n)));
-  const cols = hasProtocol
-    ? '<col min="1" max="1" width="30" customWidth="1"/><col min="2" max="2" width="18" customWidth="1"/><col min="3" max="4" width="42" customWidth="1"/>'
-    : '<col min="1" max="1" width="22" customWidth="1"/><col min="2" max="3" width="42" customWidth="1"/>';
-  const lastColumn = hasProtocol ? 'D' : 'C';
-  files['xl/worksheets/sheet1.xml'] = strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="18"/><cols>${cols}</cols><sheetData>${xml}</sheetData><autoFilter ref="A1:${lastColumn}${rows.length}"/></worksheet>`);
-  fs.writeFileSync(file, zipSync(files));
 }
 
 // Lê dados.json ou um backup, no mesmo formato da versão em Python.
