@@ -392,15 +392,23 @@ function exportEvaluationR(sheet, file) {
     metadata.push(['Fator ' + (index + 1), factor.name]);
     metadata.push(['Níveis do fator ' + (index + 1), (factor.levels || []).join('; ')]);
   });
+  if (rows.length) {
+    const variableIndex = (isDbc ? 5 : 4) + factors.length;
+    const sampleVariable = String(rows[0][variableIndex] || '');
+    const samplePeriod = String(rows[0][variableIndex + 3] || '');
+    const quoteR = value => '"' + String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
+    metadata.push(['Filtro de exemplo', 'dados_sub <- subset(dados, variavel == ' + quoteR(sampleVariable) + ' & epoca == ' + quoteR(samplePeriod) + ')']);
+  }
+  metadata.push(['Observação sobre épocas', 'Para análise conjunta de épocas repetidas na mesma parcela, use uma abordagem de medidas repetidas/modelo misto; unidade_experimental identifica a parcela.']);
   if (factors.length) {
     const terms = factorHeaders.join(' * ');
     metadata.push(['Fórmula R sugerida', isDbc
-      ? 'aov(valor ~ ' + terms + ' + bloco, data = dados)'
-      : 'aov(valor ~ ' + terms + ', data = dados)']);
+      ? 'aov(valor ~ ' + terms + ' + bloco, data = dados_sub)'
+      : 'aov(valor ~ ' + terms + ', data = dados_sub)']);
   } else {
     metadata.push(['Fórmula R sugerida', isDbc
-      ? 'aov(valor ~ tratamento + bloco, data = dados)'
-      : 'aov(valor ~ tratamento, data = dados)']);
+      ? 'aov(valor ~ tratamento + bloco, data = dados_sub)'
+      : 'aov(valor ~ tratamento, data = dados_sub)']);
   }
   return writeRawWorkbook(file, headers, rows, metadata);
 }
