@@ -386,6 +386,7 @@ function exportEvaluationR(sheet, file) {
     ['Número de observações exportadas', rows.length],
     ['Unidade experimental', 'Cada unidade é identificada por tratamento e repetição; períodos e variáveis repetem o mesmo identificador.'],
     ['Formato', 'Dados longos (uma linha por repetição, variável e época); valores da coluna valor são numéricos.'],
+    ['Importação no R', 'dados <- readxl::read_excel(\'arquivo.xlsx\', sheet = \'Dados_R\')'],
   ];
   factors.forEach((factor, index) => {
     metadata.push(['Fator ' + (index + 1), factor.name]);
