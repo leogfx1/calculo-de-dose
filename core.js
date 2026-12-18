@@ -121,7 +121,7 @@ function reportNumber(value) {
   try { return parseNumber(value); } catch { return null; }
 }
 
-async function writeReportWorkbook(file, sheetName, headers, rows, widths) {
+async function writeReportWorkbook(file, sheetName, headers, rows, widths, options = {}) {
   if (!rows.length) throw new Error('Não há dados para exportar.');
   const workbook = new ExcelJS.Workbook();
   workbook.creator = 'Cálculo de Dose';
@@ -154,68 +154,79 @@ async function writeReportWorkbook(file, sheetName, headers, rows, widths) {
   sheet.pageMargins = { left: 0.25, right: 0.25, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 };
 
   const header = sheet.getRow(1);
-  header.height = 32;
+  header.height = options.simple ? 20 : 32;
   header.eachCell(cell => {
-    cell.font = { name: 'Aptos', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
-    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF244B70' } };
-    cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
-    cell.border = { bottom: { style: 'medium', color: { argb: 'FF183B5B' } } };
+    cell.font = options.simple
+      ? { name: 'Aptos', size: 11, bold: true }
+      : { name: 'Aptos', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+    cell.alignment = { vertical: 'middle', horizontal: options.simple ? 'left' : 'center', wrapText: true };
+    if (!options.simple) {
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF244B70' } };
+      cell.border = { bottom: { style: 'medium', color: { argb: 'FF183B5B' } } };
+    }
   });
 
   sheet.eachRow((row, rowNumber) => {
     if (rowNumber === 1) return;
-    row.height = 23;
-    row.eachCell(cell => {
-      cell.alignment = { vertical: 'middle', wrapText: true };
-      cell.border = { bottom: { style: 'hair', color: { argb: 'FFDCE4EE' } } };
-      if (typeof cell.value === 'number' && Number.isFinite(cell.value)) {
-        cell.numFmt = '0.########';
-        cell.alignment = { vertical: 'middle', horizontal: 'right' };
-      } else if (typeof cell.value === 'string' && /^[=+\-@\t\r]/.test(cell.value)) {
-        cell.quotePrefix = true;
-      }
-    });
-    if (rowNumber % 2 === 0) {
+    if (!options.simple) {
+      row.height = 23;
       row.eachCell(cell => {
-        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF5F8FC' } };
+        cell.alignment = { vertical: 'middle', wrapText: true };
+        cell.border = { bottom: { style: 'hair', color: { argb: 'FFDCE4EE' } } };
+        if (typeof cell.value === 'number' && Number.isFinite(cell.value)) {
+          cell.numFmt = '0.########';
+          cell.alignment = { vertical: 'middle', horizontal: 'right' };
+        } else if (typeof cell.value === 'string' && /^[=+\-@\t\r]/.test(cell.value)) {
+          cell.quotePrefix = true;
+        }
+      });
+      if (rowNumber % 2 === 0) {
+        row.eachCell(cell => {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF5F8FC' } };
+        });
+      }
+    } else {
+      row.eachCell(cell => {
+        if (typeof cell.value === 'number' && Number.isFinite(cell.value)) {
+          cell.alignment = { vertical: 'middle', horizontal: 'left' };
+        }
+        if (typeof cell.value === 'string' && /^[=+\-@\t\r]/.test(cell.value)) cell.quotePrefix = true;
       });
     }
   });
 
+  if (Array.isArray(options.numberFormats)) {
+    options.numberFormats.forEach((format, index) => {
+      if (format) sheet.getCell(index + 2, 3).numFmt = format;
+    });
+  }
   await workbook.xlsx.writeFile(file);
 }
 
-async function exportXlsx(calcs, file) {
+async function exportXlsx(calcs, file, recipient = '100') {
   if (!Array.isArray(calcs) || !calcs.length) throw new Error('Não há tratamentos para exportar.');
-  const hasProtocol = calcs.some(c => str(c.protocolName));
-  const headers = [
-    ...(hasProtocol ? ['Protocolo'] : []),
-    'Tratamento', 'Produto comercial', 'Ingrediente ativo', 'Formulação', 'Estado físico',
-    'Volume de calda (L/ha)', 'Dose comercial', 'Unidade da dose',
-    'Quantidade para 100 mL', 'Unidade', 'Quantidade para 2 L', 'Unidade',
-  ];
-  const widths = [
-    ...(hasProtocol ? [28] : []),
-    15, 28, 24, 13, 14, 19, 16, 15, 20, 10, 18, 10,
-  ];
-  const rows = calcs.flatMap(calculation =>
-    (calculation.products || []).map(product => [
-      ...(hasProtocol ? [calculation.protocolName || ''] : []),
+  const selected = String(recipient) === '2000' ? '2000' : '100';
+  const quantityKey = selected === '2000' ? 'q2000' : 'q100';
+  const unitLabel = selected === '2000' ? '2 L' : '100 mL';
+  const rows = [];
+  const numberFormats = [];
+  calcs.forEach(calculation => (calculation.products || []).forEach(product => {
+    rows.push([
       calculation.treatment || '',
       product.name || '',
-      product.activeIngredient || '',
-      product.formulationCode || '',
-      product.physicalState || product.form || '',
-      reportNumber(calculation.sprayVolume),
-      reportNumber(product.dose),
-      product.doseUnit || '',
-      reportNumber(product.q100),
-      product.unit || '',
-      reportNumber(product.q2000),
-      product.unit || '',
-    ])
+      reportNumber(product[quantityKey]),
+    ]);
+    const unit = product.unit === 'g' ? 'g' : 'mL';
+    numberFormats.push('0.########" ' + unit + '"');
+  }));
+  await writeReportWorkbook(
+    file,
+    'Doses ' + unitLabel,
+    ['Tratamento', 'Produto', 'Dose para o recipiente'],
+    rows,
+    [20, 34, 26],
+    { simple: true, numberFormats }
   );
-  await writeReportWorkbook(file, 'Relatório de doses', headers, rows, widths);
 }
 
 async function exportCurveXlsx(protocols, file) {

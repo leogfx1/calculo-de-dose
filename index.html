@@ -544,7 +544,7 @@ function calcPage(){
       </div>
       <div class="unified-list-labels"><div>TRAT.</div><div>PRODUTOS DO TRATAMENTO</div><div>QUANTIDADE · ${selectedRecipientLabel()}</div><div></div></div>
       <div class="unified-treatment-list" id="unified-treatment-list">${sessionRows()}</div>
-      <div class="unified-list-foot"><div class="unified-footnote">Cada tratamento pode ter um número diferente de produtos. Todos permanecem no mesmo protocolo.</div><div class="unified-foot-buttons"><button class="unified-smallbtn" onclick="run('export',{source:'sessionResults'})">Exportar Excel</button><button class="unified-smallbtn primary-lite" onclick="openSaveProtocolModal()">Salvar protocolo</button></div></div>
+      <div class="unified-list-foot"><div class="unified-footnote">Cada tratamento pode ter um número diferente de produtos. Todos permanecem no mesmo protocolo.</div><div class="unified-foot-buttons"><button class="unified-smallbtn" onclick="run('export',{source:'sessionResults',container:selectedContainer})">Exportar Excel</button><button class="unified-smallbtn primary-lite" onclick="openSaveProtocolModal()">Salvar protocolo</button></div></div>
     </section>
   </div>`;
 }
@@ -568,7 +568,7 @@ function historyPage(){
   const curveProtocols=(S.db.curveProtocols||[]).filter(p=>String(p.name||'').toLowerCase().includes(queryHistory.toLowerCase()));
   const isCurves=historyTab==='curves';
   const currentCount=isCurves?curveProtocols.length:protocols.length;
-  return `<div class="title-row"><div><div class="eyebrow">ARQUIVO</div><h1 class="title">Protocolos salvos</h1><div class="subtitle">Consulte os protocolos de aplicação e as curvas dose-resposta que você salvou.</div></div><button class="primary" onclick="${isCurves?"run('exportCurveProtocol',{all:true})":"run('export',{source:'protocols'})"}">Exportar todos</button></div>
+  return `<div class="title-row"><div><div class="eyebrow">ARQUIVO</div><h1 class="title">Protocolos salvos</h1><div class="subtitle">Consulte os protocolos de aplicação e as curvas dose-resposta que você salvou.</div></div><button class="primary" onclick="${isCurves?"run('exportCurveProtocol',{all:true})":"run('export',{source:'protocols',container:selectedContainer})"}">Exportar todos</button></div>
     <div class="protocol-tabs" role="tablist" aria-label="Tipo de protocolo"><button class="${!isCurves?'active':''}" role="tab" aria-selected="${!isCurves}" onclick="setHistoryTab('application')">Protocolos de aplicação</button><button class="${isCurves?'active':''}" role="tab" aria-selected="${isCurves}" onclick="setHistoryTab('curves')">Protocolos de curva</button></div>
     <div class="toolbar"><div class="search"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input id="history-search" placeholder="Buscar protocolo pelo nome" value="${esc(queryHistory)}" oninput="queryHistory=this.value;draw();const q=$('history-search');q.focus();q.setSelectionRange(q.value.length,q.value.length)"></div><div class="spacer"></div><span class="sectionhint">${currentCount} protocolo(s)</span></div>
     <div class="protocol-list">${!isCurves?protocols.map(p=>{
@@ -580,7 +580,7 @@ function historyPage(){
             <span class="protocol-title-text">${esc(p.name)}</span>
             <span class="protocol-chevron ${open?'expanded':''}"><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></span>
           </button>
-          <div class="protocol-card-actions"><button class="unified-smallbtn" onclick="run('export',{source:'protocols',id:${id}})">Exportar Excel</button><button class="protocol-delete" title="Excluir protocolo" onclick="deleteProtocol(${id})">×</button></div>
+          <div class="protocol-card-actions"><button class="unified-smallbtn" onclick="run('export',{source:'protocols',id:${id},container:selectedContainer})">Exportar Excel</button><button class="protocol-delete" title="Excluir protocolo" onclick="deleteProtocol(${id})">×</button></div>
         </div>
         ${open?`<div class="protocol-card-body">
           <div class="protocol-meta-line">${(p.treatments||[]).length} tratamento(s) neste protocolo · ${p.createdAt?new Date(p.createdAt).toLocaleDateString('pt-BR'):'data não informada'}</div>
