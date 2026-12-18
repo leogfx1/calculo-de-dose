@@ -832,13 +832,7 @@ function openEvaluationCreate(protocolId=''){
   evaluationCreateModal=true;draw();
 }
 function closeEvaluationCreate(){evaluationCreateModal=false;draw()}
-function setEvaluationStructure(value){evaluationCreate.structure=value;draw()}
-function evaluationDraftTreatments(){
-  const protocol=getEvaluationProtocol();
-  if(protocol)return protocol.treatments||[];
-  const count=Math.max(1,Math.min(100,Number(evaluationCreate.treatmentCount)||7));
-  return Array.from({length:count},(_,i)=>({treatment:'T'+(i+1)}));
-}
+function setEvaluationStructure(value){evaluationCreate.structure=value;evaluationCreate.factorAssignments=[];draw()}
 function evaluationDraftFactors(){
   return (evaluationCreate.factors||[]).map(f=>({
     name:String(f.name||'').trim(),
@@ -851,6 +845,21 @@ function evaluationFactorCombinations(factors){
     return combinations.flatMap(existing=>factor.levels.map(level=>[...existing,level]));
   },[[]]);
 }
+function evaluationFactorCombinationCount(factors=evaluationDraftFactors()){
+  if(factors.length<2||factors.some(f=>!f.name||f.levels.length<2))return 0;
+  const count=factors.reduce((total,factor)=>total*factor.levels.length,1);
+  return Number.isSafeInteger(count)&&count<=100?count:0;
+}
+function evaluationDraftTreatments(){
+  const protocol=getEvaluationProtocol();
+  if(protocol)return protocol.treatments||[];
+  if(evaluationCreate.structure==='factorial'){
+    const count=evaluationFactorCombinationCount();
+    if(count)return Array.from({length:count},(_,i)=>({treatment:'T'+(i+1)}));
+  }
+  const count=Math.max(1,Math.min(100,Number(evaluationCreate.treatmentCount)||7));
+  return Array.from({length:count},(_,i)=>({treatment:'T'+(i+1)}));
+}
 function getEvaluationFactorAssignment(treatmentIndex,factors,treatmentCount){
   const existing=evaluationCreate.factorAssignments[treatmentIndex]||{};
   const auto=evaluationFactorCombinations(factors);
@@ -861,12 +870,13 @@ function getEvaluationFactorAssignment(treatmentIndex,factors,treatmentCount){
     return [key,factors[i].levels.includes(value)?value:''];
   }));
 }
-function setEvaluationFactorName(index,value){evaluationCreate.factors[index].name=value;draw()}
-function setEvaluationFactorLevels(index,value){evaluationCreate.factors[index].levelsText=value;evaluationCreate.factorAssignments=[];draw()}
+// Não redesenha a interface ao sair dos campos de texto: assim o botão de geração não é removido antes do clique.
+function setEvaluationFactorName(index,value){evaluationCreate.factors[index].name=value}
+function setEvaluationFactorLevels(index,value){evaluationCreate.factors[index].levelsText=value;evaluationCreate.factorAssignments=[]}
 function addEvaluationFactor(){
   if(evaluationCreate.factors.length>=5)return;
   const index=evaluationCreate.factors.length;
-  evaluationCreate.factors.push({name:'Fator '+String.fromCharCode(65+index),levelsText:''});draw();
+  evaluationCreate.factors.push({name:'Fator '+String.fromCharCode(65+index),levelsText:''});evaluationCreate.factorAssignments=[];draw();
 }
 function removeEvaluationFactor(index){
   if(evaluationCreate.factors.length<=2)return;
@@ -878,10 +888,22 @@ function setEvaluationFactorAssignment(treatmentIndex,factorIndex,value){
   draw();
 }
 function assignEvaluationFactorCombinations(){
-  const factors=evaluationDraftFactors(),treatments=evaluationDraftTreatments(),combinations=evaluationFactorCombinations(factors);
-  if(combinations.length!==treatments.length){toast('O número de combinações fatoriais deve ser igual ao número de tratamentos para atribuição automática.');return}
+  const factors=evaluationDraftFactors(),combinationCount=evaluationFactorCombinationCount(factors);
+  if(!combinationCount){
+    const levelProduct=factors.length>=2?factors.reduce((total,factor)=>total*Math.max(0,factor.levels.length),1):0;
+    toast(levelProduct>100?'O fatorial ultrapassa o limite de 100 tratamentos. Reduza o número de níveis.':'Informe pelo menos dois fatores, cada um com nome e dois níveis ou mais.');
+    return;
+  }
+  const combinations=evaluationFactorCombinations(factors),protocol=getEvaluationProtocol();
+  const treatments=evaluationDraftTreatments();
+  if(protocol&&combinations.length!==treatments.length){
+    toast('O protocolo possui '+treatments.length+' tratamentos, mas o fatorial gera '+combinations.length+' combinações. Use um protocolo com a mesma quantidade ou crie a ficha sem protocolo.');
+    return;
+  }
+  if(!protocol)evaluationCreate.treatmentCount=combinations.length;
   evaluationCreate.factorAssignments=combinations.map(combo=>Object.fromEntries(combo.map((value,i)=>['fator_'+(i+1),value])));
   draw();
+  toast(combinations.length+' tratamentos e combinações fatoriais gerados automaticamente.');
 }
 function evaluationFactorialConfiguration(){
   const factors=evaluationDraftFactors(),treatments=evaluationDraftTreatments(),combinations=evaluationFactorCombinations(factors);
