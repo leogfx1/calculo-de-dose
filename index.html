@@ -300,6 +300,65 @@ html[data-theme="dark"] .curve-result-body{background:var(--surface-2)}
   .unified-product-rows{max-height:105px}
 }
 
+
+/* Ficha de avaliação */
+.evaluation-list{display:flex;flex-direction:column;gap:12px}
+.evaluation-card{padding:17px 19px;display:flex;align-items:center;gap:14px}
+.evaluation-card-icon{width:42px;height:42px;border-radius:12px;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center;flex:none}
+.evaluation-card-icon svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.evaluation-card-copy{flex:1;min-width:0}
+.evaluation-card-title{font-size:13px;font-weight:750;margin-bottom:5px}
+.evaluation-card-meta{font-size:10px;color:var(--muted);line-height:1.5}
+.evaluation-card-link{font-size:9px;color:var(--green);font-weight:700;margin-top:6px}
+.evaluation-card-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.evaluation-create-link{height:30px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--surface);color:var(--blue);font:700 9px "Segoe UI Variable","Segoe UI",Arial,sans-serif}
+.evaluation-create-link:hover{background:var(--blue-soft)}
+.evaluation-origin{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border-radius:8px;background:var(--green-soft);color:var(--green);font-size:9px;font-weight:700}
+.eval-preview-list{border:1px solid var(--line);border-radius:10px;background:var(--surface-2);padding:10px 12px;max-height:145px;overflow:auto}
+.eval-preview-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line-soft);font-size:10px}
+.eval-preview-item:last-child{border-bottom:0}
+.eval-fullscreen{position:fixed;inset:34px 0 0;z-index:30;background:var(--bg);display:flex;flex-direction:column;gap:12px;padding:20px 24px 18px;overflow:hidden}
+.eval-full-header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex:none}
+.eval-full-title{display:flex;align-items:center;gap:13px;min-width:0}
+.eval-full-title-icon{width:42px;height:42px;border-radius:12px;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center;flex:none}
+.eval-full-title-icon svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.eval-full-title h1{font-size:22px;letter-spacing:-.6px;margin:0 0 5px}
+.eval-full-sub{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eval-full-actions{display:flex;align-items:center;gap:8px;flex:none}
+.eval-controls{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:12px 15px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;flex:none}
+.eval-controls .field{min-width:145px;gap:5px}
+.eval-controls .field label{font-size:9px}
+.eval-controls select,.eval-controls input{height:34px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);padding:0 9px;font:500 10px "Segoe UI Variable","Segoe UI",Arial,sans-serif}
+.eval-periods{display:flex;align-items:center;gap:5px;margin-left:auto;flex-wrap:wrap}
+.eval-period{height:32px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--muted);font:700 9px "Segoe UI Variable","Segoe UI",Arial,sans-serif}
+.eval-period.active{background:var(--blue);border-color:var(--blue);color:#fff}
+.eval-period-add{width:32px;height:32px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--blue);font-size:17px}
+.eval-date{display:flex;align-items:center;gap:8px;font-size:9px;color:var(--muted);margin-left:4px}
+.eval-date input{width:142px}
+.eval-table-card{background:var(--surface);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow);flex:1;min-height:0;display:flex;flex-direction:column;padding:8px}
+.eval-table-scroll{overflow:auto;flex:1;min-height:0;border:1px solid var(--line);border-radius:8px}
+.eval-table{border-collapse:separate;border-spacing:0;width:100%;min-width:850px;text-align:center;font-variant-numeric:tabular-nums}
+.eval-table th{position:sticky;top:0;z-index:2;background:var(--surface-3);color:var(--muted);font-size:9px;font-weight:750;padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.eval-table thead tr:nth-child(2) th{top:32px}
+.eval-table td{padding:5px 7px;border-bottom:1px solid var(--line-soft);font-size:10px;white-space:nowrap}
+.eval-table tr:last-child td{border-bottom:0}
+.eval-table .eval-treatment-cell{text-align:left;min-width:170px;font-weight:700}
+.eval-table .eval-dose-cell{min-width:120px;color:var(--muted);font-size:9px}
+.eval-table input{width:100%;min-width:54px;height:30px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--text);padding:0 5px;text-align:center;font:500 10px "Segoe UI Variable","Segoe UI",Arial,sans-serif}
+.eval-table input:focus{outline:2px solid var(--blue);outline-offset:0;border-color:var(--blue)}
+.eval-table .eval-stat-cell{font-weight:750;background:var(--surface-2);min-width:66px}
+.eval-table .eval-cv-cell{color:var(--muted);min-width:60px}
+.eval-summary{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:11px 15px;display:flex;align-items:center;gap:12px;flex:none}
+.eval-summary-title{font-size:12px;font-weight:750;margin-right:5px}
+.eval-metric{padding:7px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);min-width:92px}
+.eval-metric-label{font-size:8px;color:var(--muted);margin-bottom:4px}
+.eval-metric-value{font-size:17px;font-weight:780;font-variant-numeric:tabular-nums}
+.eval-summary-spacer{flex:1}
+.eval-foot-actions{display:flex;gap:8px;align-items:center}
+.eval-empty-note{font-size:9px;color:var(--muted2);margin:0 5px 7px}
+.eval-manual-name{max-width:180px;text-align:left!important}
+@media(max-width:900px){.eval-fullscreen{padding:12px;gap:8px}.eval-full-header{align-items:flex-start}.eval-full-title h1{font-size:18px}.eval-full-sub{max-width:350px}.eval-controls{gap:7px;padding:9px}.eval-periods{margin-left:0}.eval-summary{flex-wrap:wrap}.eval-summary-title{width:100%}.eval-summary-spacer{display:none}.eval-foot-actions{margin-left:auto}.evaluation-card{align-items:flex-start;flex-wrap:wrap}.evaluation-card-actions{width:100%;justify-content:flex-end}}
+
 </style>
 </head>
 <body>
