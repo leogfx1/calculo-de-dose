@@ -46,8 +46,11 @@ assert.strictEqual(factorUi.getEvaluationFactorAssignment(5, factorUi.evaluation
 assert(factorToast.includes('6 tratamentos'), 'A geração automática deve confirmar a quantidade criada.');
 const linkedProtocol = { id: 'p1', name: 'Protocolo herbicidas', treatments: Array.from({length:6},(_,i)=>({treatment:'T'+(i+1)})) };
 factorUi.S.db.protocols = [linkedProtocol];
+factorUi.openEvaluationCreate();
+factorUi.setEvaluationProtocol('p1');
+assert.strictEqual(factorUi.evaluationCreate.title, 'Protocolo herbicidas', 'Ao selecionar protocolo, o nome deve preencher o campo do experimento.');
 factorUi.openEvaluationCreate('p1');
-assert.strictEqual(factorUi.evaluationCreate.title, 'Protocolo herbicidas', 'Ao vincular protocolo, o nome deve preencher o campo do experimento.');
+assert.strictEqual(factorUi.evaluationCreate.title, 'Protocolo herbicidas', 'Ao iniciar a ficha diretamente de um protocolo, o nome também deve ser preenchido.');
 const mainSource = fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8');
 assert(mainSource.includes('As combinações fatoriais devem estar todas presentes uma única vez.'), 'O backend deve rejeitar combinações fatoriais repetidas ou incompletas.');
 
