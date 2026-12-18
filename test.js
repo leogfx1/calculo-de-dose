@@ -1,4 +1,5 @@
 const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path'), c = require('./core');
+const { unzipSync } = require('fflate');
 const near = (a, b) => assert(Math.abs(a - b) < 1e-8, `${a} != ${b}`);
 const one = (code, dose) => c.treatment('T', '200', [{ name: 'p', formulationCode: code, dose }]).products[0];
 
@@ -98,6 +99,22 @@ c.exportCurveXlsx([curveProtocol], curveXlsx);
 assert(fs.existsSync(curveXlsx) && fs.statSync(curveXlsx).size > 1000);
 assert.strictEqual(fs.readFileSync(curveXlsx).readUInt32LE(0), 0x04034b50, 'A exportação de curvas deve gerar XLSX válido.');
 
+// Valida os arquivos internos do XLSX e as quebras de linha em misturas.
+const specialTreatment = c.treatment('T&<1>', '200', [
+  { name: 'Produto & A', formulationCode: 'SC', dose: '0,6' },
+  { name: 'Produto <B>', formulationCode: 'WG', dose: '50' },
+]);
+const mixedXlsx = path.join(os.tmpdir(), 'cdd-export-mistura-especiais.xlsx');
+c.exportXlsx([{ ...specialTreatment, protocolName: 'Área & ensaio' }], mixedXlsx);
+const mixedZip = unzipSync(new Uint8Array(fs.readFileSync(mixedXlsx)));
+assert(mixedZip['[Content_Types].xml'] && mixedZip['xl/workbook.xml'] && mixedZip['xl/worksheets/sheet1.xml']);
+const mixedSheetXml = new TextDecoder().decode(mixedZip['xl/worksheets/sheet1.xml']);
+assert(mixedSheetXml.includes('Área &amp; ensaio'));
+assert(mixedSheetXml.includes('Produto &amp; A'));
+assert(mixedSheetXml.includes('Produto &lt;B&gt;'));
+assert(mixedSheetXml.includes('&#10;'), 'Quebras de linha entre produtos devem ser codificadas no XML.');
+assert(!mixedSheetXml.includes('T&<1>'), 'Caracteres especiais não podem ser inseridos sem escape.');
+
 // Exportações preservam acentos e tratam caracteres XML inválidos em nomes.
 const specialCurve = JSON.parse(JSON.stringify(curveProtocol));
 specialCurve.name = 'Curva & teste <área>\u0001';
@@ -106,5 +123,10 @@ const specialXlsx = path.join(os.tmpdir(), 'cdd-export-caracteres-especiais.xlsx
 c.exportCurveXlsx([specialCurve], specialXlsx);
 assert(fs.existsSync(specialXlsx) && fs.statSync(specialXlsx).size > 1000);
 assert.strictEqual(fs.readFileSync(specialXlsx).readUInt32LE(0), 0x04034b50);
+const specialZip = unzipSync(new Uint8Array(fs.readFileSync(specialXlsx)));
+const specialSheetXml = new TextDecoder().decode(specialZip['xl/worksheets/sheet1.xml']);
+assert(specialSheetXml.includes('Curva &amp; teste &lt;área&gt;'));
+assert(specialSheetXml.includes('Herbicida "A" &amp; B'));
+assert(!specialSheetXml.includes('\u0001'), 'Controles inválidos para XML devem ser removidos.');
 
 console.log('Todos os testes passaram: misturas, protocolos de aplicação e de curva, migração de histórico, conversões e XLSX.');
