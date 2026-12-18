@@ -21,11 +21,18 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Reconstruir a interface HTML
+      - name: Validar interface unificada
         shell: pwsh
         run: |
-          node -e "require('fs').writeFileSync('index.html', require('zlib').gunzipSync(require('fs').readFileSync('index.html.gz')))"
-          if (-not (Test-Path index.html)) { throw 'Não foi possível reconstruir index.html.' }
+          if (-not (Test-Path index.html)) { throw 'index.html não encontrado.' }
+          $html = Get-Content index.html -Raw -Encoding UTF8
+          if ($html -notmatch 'function addProductRow' -or $html -notmatch 'Adicionar outro produto') {
+            throw 'A interface unificada não foi encontrada em index.html.'
+          }
+          if ($html -match 'function setMode\(') {
+            throw 'A interface antiga com seletor global de 1, 2 ou 3 produtos ainda está presente.'
+          }
+          Write-Host 'Interface unificada validada. O build usará diretamente index.html.'
 
       - name: Instalar dependências do build
         run: npm install --no-audit --no-fund
@@ -55,5 +62,5 @@ jobs:
           $tag = "electron-build-${{ github.run_number }}-${{ github.run_attempt }}"
           gh release create $tag "dist/Calculo de Dose.exe" `
             --title "Cálculo de Dose Electron - compilação ${{ github.run_number }}" `
-            --notes "Aplicativo desktop Electron para Windows 64 bits. Arquivo portátil único, sem instalação de dependências." `
+            --notes "Aplicativo desktop Electron para Windows 64 bits. Interface unificada; arquivo portátil único." `
             --latest
