@@ -1,5 +1,6 @@
 const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path'), c = require('./core');
-const { unzipSync } = require('fflate');
+const ExcelJS = require('exceljs-community');
+async function main() {
 const near = (a, b) => assert(Math.abs(a - b) < 1e-8, `${a} != ${b}`);
 const one = (code, dose) => c.treatment('T', '200', [{ name: 'p', formulationCode: code, dose }]).products[0];
 
@@ -64,12 +65,22 @@ assert.strictEqual(modern.protocols[0].treatments.length, 2);
 
 // Exportação inclui, na mesma planilha, os tratamentos de uma, duas e três formulações.
 const out = path.join(os.tmpdir(), 'cdd-protocolo-misto.xlsx');
-c.exportXlsx([t1, t2, t3], out);
+await c.exportXlsx([t1, t2, t3], out);
 assert(fs.existsSync(out) && fs.statSync(out).size > 1000);
 const outProtocol = path.join(os.tmpdir(), 'cdd-export-protocol.xlsx');
-c.exportXlsx(protocol.treatments.map(t => ({ ...t, protocolName: protocol.name })), outProtocol);
+await c.exportXlsx(protocol.treatments.map(t => ({ ...t, protocolName: protocol.name })), outProtocol);
 assert(fs.existsSync(outProtocol) && fs.statSync(outProtocol).size > 1000);
-assert.strictEqual(fs.readFileSync(outProtocol).readUInt32LE(0), 0x04034b50, 'O XLSX deve ser um arquivo ZIP válido.');
+const applicationBook = new ExcelJS.Workbook();
+await applicationBook.xlsx.readFile(outProtocol);
+const applicationSheet = applicationBook.getWorksheet('Relatório de doses');
+assert(applicationSheet, 'A planilha de doses deve poder ser reaberta.');
+assert.strictEqual(applicationSheet.rowCount, 1 + 6, 'Deve haver uma linha por produto, incluindo misturas.');
+assert.strictEqual(applicationSheet.getCell('A2').value, protocol.name);
+assert.strictEqual(applicationSheet.getCell('B2').value, 'T1');
+assert.strictEqual(applicationSheet.getCell('H2').value, 0.6);
+assert.strictEqual(applicationSheet.getCell('J2').value, 0.3);
+assert.strictEqual(typeof applicationSheet.getCell('J2').value, 'number', 'As quantidades devem ser valores numéricos reais.');
+assert(applicationSheet.autoFilter, 'O relatório deve incluir filtros nos cabeçalhos.');
 // Protocolos de curvas podem reunir curvas de vários herbicidas e preservar todos os níveis.
 const curveA = {
   id: 'curve-a',
@@ -95,38 +106,44 @@ const restoredCurves = c.read(curveBackup);
 assert.strictEqual(restoredCurves.curveProtocols.length, 1);
 assert.strictEqual(restoredCurves.curveProtocols[0].curves.length, 2);
 const curveXlsx = path.join(os.tmpdir(), 'cdd-export-curvas.xlsx');
-c.exportCurveXlsx([curveProtocol], curveXlsx);
+await c.exportCurveXlsx([curveProtocol], curveXlsx);
 assert(fs.existsSync(curveXlsx) && fs.statSync(curveXlsx).size > 1000);
-assert.strictEqual(fs.readFileSync(curveXlsx).readUInt32LE(0), 0x04034b50, 'A exportação de curvas deve gerar XLSX válido.');
+const curveBook = new ExcelJS.Workbook();
+await curveBook.xlsx.readFile(curveXlsx);
+const curveSheet = curveBook.getWorksheet('Curva dose-resposta');
+assert(curveSheet, 'A planilha de curvas deve poder ser reaberta.');
+assert.strictEqual(curveSheet.rowCount, 15, 'Duas curvas de sete níveis devem gerar 14 linhas mais o cabeçalho.');
+assert.strictEqual(curveSheet.getCell('B2').value, 'Herbicida A');
+assert.strictEqual(curveSheet.getCell('G2').value, 0);
+assert.strictEqual(curveSheet.getCell('J3').value, 0.075);
+assert.strictEqual(typeof curveSheet.getCell('J3').value, 'number');
 
-// Valida os arquivos internos do XLSX e as quebras de linha em misturas.
+// Texto com acentos, símbolos, quebras de linha e controles inválidos é tratado.
 const specialTreatment = c.treatment('T&<1>', '200', [
   { name: 'Produto & A', formulationCode: 'SC', dose: '0,6' },
   { name: 'Produto <B>', formulationCode: 'WG', dose: '50' },
 ]);
 const mixedXlsx = path.join(os.tmpdir(), 'cdd-export-mistura-especiais.xlsx');
-c.exportXlsx([{ ...specialTreatment, protocolName: 'Área & ensaio' }], mixedXlsx);
-const mixedZip = unzipSync(new Uint8Array(fs.readFileSync(mixedXlsx)));
-assert(mixedZip['[Content_Types].xml'] && mixedZip['xl/workbook.xml'] && mixedZip['xl/worksheets/sheet1.xml']);
-const mixedSheetXml = new TextDecoder().decode(mixedZip['xl/worksheets/sheet1.xml']);
-assert(mixedSheetXml.includes('Área &amp; ensaio'));
-assert(mixedSheetXml.includes('Produto &amp; A'));
-assert(mixedSheetXml.includes('Produto &lt;B&gt;'));
-assert(mixedSheetXml.includes('&#10;'), 'Quebras de linha entre produtos devem ser codificadas no XML.');
-assert(!mixedSheetXml.includes('T&<1>'), 'Caracteres especiais não podem ser inseridos sem escape.');
+await c.exportXlsx([{ ...specialTreatment, protocolName: 'Área & ensaio' }], mixedXlsx);
+const mixedBook = new ExcelJS.Workbook();
+await mixedBook.xlsx.readFile(mixedXlsx);
+const mixedSheet = mixedBook.getWorksheet('Relatório de doses');
+assert.strictEqual(mixedSheet.getCell('A2').value, 'Área & ensaio');
+assert.strictEqual(mixedSheet.getCell('C2').value, 'Produto & A');
+assert.strictEqual(mixedSheet.getCell('C3').value, 'Produto <B>');
+assert.strictEqual(mixedSheet.getCell('B2').value, 'T&<1>');
 
-// Exportações preservam acentos e tratam caracteres XML inválidos em nomes.
 const specialCurve = JSON.parse(JSON.stringify(curveProtocol));
 specialCurve.name = 'Curva & teste <área>\u0001';
 specialCurve.curves[0].product.name = 'Herbicida "A" & B';
 const specialXlsx = path.join(os.tmpdir(), 'cdd-export-caracteres-especiais.xlsx');
-c.exportCurveXlsx([specialCurve], specialXlsx);
-assert(fs.existsSync(specialXlsx) && fs.statSync(specialXlsx).size > 1000);
-assert.strictEqual(fs.readFileSync(specialXlsx).readUInt32LE(0), 0x04034b50);
-const specialZip = unzipSync(new Uint8Array(fs.readFileSync(specialXlsx)));
-const specialSheetXml = new TextDecoder().decode(specialZip['xl/worksheets/sheet1.xml']);
-assert(specialSheetXml.includes('Curva &amp; teste &lt;área&gt;'));
-assert(specialSheetXml.includes('Herbicida "A" &amp; B'));
-assert(!specialSheetXml.includes('\u0001'), 'Controles inválidos para XML devem ser removidos.');
+await c.exportCurveXlsx([specialCurve], specialXlsx);
+const specialBook = new ExcelJS.Workbook();
+await specialBook.xlsx.readFile(specialXlsx);
+const specialSheet = specialBook.getWorksheet('Curva dose-resposta');
+assert.strictEqual(specialSheet.getCell('A2').value, 'Curva & teste <área>');
+assert.strictEqual(specialSheet.getCell('B2').value, 'Herbicida "A" & B');
 
-console.log('Todos os testes passaram: misturas, protocolos de aplicação e de curva, migração de histórico, conversões e XLSX.');
+console.log('Todos os testes passaram: cálculos, protocolos e abertura/leitura real dos relatórios XLSX.');
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });
