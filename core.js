@@ -104,7 +104,13 @@ function xmlText(value) {
       (cp >= 0xE000 && cp <= 0xFFFD && cp !== 0xFFFE && cp !== 0xFFFF) ||
       (cp >= 0x10000 && cp <= 0x10FFFF);
   }).filter(Boolean).join('');
-  return valid.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return valid
+    .replace(/\r\n?/g, '\n')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    // Quebra de linha em célula Excel deve ser representada como caractere XML.
+    .replace(/\n/g, '&#10;');
 }
 
 function exportCurveXlsx(protocols, file) {
