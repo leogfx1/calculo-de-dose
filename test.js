@@ -72,7 +72,7 @@ await c.exportXlsx(protocol.treatments.map(t => ({ ...t, protocolName: protocol.
 assert(fs.existsSync(outProtocol) && fs.statSync(outProtocol).size > 1000);
 const applicationBook = new ExcelJS.Workbook();
 await applicationBook.xlsx.readFile(outProtocol);
-const applicationSheet = applicationBook.getWorksheet('Relatório de doses');
+const applicationSheet = applicationBook.getWorksheet('Doses 100 mL');
 assert(applicationSheet, 'A planilha de doses deve poder ser reaberta.');
 assert.strictEqual(applicationSheet.rowCount, 1 + 6, 'Deve haver uma linha por produto, incluindo misturas.');
 assert.strictEqual(applicationSheet.columnCount, 3, 'O relatório deve ter somente três colunas.');
@@ -93,6 +93,8 @@ const sheet2L = book2L.getWorksheet('Doses 2 L');
 near(sheet2L.getCell('C2').value, 6);
 assert.strictEqual(typeof sheet2L.getCell('C2').value, 'number');
 assert(sheet2L.getCell('C2').numFmt.includes('mL'));
+near(sheet2L.getCell('C4').value, 0.5);
+assert(sheet2L.getCell('C4').numFmt.includes('g'), 'Produtos sólidos devem exibir g sem transformar o número em texto.');
 
 // Protocolos de curvas podem reunir curvas de vários herbicidas e preservar todos os níveis.
 const curveA = {
@@ -140,7 +142,7 @@ const mixedXlsx = path.join(os.tmpdir(), 'cdd-export-mistura-especiais.xlsx');
 await c.exportXlsx([{ ...specialTreatment, protocolName: 'Área & ensaio' }], mixedXlsx);
 const mixedBook = new ExcelJS.Workbook();
 await mixedBook.xlsx.readFile(mixedXlsx);
-const mixedSheet = mixedBook.getWorksheet('Relatório de doses');
+const mixedSheet = mixedBook.getWorksheet('Doses 100 mL');
 assert.strictEqual(mixedSheet.getCell('A2').value, 'T&<1>');
 assert.strictEqual(mixedSheet.getCell('B2').value, 'Produto & A');
 assert.strictEqual(mixedSheet.getCell('B3').value, 'Produto <B>');
