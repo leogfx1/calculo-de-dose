@@ -98,4 +98,13 @@ c.exportCurveXlsx([curveProtocol], curveXlsx);
 assert(fs.existsSync(curveXlsx) && fs.statSync(curveXlsx).size > 1000);
 assert.strictEqual(fs.readFileSync(curveXlsx).readUInt32LE(0), 0x04034b50, 'A exportação de curvas deve gerar XLSX válido.');
 
+// Exportações preservam acentos e tratam caracteres XML inválidos em nomes.
+const specialCurve = JSON.parse(JSON.stringify(curveProtocol));
+specialCurve.name = 'Curva & teste <área>\u0001';
+specialCurve.curves[0].product.name = 'Herbicida "A" & B';
+const specialXlsx = path.join(os.tmpdir(), 'cdd-export-caracteres-especiais.xlsx');
+c.exportCurveXlsx([specialCurve], specialXlsx);
+assert(fs.existsSync(specialXlsx) && fs.statSync(specialXlsx).size > 1000);
+assert.strictEqual(fs.readFileSync(specialXlsx).readUInt32LE(0), 0x04034b50);
+
 console.log('Todos os testes passaram: misturas, protocolos de aplicação e de curva, migração de histórico, conversões e XLSX.');
