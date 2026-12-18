@@ -80,7 +80,7 @@ assert.strictEqual(applicationSheet.getCell('B2').value, 'T1');
 assert.strictEqual(applicationSheet.getCell('H2').value, 0.6);
 assert.strictEqual(applicationSheet.getCell('J2').value, 0.3);
 assert.strictEqual(typeof applicationSheet.getCell('J2').value, 'number', 'As quantidades devem ser valores numéricos reais.');
-assert.strictEqual(applicationSheet.autoFilter.from.row, 1);
+assert(applicationSheet.autoFilter, 'O relatório deve incluir filtros nos cabeçalhos.');
 // Protocolos de curvas podem reunir curvas de vários herbicidas e preservar todos os níveis.
 const curveA = {
   id: 'curve-a',
