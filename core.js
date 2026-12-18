@@ -1,4 +1,4 @@
-// Cálculos do Cálculo de Dose (porte fiel de calculo_dose_core.py).
+// Cálculos do WeedLab (porte fiel de calculo_dose_core.py).
 const fs = require('fs'), crypto = require('crypto');
 const ExcelJS = require('exceljs-community');
 
@@ -124,8 +124,8 @@ function reportNumber(value) {
 async function writeReportWorkbook(file, sheetName, headers, rows, widths, options = {}) {
   if (!rows.length) throw new Error('Não há dados para exportar.');
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'Cálculo de Dose';
-  workbook.lastModifiedBy = 'Cálculo de Dose';
+  workbook.creator = 'WeedLab';
+  workbook.lastModifiedBy = 'WeedLab';
   workbook.created = new Date();
   workbook.modified = new Date();
   workbook.calcProperties.fullCalcOnLoad = true;
@@ -283,8 +283,8 @@ const evaluationVariableMetadata = {
 async function writeRawWorkbook(file, dataHeaders, dataRows, metadataRows) {
   if (!dataRows.length) throw new Error('A ficha ainda não possui observações preenchidas para exportar.');
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'Cálculo de Dose';
-  workbook.lastModifiedBy = 'Cálculo de Dose';
+  workbook.creator = 'WeedLab';
+  workbook.lastModifiedBy = 'WeedLab';
   const dataSheet = workbook.addWorksheet('Dados_R');
   dataSheet.columns = dataHeaders.map((header, index) => ({
     header,

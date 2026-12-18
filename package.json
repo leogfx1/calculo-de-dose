@@ -1,7 +1,7 @@
 {
-  "name": "calculo-de-dose",
+  "name": "weedlab",
   "version": "2.1.0",
-  "description": "Cálculo de doses de herbicida por recipiente",
+  "description": "Pesquisa e experimentação em plantas daninhas",
   "author": "leogfx1",
   "main": "main.js",
   "scripts": {
@@ -17,20 +17,23 @@
     "electron-builder": "26.18.1"
   },
   "build": {
-    "appId": "br.calculodedose.app",
-    "productName": "Calculo de Dose",
+    "appId": "br.weedlab.app",
+    "productName": "WeedLab",
     "files": [
       "main.js",
       "preload.js",
       "core.js",
       "index.html",
-      "xlsx/**"
+      "xlsx/**",
+      "assets/weedlab.ico",
+      "assets/weedlab.svg"
     ],
     "win": {
-      "target": "portable"
+      "target": "portable",
+      "icon": "assets/weedlab.ico"
     },
     "portable": {
-      "artifactName": "Calculo de Dose.exe"
+      "artifactName": "WeedLab.exe"
     }
   }
 }
