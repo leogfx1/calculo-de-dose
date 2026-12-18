@@ -811,14 +811,79 @@ const evalReferences = [
   ['Outro','Outro período']
 ];
 let evaluationCreateModal=false;
-let evaluationCreate={title:'',species:'',crop:'',design:'DBC',repetitions:5,treatmentCount:7,protocolId:''};
+let evaluationCreate={title:'',species:'',crop:'',design:'DBC',repetitions:5,treatmentCount:7,protocolId:'',structure:'individual',factors:[{name:'Fator A',levelsText:''},{name:'Fator B',levelsText:''}],factorAssignments:[]};
 let activeEvaluationId=null;
 let activeEvaluationPeriodId='p7';
 
 function getEvaluationProtocol(){return (S?.db?.protocols||[]).find(p=>p.id===evaluationCreate.protocolId)||null}
 function openEvaluationCreate(protocolId=''){
-  evaluationCreate={title:'',species:'',crop:'',design:'DBC',repetitions:5,treatmentCount:7,protocolId:protocolId||''};
+  evaluationCreate={title:'',species:'',crop:'',design:'DBC',repetitions:5,treatmentCount:7,protocolId:protocolId||'',structure:'individual',factors:[{name:'Fator A',levelsText:''},{name:'Fator B',levelsText:''}],factorAssignments:[]};
   evaluationCreateModal=true;draw();
+}
+function closeEvaluationCreate(){evaluationCreateModal=false;draw()}
+function setEvaluationStructure(value){evaluationCreate.structure=value;draw()}
+function evaluationDraftTreatments(){
+  const protocol=getEvaluationProtocol();
+  if(protocol)return protocol.treatments||[];
+  const count=Math.max(1,Math.min(100,Number(evaluationCreate.treatmentCount)||7));
+  return Array.from({length:count},(_,i)=>({treatment:'T'+(i+1)}));
+}
+function evaluationDraftFactors(){
+  return (evaluationCreate.factors||[]).map(f=>({
+    name:String(f.name||'').trim(),
+    levels:String(f.levelsText||'').split(';').map(v=>v.trim()).filter(Boolean)
+  }));
+}
+function evaluationFactorCombinations(factors){
+  return factors.reduce((combinations,factor)=>{
+    if(!factor.levels.length)return [];
+    return combinations.flatMap(existing=>factor.levels.map(level=>[...existing,level]));
+  },[[]]);
+}
+function getEvaluationFactorAssignment(treatmentIndex,factors,treatmentCount){
+  const existing=evaluationCreate.factorAssignments[treatmentIndex]||{};
+  const auto=evaluationFactorCombinations(factors);
+  const source=Object.keys(existing).length?existing:(auto.length===treatmentCount?Object.fromEntries(factors.map((_,i)=>['fator_'+(i+1),auto[treatmentIndex][i]])):{});
+  return Object.fromEntries(factors.map((_,i)=>{
+    const key='fator_'+(i+1),value=source[key]||'';
+    return [key,factors[i].levels.includes(value)?value:''];
+  }));
+}
+function setEvaluationFactorName(index,value){evaluationCreate.factors[index].name=value;draw()}
+function setEvaluationFactorLevels(index,value){evaluationCreate.factors[index].levelsText=value;evaluationCreate.factorAssignments=[];draw()}
+function addEvaluationFactor(){
+  if(evaluationCreate.factors.length>=5)return;
+  const index=evaluationCreate.factors.length;
+  evaluationCreate.factors.push({name:'Fator '+String.fromCharCode(65+index),levelsText:''});draw();
+}
+function removeEvaluationFactor(index){
+  if(evaluationCreate.factors.length<=2)return;
+  evaluationCreate.factors.splice(index,1);evaluationCreate.factorAssignments=[];draw();
+}
+function setEvaluationFactorAssignment(treatmentIndex,factorIndex,value){
+  if(!evaluationCreate.factorAssignments[treatmentIndex])evaluationCreate.factorAssignments[treatmentIndex]={};
+  evaluationCreate.factorAssignments[treatmentIndex]['fator_'+(factorIndex+1)]=value;
+  draw();
+}
+function assignEvaluationFactorCombinations(){
+  const factors=evaluationDraftFactors(),treatments=evaluationDraftTreatments(),combinations=evaluationFactorCombinations(factors);
+  if(combinations.length!==treatments.length){toast('O número de combinações fatoriais deve ser igual ao número de tratamentos para atribuição automática.');return}
+  evaluationCreate.factorAssignments=combinations.map(combo=>Object.fromEntries(combo.map((value,i)=>['fator_'+(i+1),value])));
+  draw();
+}
+function evaluationFactorialConfiguration(){
+  const factors=evaluationDraftFactors(),treatments=evaluationDraftTreatments(),combinations=evaluationFactorCombinations(factors);
+  const assignments=treatments.map((_,i)=>getEvaluationFactorAssignment(i,factors,treatments.length));
+  const levelsValid=factors.length>=2&&factors.every(f=>f.name&&f.levels.length>=2);
+  const rows=treatments.map((t,i)=>'<tr><td>'+(t.treatment||('T'+(i+1)))+'</td>'+factors.map((factor,j)=>{
+    const key='fator_'+(j+1),selected=assignments[i][key];
+    return '<td><select class="filter-select" style="width:100%" aria-label="'+esc(factor.name)+' para '+esc(t.treatment||('T'+(i+1)))+'" onchange="setEvaluationFactorAssignment('+i+','+j+',this.value)"><option value="">Selecionar nível</option>'+factor.levels.map(level=>'<option value="'+esc(level)+'" '+(level===selected?'selected':'')+'>'+esc(level)+'</option>').join('')+'</select></td>';
+  }).join('')+'</tr>').join('');
+  return '<div class="field full"><div class="shortcut-heading"><div><div class="sectiontitle">Configuração fatorial</div><div class="sectionhint">Informe os fatores e os níveis que compõem cada tratamento.</div></div><button class="evaluation-create-link" onclick="addEvaluationFactor()" '+(evaluationCreate.factors.length>=5?'disabled':'')+'>＋ Adicionar fator</button></div>'+
+    '<div class="modalgrid">'+evaluationCreate.factors.map((factor,i)=>'<div class="card" style="padding:10px"><div class="field"><label>Nome do fator '+(i+1)+'</label><input value="'+esc(factor.name)+'" placeholder="Ex.: Herbicida" onchange="setEvaluationFactorName('+i+',this.value)"></div><div class="field" style="margin-top:8px"><label>Níveis (separados por ponto e vírgula)</label><input value="'+esc(factor.levelsText)+'" placeholder="Ex.: A1; A2; A3" onchange="setEvaluationFactorLevels('+i+',this.value)"></div>'+(evaluationCreate.factors.length>2?'<button class="action" onclick="removeEvaluationFactor('+i+')">Remover fator</button>':'')+'</div>').join('')+'</div>'+
+    '<div class="shortcut-heading"><div><div class="sectiontitle">Combinação por tratamento</div><div class="sectionhint">'+treatments.length+' tratamentos · '+(levelsValid?combinations.length+' combinação(ões) possíveis':'informe pelo menos dois níveis por fator')+'</div></div><button class="evaluation-create-link" onclick="assignEvaluationFactorCombinations()" '+(!levelsValid||combinations.length!==treatments.length?'disabled':'')+'>Atribuir combinações automaticamente</button></div>'+
+    (levelsValid?'<div class="eval-preview-list"><table class="table" style="min-width:100%"><thead><tr><th>Tratamento</th>'+factors.map(f=>'<th>'+esc(f.name)+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="eval-empty-note">Informe o nome e pelo menos dois níveis para cada fator. Depois, associe os níveis a cada tratamento.</div>')+
+    '<div class="eval-empty-note">A ordem automática segue a combinação cartesiana dos níveis, com o último fator variando mais rapidamente. Você pode ajustar cada associação manualmente.</div></div>';
 }
 function closeEvaluationCreate(){evaluationCreateModal=false;draw()}
 function evaluationCreateView(){
@@ -837,14 +902,28 @@ function evaluationCreateView(){
       <div class="field"><label for="eval-reps">Número de repetições</label><input id="eval-reps" type="number" min="1" max="30" value="${evaluationCreate.repetitions}" oninput="evaluationCreate.repetitions=this.value"></div>
       <div class="field full"><label for="eval-protocol">Vincular protocolo de aplicação (opcional)</label><select id="eval-protocol" onchange="evaluationCreate.protocolId=this.value;draw()">${protocolOptions}</select><small>Selecione um protocolo para importar a identificação dos tratamentos, produtos e doses.</small></div>
       ${selected?'<div class="field full"><div class="evaluation-origin">Protocolo vinculado: '+esc(selected.name)+' · '+preview.length+' tratamentos</div><div class="eval-preview-list">'+treatmentPreview+'</div></div>':'<div class="field"><label for="eval-count">Número de tratamentos</label><input id="eval-count" type="number" min="1" max="100" value="'+esc(evaluationCreate.treatmentCount)+'" oninput="evaluationCreate.treatmentCount=this.value"><small>Sem protocolo, os tratamentos serão criados como T1, T2, T3...</small></div>'}
+      <div class="field full"><label for="eval-structure">Estrutura experimental</label><select id="eval-structure" onchange="setEvaluationStructure(this.value)"><option value="individual" ${evaluationCreate.structure==='individual'?'selected':''}>Tratamentos individuais (não fatorial)</option><option value="factorial" ${evaluationCreate.structure==='factorial'?'selected':''}>Experimento fatorial</option></select><small>Em experimentos fatoriais, informe os fatores e associe os níveis a cada tratamento.</small></div>
+      ${evaluationCreate.structure==='factorial'?evaluationFactorialConfiguration():''}
     </div>
     <div class="modalactions"><button class="secondary" onclick="closeEvaluationCreate()">Cancelar</button><button class="primary" onclick="createEvaluationSheet()">Criar ficha</button></div>
   </div></div>`;
 }
 async function createEvaluationSheet(){
-  const r=await api.run('createEvaluation',{...evaluationCreate});
-  if(r.error){toast(r.error);return}
-  S=r;evaluationCreateModal=false;activeEvaluationId=r.evaluationSheet?.id||null;activeEvaluationPeriodId='p7';page='evaluations';draw();toast(r.msg||'Ficha criada.');
+  try{
+    const payload={...evaluationCreate};
+    if(payload.structure==='factorial'){
+      const factors=evaluationDraftFactors();
+      if(factors.some(f=>!f.name||f.levels.length<2))throw new Error('Informe o nome e pelo menos dois níveis para cada fator.');
+      const treatments=evaluationDraftTreatments();
+      const assignments=treatments.map((_,i)=>getEvaluationFactorAssignment(i,factors,treatments.length));
+      if(assignments.some(a=>factors.some((_,j)=>!a['fator_'+(j+1)])))throw new Error('Associe os níveis de todos os fatores a cada tratamento.');
+      payload.factors=factors;
+      payload.factorAssignments=assignments;
+    }
+    const r=await api.run('createEvaluation',payload);
+    if(r.error){toast(r.error);return}
+    S=r;evaluationCreateModal=false;activeEvaluationId=r.evaluationSheet?.id||null;activeEvaluationPeriodId='p7';page='evaluations';draw();toast(r.msg||'Ficha criada.');
+  }catch(error){toast(error.message||'Não foi possível criar a ficha.')}
 }
 function currentEvaluation(){return (S?.db?.evaluationSheets||[]).find(s=>s.id===activeEvaluationId)||null}
 function openEvaluation(id){
