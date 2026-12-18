@@ -210,7 +210,7 @@ const actions = {
     if (target) { await core.exportCurveXlsx(protocols, target); return 'Planilha de curvas salva.'; }
   },
   backup() {
-    const target = askSave('Backup_Calculo_de_Dose.json', json);
+    const target = askSave('Backup_WeedLab.json', json);
     if (target) { fs.writeFileSync(target, JSON.stringify(db, null, 2)); return 'Backup salvo.'; }
   },
   restore() {
