@@ -843,7 +843,8 @@ function evaluationFactorCombinations(factors){
 function getEvaluationFactorAssignment(treatmentIndex,factors,treatmentCount){
   const existing=evaluationCreate.factorAssignments[treatmentIndex]||{};
   const auto=evaluationFactorCombinations(factors);
-  const source=Object.keys(existing).length?existing:(auto.length===treatmentCount?Object.fromEntries(factors.map((_,i)=>['fator_'+(i+1),auto[treatmentIndex][i]])):{});
+  const defaults=auto.length===treatmentCount?Object.fromEntries(factors.map((_,i)=>['fator_'+(i+1),auto[treatmentIndex][i]])):{};
+  const source={...defaults,...existing};
   return Object.fromEntries(factors.map((_,i)=>{
     const key='fator_'+(i+1),value=source[key]||'';
     return [key,factors[i].levels.includes(value)?value:''];
