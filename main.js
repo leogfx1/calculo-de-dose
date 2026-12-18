@@ -103,6 +103,10 @@ const actions = {
       throw new Error('Confira os dias das épocas de avaliação.');
     sheet.periods = copy(d.periods);
     sheet.data = copy(d.data || {});
+    (d.manualTreatments || []).forEach(item => {
+      const treatment = (sheet.treatments || []).find(t => t.id === item.id && t.manual);
+      if (treatment) treatment.treatment = String(item.treatment || '').trim() || treatment.treatment;
+    });
     sheet.activeVariable = String(d.activeVariable || sheet.activeVariable || 'control');
     sheet.reference = String(d.reference || sheet.reference || 'DAA');
     sheet.referenceOther = String(d.referenceOther || '');
