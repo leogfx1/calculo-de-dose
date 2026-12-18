@@ -75,11 +75,24 @@ await applicationBook.xlsx.readFile(outProtocol);
 const applicationSheet = applicationBook.getWorksheet('Relatório de doses');
 assert(applicationSheet, 'A planilha de doses deve poder ser reaberta.');
 assert.strictEqual(applicationSheet.rowCount, 1 + 6, 'Deve haver uma linha por produto, incluindo misturas.');
-assert.strictEqual(applicationSheet.getCell('A2').value, protocol.name);
-assert.strictEqual(applicationSheet.getCell('B2').value, 'T1');
-assert.strictEqual(applicationSheet.getCell('H2').value, 0.6);
-near(applicationSheet.getCell('J2').value, 0.3);
-assert.strictEqual(typeof applicationSheet.getCell('J2').value, 'number', 'As quantidades devem ser valores numéricos reais.');
+assert.strictEqual(applicationSheet.columnCount, 3, 'O relatório deve ter somente três colunas.');
+assert.deepStrictEqual(
+  [applicationSheet.getCell('A1').value, applicationSheet.getCell('B1').value, applicationSheet.getCell('C1').value],
+  ['Tratamento', 'Produto', 'Dose para o recipiente']
+);
+assert.strictEqual(applicationSheet.getCell('A2').value, 'T1');
+assert.strictEqual(applicationSheet.getCell('B2').value, 'Produto líquido');
+near(applicationSheet.getCell('C2').value, 0.3);
+assert.strictEqual(typeof applicationSheet.getCell('C2').value, 'number', 'A dose deve continuar sendo um valor numérico real.');
+assert(applicationSheet.getCell('C2').numFmt.includes('mL'), 'A unidade deve aparecer na formatação da célula.');
+const out2L = path.join(os.tmpdir(), 'cdd-export-2-litros.xlsx');
+await c.exportXlsx(protocol.treatments, out2L, '2000');
+const book2L = new ExcelJS.Workbook();
+await book2L.xlsx.readFile(out2L);
+const sheet2L = book2L.getWorksheet('Doses 2 L');
+near(sheet2L.getCell('C2').value, 6);
+assert.strictEqual(typeof sheet2L.getCell('C2').value, 'number');
+assert(sheet2L.getCell('C2').numFmt.includes('mL'));
 
 // Protocolos de curvas podem reunir curvas de vários herbicidas e preservar todos os níveis.
 const curveA = {
@@ -128,10 +141,10 @@ await c.exportXlsx([{ ...specialTreatment, protocolName: 'Área & ensaio' }], mi
 const mixedBook = new ExcelJS.Workbook();
 await mixedBook.xlsx.readFile(mixedXlsx);
 const mixedSheet = mixedBook.getWorksheet('Relatório de doses');
-assert.strictEqual(mixedSheet.getCell('A2').value, 'Área & ensaio');
-assert.strictEqual(mixedSheet.getCell('C2').value, 'Produto & A');
-assert.strictEqual(mixedSheet.getCell('C3').value, 'Produto <B>');
-assert.strictEqual(mixedSheet.getCell('B2').value, 'T&<1>');
+assert.strictEqual(mixedSheet.getCell('A2').value, 'T&<1>');
+assert.strictEqual(mixedSheet.getCell('B2').value, 'Produto & A');
+assert.strictEqual(mixedSheet.getCell('B3').value, 'Produto <B>');
+near(mixedSheet.getCell('C2').value, specialTreatment.products[0].q100);
 
 const specialCurve = JSON.parse(JSON.stringify(curveProtocol));
 specialCurve.name = 'Curva & teste <área>\u0001';
