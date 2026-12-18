@@ -241,7 +241,7 @@ assert.strictEqual(dataR.getCell('G2').value, '1x');
 assert.strictEqual(dataR.getCell('N2').value, 80);
 assert.strictEqual(typeof dataR.getCell('N2').value, 'number', 'Valores exportados para R devem ser células numéricas.');
 assert.strictEqual(dataR.getCell('K2').value, '7 DAA');
-const suggestedFormula = metadataR.getRows(1, metadataR.rowCount).find(row => row.getCell(1).value === 'Fórmula R sugerida');
+let suggestedFormula = null; metadataR.eachRow(row => { if (row.getCell(1).value === 'Fórmula R sugerida') suggestedFormula = row; });
 assert(suggestedFormula && suggestedFormula.getCell(2).value.includes('fator_1 * fator_2 + bloco'));
 
 // Em DIC, a coluna bloco não deve ser exportada.
