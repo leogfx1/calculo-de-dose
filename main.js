@@ -1,4 +1,6 @@
 const { app, BrowserWindow, ipcMain, dialog } = require('electron');
+app.setName('WeedLab');
+app.setAppUserModelId('br.weedlab.app');
 const fs = require('fs'), path = require('path'), core = require('./core');
 
 let win, db, file;
@@ -208,7 +210,7 @@ const actions = {
     if (target) { await core.exportCurveXlsx(protocols, target); return 'Planilha de curvas salva.'; }
   },
   backup() {
-    const target = askSave('Backup_Calculo_de_Dose.json', json);
+    const target = askSave('Backup_WeedLab.json', json);
     if (target) { fs.writeFileSync(target, JSON.stringify(db, null, 2)); return 'Backup salvo.'; }
   },
   restore() {
@@ -237,6 +239,7 @@ ipcMain.on('confirm', (e, message) => {
 
 app.whenReady().then(() => {
   // Mantém a pasta de dados utilizada pelas versões anteriores.
+  // Mantém a pasta histórica para preservar protocolos, produtos e fichas de versões anteriores.
   const dir = path.join(app.getPath('appData'), 'Calculo de Dose');
   fs.mkdirSync(dir, { recursive: true });
   file = path.join(dir, 'dados.json');
@@ -249,7 +252,7 @@ app.whenReady().then(() => {
   if (!Array.isArray(db.protocols)) db.protocols = [];
   if (!Array.isArray(db.curveProtocols)) db.curveProtocols = [];
   if (!Array.isArray(db.evaluationSheets)) db.evaluationSheets = [];
-  win = new BrowserWindow({ width: 1280, height: 860, minWidth: 640, minHeight: 480, resizable: true, backgroundColor: '#f5f7fb',
+  win = new BrowserWindow({ title: 'WeedLab', width: 1280, height: 860, minWidth: 640, minHeight: 480, resizable: true, backgroundColor: '#f5f7fb',
     autoHideMenuBar: true, titleBarStyle: 'hidden', titleBarOverlay: { color: '#ffffff', symbolColor: '#64748b', height: 36 }, webPreferences: { preload: path.join(__dirname, 'preload.js') } });
   win.removeMenu();
   applyWindowTheme();

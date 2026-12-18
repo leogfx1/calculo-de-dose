@@ -1,4 +1,4 @@
-name: Build Cálculo de Dose (Electron)
+name: Build WeedLab (Electron)
 
 on:
   push:
@@ -36,6 +36,10 @@ jobs:
             throw 'A interface de curva dose-resposta e os protocolos de curva não foram encontrados em index.html.'
           }
           Write-Host 'Curva dose-resposta e protocolos de curva validados.'
+          $icon = Join-Path $PWD 'assets\\weedlab.ico'
+          if (-not (Test-Path $icon)) { throw 'Ícone do WeedLab não encontrado.' }
+          Write-Host 'Ícone WeedLab validado.'
+          if ($html -notmatch '<title>WeedLab</title>') { throw 'A identidade WeedLab não foi encontrada no título da interface.' }
           Write-Host 'Interface unificada validada. O build usará diretamente index.html.'
 
       - name: Instalar dependências do build
@@ -50,7 +54,7 @@ jobs:
       - name: Validar executável
         shell: pwsh
         run: |
-          $exe = Join-Path $PWD 'dist\Calculo de Dose.exe'
+          $exe = Join-Path $PWD 'dist\WeedLab.exe'
           if (-not (Test-Path $exe)) { throw 'O executável não foi gerado.' }
           $item = Get-Item $exe
           if ($item.Length -lt 10000000) { throw 'O executável parece incompleto.' }
@@ -63,8 +67,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = "electron-build-${{ github.run_number }}-${{ github.run_attempt }}"
-          gh release create $tag "dist/Calculo de Dose.exe" `
-            --title "Cálculo de Dose Electron - compilação ${{ github.run_number }}" `
-            --notes "Aplicativo desktop Electron para Windows 64 bits. Interface unificada; arquivo portátil único." `
+          $tag = "weedlab-build-${{ github.run_number }}-${{ github.run_attempt }}"
+          gh release create $tag "dist/WeedLab.exe" `
+            --title "WeedLab - compilação ${{ github.run_number }}" `
+            --notes "WeedLab: aplicativo desktop para pesquisa e experimentação em plantas daninhas. Windows 64 bits; executável portátil único." `
             --latest
