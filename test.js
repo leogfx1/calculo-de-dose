@@ -159,6 +159,26 @@ const specialSheet = specialBook.getWorksheet('Curva dose-resposta');
 assert.strictEqual(specialSheet.getCell('A2').value, 'Curva & teste <área>');
 assert.strictEqual(specialSheet.getCell('B2').value, 'Herbicida "A" & B');
 
+// Backups preservam fichas de avaliação e a referência ao protocolo de origem.
+const evaluationBackup = path.join(os.tmpdir(), 'cdd-test-backup-avaliacoes.json');
+const evaluationSheetFixture = {
+  id: 'eval-1',
+  title: 'Avaliação de buva',
+  protocolId: 'pr1',
+  protocolName: 'Protocolo A',
+  treatments: [{ id: 't1', treatment: 'T1', products: [{ name: 'Produto A', formulationCode: 'SC', form: 'Líquido' }] }],
+  periods: [{ id: 'p7', day: 7, reference: 'DAA' }],
+  data: { control: { p7: { t1: ['80', '85'] } } }
+};
+fs.writeFileSync(evaluationBackup, JSON.stringify({
+  products: [], calculations: [], sessionResults: [], protocols: [], curveProtocols: [],
+  evaluationSheets: [evaluationSheetFixture], theme: 'light'
+}));
+const restoredEvaluations = c.read(evaluationBackup);
+assert.strictEqual(restoredEvaluations.evaluationSheets.length, 1);
+assert.strictEqual(restoredEvaluations.evaluationSheets[0].protocolId, 'pr1');
+assert.strictEqual(restoredEvaluations.evaluationSheets[0].protocolName, 'Protocolo A');
+assert.deepStrictEqual(restoredEvaluations.evaluationSheets[0].data.control.p7.t1, ['80', '85']);
 console.log('Todos os testes passaram: cálculos, protocolos e abertura/leitura real dos relatórios XLSX.');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });
