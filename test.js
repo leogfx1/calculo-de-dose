@@ -187,6 +187,78 @@ assert.strictEqual(restoredEvaluations.evaluationSheets.length, 1);
 assert.strictEqual(restoredEvaluations.evaluationSheets[0].protocolId, 'pr1');
 assert.strictEqual(restoredEvaluations.evaluationSheets[0].protocolName, 'Protocolo A');
 assert.deepStrictEqual(restoredEvaluations.evaluationSheets[0].data.control.p7.t1, ['80', '85']);
+// Exportação específica da ficha de avaliação em formato longo para análise no R.
+const evaluationForR = {
+  id: 'eval-r-1',
+  title: 'Ensaio fatorial para R',
+  species: 'Conyza spp.',
+  crop: 'Soja',
+  design: 'DBC',
+  repetitions: 2,
+  protocolName: 'Protocolo de herbicidas',
+  reference: 'DAA',
+  factorial: {
+    factors: [
+      { name: 'Herbicida', levels: ['Glyphosate', 'Glufosinate'] },
+      { name: 'Dose', levels: ['1x', '2x'] }
+    ]
+  },
+  treatments: [
+    { id: 't1', treatment: 'T1', products: [{ name: 'Glyphosate', dose: '0,6', doseUnit: 'L/ha' }], factorLevels: { fator_1: 'Glyphosate', fator_2: '1x' } },
+    { id: 't2', treatment: 'T2', products: [{ name: 'Glyphosate', dose: '1,2', doseUnit: 'L/ha' }], factorLevels: { fator_1: 'Glyphosate', fator_2: '2x' } }
+  ],
+  periods: [
+    { id: 'p7', day: 7, date: '2026-12-18', reference: 'DAA' },
+    { id: 'p14', day: 14, date: '2026-12-25', reference: 'DAA' }
+  ],
+  data: {
+    control: {
+      p7: { t1: ['80', '85'], t2: ['90', '95'] },
+      p14: { t1: ['82', '87'], t2: ['92', '97'] }
+    },
+    height: {
+      p7: { t1: ['12,5', '13,0'], t2: ['15,0', '15,5'] }
+    }
+  }
+};
+const evaluationRFile = path.join(os.tmpdir(), 'cdd-ficha-dados-r.xlsx');
+await c.exportEvaluationR(evaluationForR, evaluationRFile);
+const evaluationRBook = new ExcelJS.Workbook();
+await evaluationRBook.xlsx.readFile(evaluationRFile);
+const dataR = evaluationRBook.getWorksheet('Dados_R');
+const metadataR = evaluationRBook.getWorksheet('Metadados');
+assert(dataR && metadataR, 'A exportação R deve conter as abas Dados_R e Metadados.');
+assert.strictEqual(dataR.rowCount, 1 + 12, 'Cada repetição, variável e época preenchida deve virar uma linha.');
+assert.deepStrictEqual(
+  dataR.getRow(1).values.slice(1),
+  ['unidade_experimental', 'bloco', 'repeticao', 'tratamento', 'produto_dose', 'fator_1', 'fator_2', 'variavel', 'unidade', 'referencia', 'epoca', 'dias', 'data_avaliacao', 'valor']
+);
+assert.strictEqual(dataR.getCell('A2').value, 'UE_T1_R1');
+assert.strictEqual(dataR.getCell('B2').value, 1);
+assert.strictEqual(dataR.getCell('D2').value, 'T1');
+assert.strictEqual(dataR.getCell('F2').value, 'Glyphosate');
+assert.strictEqual(dataR.getCell('G2').value, '1x');
+assert.strictEqual(dataR.getCell('N2').value, 80);
+assert.strictEqual(typeof dataR.getCell('N2').value, 'number', 'Valores exportados para R devem ser células numéricas.');
+assert.strictEqual(dataR.getCell('K2').value, '7 DAA');
+let suggestedFormula = null; metadataR.eachRow(row => { if (row.getCell(1).value === 'Fórmula R sugerida') suggestedFormula = row; });
+assert(suggestedFormula && suggestedFormula.getCell(2).value.includes('fator_1 * fator_2 + bloco'));
+
+// Em DIC, a coluna bloco não deve ser exportada.
+const evaluationDIC = {
+  ...evaluationForR,
+  design: 'DIC',
+  factorial: null,
+  treatments: evaluationForR.treatments.map(t => ({ ...t, factorLevels: undefined })),
+};
+const evaluationDICFile = path.join(os.tmpdir(), 'cdd-ficha-dic-r.xlsx');
+await c.exportEvaluationR(evaluationDIC, evaluationDICFile);
+const evaluationDICBook = new ExcelJS.Workbook();
+await evaluationDICBook.xlsx.readFile(evaluationDICFile);
+const dataDIC = evaluationDICBook.getWorksheet('Dados_R');
+assert(!dataDIC.getRow(1).values.slice(1).includes('bloco'), 'DIC não deve possuir coluna de bloco.');
+assert.strictEqual(dataDIC.getCell('B2').value, 1, 'A coluna de repetição permanece no DIC.');
+
 console.log('Todos os testes passaram: cálculos, protocolos e abertura/leitura real dos relatórios XLSX.');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

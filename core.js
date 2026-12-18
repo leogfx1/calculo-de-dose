@@ -260,6 +260,160 @@ async function exportCurveXlsx(protocols, file) {
   await writeReportWorkbook(file, 'Curva dose-resposta', headers, rows, widths);
 }
 
+
+const evaluationVariableMetadata = {
+  control: { name: 'Controle de plantas daninhas', unit: '%' },
+  height: { name: 'Altura de plantas', unit: 'cm' },
+  leaves: { name: 'Número de folhas', unit: 'un.' },
+  tillers: { name: 'Número de perfilhos', unit: 'un.' },
+  stem: { name: 'Diâmetro do caule', unit: 'mm' },
+  leafarea: { name: 'Área foliar', unit: 'cm²' },
+  shootfresh: { name: 'Massa fresca da parte aérea', unit: 'g' },
+  shootdry: { name: 'Massa seca da parte aérea', unit: 'g' },
+  rootfresh: { name: 'Massa fresca das raízes', unit: 'g' },
+  rootdry: { name: 'Massa seca das raízes', unit: 'g' },
+  germination: { name: 'Germinação', unit: '%' },
+  ivg: { name: 'Índice de velocidade de germinação (IVG)', unit: 'índice' },
+  rootlength: { name: 'Comprimento de raiz', unit: 'cm' },
+  shootlength: { name: 'Comprimento de parte aérea', unit: 'cm' },
+  normalseedlings: { name: 'Plântulas normais', unit: '%' },
+  abnormalseedlings: { name: 'Plântulas anormais', unit: '%' },
+};
+
+async function writeRawWorkbook(file, dataHeaders, dataRows, metadataRows) {
+  if (!dataRows.length) throw new Error('A ficha ainda não possui observações preenchidas para exportar.');
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'Cálculo de Dose';
+  workbook.lastModifiedBy = 'Cálculo de Dose';
+  const dataSheet = workbook.addWorksheet('Dados_R');
+  dataSheet.columns = dataHeaders.map((header, index) => ({
+    header,
+    key: 'column' + (index + 1),
+    width: Math.max(12, Math.min(28, String(header).length + (index === dataHeaders.length - 1 ? 5 : 3))),
+  }));
+  dataRows.forEach(row => dataSheet.addRow(row.map(value =>
+    typeof value === 'string' ? safeReportText(value) : value
+  )));
+  dataSheet.views = [{ state: 'frozen', ySplit: 1 }];
+  const metaSheet = workbook.addWorksheet('Metadados');
+  metaSheet.columns = [{ header: 'Campo', width: 28 }, { header: 'Informação', width: 72 }];
+  metadataRows.forEach(row => metaSheet.addRow(row.map(value =>
+    typeof value === 'string' ? safeReportText(value) : value
+  )));
+  await workbook.xlsx.writeFile(file);
+}
+
+function exportEvaluationR(sheet, file) {
+  if (!sheet || !Array.isArray(sheet.treatments) || !sheet.treatments.length)
+    throw new Error('Ficha de avaliação inválida ou sem tratamentos.');
+  const factors = sheet.factorial?.factors || [];
+  const factorHeaders = factors.map((_, index) => 'fator_' + (index + 1));
+  const isDbc = String(sheet.design || '').toUpperCase() === 'DBC';
+  const headers = [
+    'unidade_experimental',
+    ...(isDbc ? ['bloco'] : []),
+    'repeticao',
+    'tratamento',
+    'produto_dose',
+    ...factorHeaders,
+    'variavel',
+    'unidade',
+    'referencia',
+    'epoca',
+    'dias',
+    'data_avaliacao',
+    'valor',
+  ];
+  const rows = [];
+  const variableIds = Object.keys(sheet.data || {});
+  variableIds.forEach(variableId => {
+    const meta = evaluationVariableMetadata[variableId] || { name: variableId, unit: '' };
+    const periodMap = sheet.data[variableId] || {};
+    Object.entries(periodMap).forEach(([periodId, treatmentMap]) => {
+      const period = (sheet.periods || []).find(item => item.id === periodId);
+      if (!period) return;
+      (sheet.treatments || []).forEach((treatment, treatmentIndex) => {
+        const values = treatmentMap?.[treatment.id] || [];
+        values.forEach((rawValue, repetitionIndex) => {
+          if (rawValue === null || rawValue === undefined || String(rawValue).trim() === '') return;
+          const value = reportNumber(rawValue);
+          if (value === null) throw new Error('Valor inválido na ficha: ' + (treatment.treatment || ('T' + (treatmentIndex + 1))) + ', repetição ' + (repetitionIndex + 1) + '.');
+          const repetition = repetitionIndex + 1;
+          const treatmentLabel = String(treatment.treatment || ('T' + (treatmentIndex + 1)));
+          const experimentalUnit = 'UE_T' + (treatmentIndex + 1) + '_R' + repetition;
+          const productDose = (treatment.products || []).map(product => {
+            const dose = product.dose === null || product.dose === undefined || product.dose === ''
+              ? ''
+              : String(product.dose) + ' ' + String(product.doseUnit || '');
+            return String(product.name || 'Produto') + (dose ? ' (' + dose + ')' : '');
+          }).join(' + ');
+          const factorValues = factors.map((_, index) =>
+            treatment.factorLevels?.['fator_' + (index + 1)] ?? null
+          );
+          if (sheet.factorial && factorValues.some(level => level === null || level === undefined || level === ''))
+            throw new Error('Há tratamento sem nível de fator atribuído: ' + treatmentLabel + '.');
+          const row = [
+            experimentalUnit,
+            ...(isDbc ? [repetition] : []),
+            repetition,
+            treatmentLabel,
+            productDose,
+            ...factorValues,
+            meta.name,
+            meta.unit,
+            String(sheet.reference || period.reference || ''),
+            String(period.day) + ' ' + String(sheet.reference || period.reference || ''),
+            Number(period.day),
+            period.date ? new Date(period.date + 'T00:00:00') : null,
+            value,
+          ];
+          rows.push(row);
+        });
+      });
+    });
+  });
+  const factorialDescription = factors.length
+    ? factors.map(factor => factor.levels.length).join(' × ')
+    : 'Tratamentos individuais';
+  const metadata = [
+    ['Experimento', sheet.title || ''],
+    ['Espécie', sheet.species || ''],
+    ['Cultura', sheet.crop || ''],
+    ['Delineamento', sheet.design || ''],
+    ['Estrutura experimental', sheet.factorial ? 'Fatorial ' + factorialDescription : 'Tratamentos individuais'],
+    ['Protocolo de origem', sheet.protocolName || 'Sem protocolo vinculado'],
+    ['Número de tratamentos', (sheet.treatments || []).length],
+    ['Número de repetições', sheet.repetitions || ''],
+    ['Número de observações exportadas', rows.length],
+    ['Unidade experimental', 'Cada unidade é identificada por tratamento e repetição; períodos e variáveis repetem o mesmo identificador.'],
+    ['Formato', 'Dados longos (uma linha por repetição, variável e época); valores da coluna valor são numéricos.'],
+    ['Importação no R', 'dados <- readxl::read_excel(\'arquivo.xlsx\', sheet = \'Dados_R\')'],
+  ];
+  factors.forEach((factor, index) => {
+    metadata.push(['Fator ' + (index + 1), factor.name]);
+    metadata.push(['Níveis do fator ' + (index + 1), (factor.levels || []).join('; ')]);
+  });
+  if (rows.length) {
+    const variableIndex = (isDbc ? 5 : 4) + factors.length;
+    const sampleVariable = String(rows[0][variableIndex] || '');
+    const samplePeriod = String(rows[0][variableIndex + 3] || '');
+    const quoteR = value => '"' + String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
+    metadata.push(['Filtro de exemplo', 'dados_sub <- subset(dados, variavel == ' + quoteR(sampleVariable) + ' & epoca == ' + quoteR(samplePeriod) + ')']);
+  }
+  metadata.push(['Observação sobre épocas', 'Para análise conjunta de épocas repetidas na mesma parcela, use uma abordagem de medidas repetidas/modelo misto; unidade_experimental identifica a parcela.']);
+  if (factors.length) {
+    const terms = factorHeaders.join(' * ');
+    metadata.push(['Fórmula R sugerida', isDbc
+      ? 'aov(valor ~ ' + terms + ' + bloco, data = dados_sub)'
+      : 'aov(valor ~ ' + terms + ', data = dados_sub)']);
+  } else {
+    metadata.push(['Fórmula R sugerida', isDbc
+      ? 'aov(valor ~ tratamento + bloco, data = dados_sub)'
+      : 'aov(valor ~ tratamento, data = dados_sub)']);
+  }
+  return writeRawWorkbook(file, headers, rows, metadata);
+}
+
 function convert(st, iaDose, concentration, basis = 'ia', unit = '') {
   const ia = parseNumber(iaDose);
   const conc = parseNumber(concentration);
@@ -317,4 +471,4 @@ function read(file) {
   return normalized;
 }
 
-module.exports = { formulations, aliases, makeId, now, parseNumber, fmt, state, validateProduct, treatment, createProtocol, createCurveProtocol, convert, exportXlsx, exportCurveXlsx, read };
+module.exports = { formulations, aliases, makeId, now, parseNumber, fmt, state, validateProduct, treatment, createProtocol, createCurveProtocol, convert, exportXlsx, exportCurveXlsx, exportEvaluationR, read };
