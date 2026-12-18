@@ -97,13 +97,13 @@ function createCurveProtocol(name, curves) {
 
 function xmlText(value) {
   // XML 1.0 não permite alguns caracteres de controle que podem existir nos nomes.
-  const valid = Array.from(String(value ?? ''), ch => {
+  const valid = Array.from(String(value ?? '')).filter(ch => {
     const cp = ch.codePointAt(0);
     return cp === 0x9 || cp === 0xA || cp === 0xD ||
       (cp >= 0x20 && cp <= 0xD7FF) ||
       (cp >= 0xE000 && cp <= 0xFFFD && cp !== 0xFFFE && cp !== 0xFFFF) ||
       (cp >= 0x10000 && cp <= 0x10FFFF);
-  }).filter(Boolean).join('');
+  }).join('');
   return valid
     .replace(/\r\n?/g, '\n')
     .replace(/&/g, '&amp;')
