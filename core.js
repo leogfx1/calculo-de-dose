@@ -276,10 +276,10 @@ function convert(st, iaDose, concentration, basis = 'ia', unit = '') {
 // Lê dados.json ou um backup, no mesmo formato da versão em Python.
 function read(file) {
   const data = JSON.parse(fs.readFileSync(file, 'utf8'));
-  if (!data || typeof data !== 'object' || Array.isArray(data) || ['products', 'calculations', 'sessionResults', 'protocols', 'curveProtocols'].some(k => k in data && !Array.isArray(data[k])))
+  if (!data || typeof data !== 'object' || Array.isArray(data) || ['products', 'calculations', 'sessionResults', 'protocols', 'curveProtocols', 'evaluationSheets'].some(k => k in data && !Array.isArray(data[k])))
     throw new Error('Arquivo de backup inválido.');
   const hadProtocols = Object.prototype.hasOwnProperty.call(data, 'protocols');
-  const normalized = { products: [], calculations: [], sessionResults: [], protocols: [], curveProtocols: [], theme: 'light', ...data };
+  const normalized = { products: [], calculations: [], sessionResults: [], protocols: [], curveProtocols: [], evaluationSheets: [], theme: 'light', ...data };
   // Migra registros antigos, que eram salvos individualmente, para protocolos com um tratamento.
   if (!hadProtocols && normalized.calculations.length) {
     normalized.protocols = normalized.calculations.map(record => ({
