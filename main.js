@@ -96,6 +96,16 @@ const actions = {
           treatment.factorLevels['fator_' + (factorIndex + 1)] = level;
         });
       });
+      const expectedCombinations = factorial.factors.reduce((combinations, factor) =>
+        combinations.flatMap(existing => factor.levels.map(level => [...existing, level])), [[]]);
+      if (expectedCombinations.length > 100)
+        throw new Error('O fatorial ultrapassa o limite de 100 tratamentos. Reduza o número de níveis.');
+      if (expectedCombinations.length !== treatments.length)
+        throw new Error('O fatorial gera ' + expectedCombinations.length + ' combinações, mas foram informados ' + treatments.length + ' tratamentos.');
+      const expectedKeys = new Set(expectedCombinations.map(combo => JSON.stringify(combo)));
+      const assignedKeys = new Set(treatments.map(treatment => JSON.stringify(factorial.factors.map((_, index) => treatment.factorLevels['fator_' + (index + 1)]))));
+      if (assignedKeys.size !== expectedKeys.size || [...expectedKeys].some(key => !assignedKeys.has(key)))
+        throw new Error('As combinações fatoriais devem estar todas presentes uma única vez.');
     }
     const linkedAt = core.now();
     const sheet = {
