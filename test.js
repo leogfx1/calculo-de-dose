@@ -1,6 +1,14 @@
-const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path'), c = require('./core');
+const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path'), vm = require('vm'), c = require('./core');
 const ExcelJS = require('exceljs-community');
 async function main() {
+const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+const inlineScripts = [...html.matchAll(new RegExp('<script>([\\s\\S]*?)<\\/script>', 'g'))];
+assert(inlineScripts.length > 0, 'A interface deve conter seu script principal.');
+inlineScripts.forEach((match, i) => new vm.Script(match[1], { filename: `index.html inline script ${i + 1}` }));
+new vm.Script(fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8'), { filename: 'main.js' });
+assert(html.includes('function evaluationExpandedPage(sheet)'), 'A ficha deve oferecer modo expandido.');
+assert(html.includes('openEvaluationCreate(${id})'), 'Protocolos salvos devem permitir criar uma ficha vinculada.');
+assert(html.includes('Ficha de avaliação'), 'A ficha deve estar identificada na interface.');
 const near = (a, b) => assert(Math.abs(a - b) < 1e-8, `${a} != ${b}`);
 const one = (code, dose) => c.treatment('T', '200', [{ name: 'p', formulationCode: code, dose }]).products[0];
 
@@ -159,6 +167,26 @@ const specialSheet = specialBook.getWorksheet('Curva dose-resposta');
 assert.strictEqual(specialSheet.getCell('A2').value, 'Curva & teste <área>');
 assert.strictEqual(specialSheet.getCell('B2').value, 'Herbicida "A" & B');
 
+// Backups preservam fichas de avaliação e a referência ao protocolo de origem.
+const evaluationBackup = path.join(os.tmpdir(), 'cdd-test-backup-avaliacoes.json');
+const evaluationSheetFixture = {
+  id: 'eval-1',
+  title: 'Avaliação de buva',
+  protocolId: 'pr1',
+  protocolName: 'Protocolo A',
+  treatments: [{ id: 't1', treatment: 'T1', products: [{ name: 'Produto A', formulationCode: 'SC', form: 'Líquido' }] }],
+  periods: [{ id: 'p7', day: 7, reference: 'DAA' }],
+  data: { control: { p7: { t1: ['80', '85'] } } }
+};
+fs.writeFileSync(evaluationBackup, JSON.stringify({
+  products: [], calculations: [], sessionResults: [], protocols: [], curveProtocols: [],
+  evaluationSheets: [evaluationSheetFixture], theme: 'light'
+}));
+const restoredEvaluations = c.read(evaluationBackup);
+assert.strictEqual(restoredEvaluations.evaluationSheets.length, 1);
+assert.strictEqual(restoredEvaluations.evaluationSheets[0].protocolId, 'pr1');
+assert.strictEqual(restoredEvaluations.evaluationSheets[0].protocolName, 'Protocolo A');
+assert.deepStrictEqual(restoredEvaluations.evaluationSheets[0].data.control.p7.t1, ['80', '85']);
 console.log('Todos os testes passaram: cálculos, protocolos e abertura/leitura real dos relatórios XLSX.');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

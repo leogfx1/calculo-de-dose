@@ -300,6 +300,65 @@ html[data-theme="dark"] .curve-result-body{background:var(--surface-2)}
   .unified-product-rows{max-height:105px}
 }
 
+
+/* Ficha de avaliação */
+.evaluation-list{display:flex;flex-direction:column;gap:12px}
+.evaluation-card{padding:17px 19px;display:flex;align-items:center;gap:14px}
+.evaluation-card-icon{width:42px;height:42px;border-radius:12px;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center;flex:none}
+.evaluation-card-icon svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.evaluation-card-copy{flex:1;min-width:0}
+.evaluation-card-title{font-size:13px;font-weight:750;margin-bottom:5px}
+.evaluation-card-meta{font-size:10px;color:var(--muted);line-height:1.5}
+.evaluation-card-link{font-size:9px;color:var(--green);font-weight:700;margin-top:6px}
+.evaluation-card-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.evaluation-create-link{height:30px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--surface);color:var(--blue);font:700 9px "Segoe UI Variable","Segoe UI",Arial,sans-serif}
+.evaluation-create-link:hover{background:var(--blue-soft)}
+.evaluation-origin{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border-radius:8px;background:var(--green-soft);color:var(--green);font-size:9px;font-weight:700}
+.eval-preview-list{border:1px solid var(--line);border-radius:10px;background:var(--surface-2);padding:10px 12px;max-height:145px;overflow:auto}
+.eval-preview-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line-soft);font-size:10px}
+.eval-preview-item:last-child{border-bottom:0}
+.eval-fullscreen{position:fixed;inset:34px 0 0;z-index:30;background:var(--bg);display:flex;flex-direction:column;gap:12px;padding:20px 24px 18px;overflow:hidden}
+.eval-full-header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex:none}
+.eval-full-title{display:flex;align-items:center;gap:13px;min-width:0}
+.eval-full-title-icon{width:42px;height:42px;border-radius:12px;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center;flex:none}
+.eval-full-title-icon svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.eval-full-title h1{font-size:22px;letter-spacing:-.6px;margin:0 0 5px}
+.eval-full-sub{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eval-full-actions{display:flex;align-items:center;gap:8px;flex:none}
+.eval-controls{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:12px 15px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;flex:none}
+.eval-controls .field{min-width:145px;gap:5px}
+.eval-controls .field label{font-size:9px}
+.eval-controls select,.eval-controls input{height:34px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);padding:0 9px;font:500 10px "Segoe UI Variable","Segoe UI",Arial,sans-serif}
+.eval-periods{display:flex;align-items:center;gap:5px;margin-left:auto;flex-wrap:wrap}
+.eval-period{height:32px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--muted);font:700 9px "Segoe UI Variable","Segoe UI",Arial,sans-serif}
+.eval-period.active{background:var(--blue);border-color:var(--blue);color:#fff}
+.eval-period-add{width:32px;height:32px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--blue);font-size:17px}
+.eval-date{display:flex;align-items:center;gap:8px;font-size:9px;color:var(--muted);margin-left:4px}
+.eval-date input{width:142px}
+.eval-table-card{background:var(--surface);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow);flex:1;min-height:0;display:flex;flex-direction:column;padding:8px}
+.eval-table-scroll{overflow:auto;flex:1;min-height:0;border:1px solid var(--line);border-radius:8px}
+.eval-table{border-collapse:separate;border-spacing:0;width:100%;min-width:850px;text-align:center;font-variant-numeric:tabular-nums}
+.eval-table th{position:sticky;top:0;z-index:2;background:var(--surface-3);color:var(--muted);font-size:9px;font-weight:750;padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.eval-table thead tr:nth-child(2) th{top:32px}
+.eval-table td{padding:5px 7px;border-bottom:1px solid var(--line-soft);font-size:10px;white-space:nowrap}
+.eval-table tr:last-child td{border-bottom:0}
+.eval-table .eval-treatment-cell{text-align:left;min-width:170px;font-weight:700}
+.eval-table .eval-dose-cell{min-width:120px;color:var(--muted);font-size:9px}
+.eval-table input{width:100%;min-width:54px;height:30px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--text);padding:0 5px;text-align:center;font:500 10px "Segoe UI Variable","Segoe UI",Arial,sans-serif}
+.eval-table input:focus{outline:2px solid var(--blue);outline-offset:0;border-color:var(--blue)}
+.eval-table .eval-stat-cell{font-weight:750;background:var(--surface-2);min-width:66px}
+.eval-table .eval-cv-cell{color:var(--muted);min-width:60px}
+.eval-summary{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:11px 15px;display:flex;align-items:center;gap:12px;flex:none}
+.eval-summary-title{font-size:12px;font-weight:750;margin-right:5px}
+.eval-metric{padding:7px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);min-width:92px}
+.eval-metric-label{font-size:8px;color:var(--muted);margin-bottom:4px}
+.eval-metric-value{font-size:17px;font-weight:780;font-variant-numeric:tabular-nums}
+.eval-summary-spacer{flex:1}
+.eval-foot-actions{display:flex;gap:8px;align-items:center}
+.eval-empty-note{font-size:9px;color:var(--muted2);margin:0 5px 7px}
+.eval-manual-name{max-width:180px;text-align:left!important}
+@media(max-width:900px){.eval-fullscreen{padding:12px;gap:8px}.eval-full-header{align-items:flex-start}.eval-full-title h1{font-size:18px}.eval-full-sub{max-width:350px}.eval-controls{gap:7px;padding:9px}.eval-periods{margin-left:0}.eval-summary{flex-wrap:wrap}.eval-summary-title{width:100%}.eval-summary-spacer{display:none}.eval-foot-actions{margin-left:auto}.evaluation-card{align-items:flex-start;flex-wrap:wrap}.evaluation-card-actions{width:100%;justify-content:flex-end}}
+
 </style>
 </head>
 <body>
@@ -327,8 +386,8 @@ let conv={state:'Líquido',basis:'ia',unit:'g/L',ia:'',conc:'',out:null};
 let curve={productName:'',formulationCode:'',referenceDose:'',volume:'200',factors:'0; 0,25; 0,5; 1; 2; 4; 8',results:[],computedProduct:null};
 let curveRuns=[],expandedCurveRunId=null,saveCurveProtocolModal=false,saveCurveProtocolName='',historyTab='application',expandedCurveProtocolId=null,expandedSavedCurveId=null;
 let selectedContainer='100';
-const labels={home:'Início',calc:'Calculadoras',curve:'Curva dose-resposta',conversion:'Conversor de dose',products:'Produtos cadastrados',history:'Protocolos salvos'};
-const navIcons={home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/>',calc:'<path d="M4 4h16v16H4zM8 8h3M8 12h3M8 16h3M15 8h2M15 12h2M15 16h2"/>',curve:'<path d="M4 19V5M4 19h16M7 15l4-4 3 2 5-7"/><circle cx="7" cy="15" r=".8"/><circle cx="11" cy="11" r=".8"/><circle cx="14" cy="13" r=".8"/><circle cx="19" cy="6" r=".8"/>',history:'<path d="M4 12a8 8 0 1 0 2-5.3M4 4v5h5M12 8v4l3 2"/>',products:'<path d="M4 8 12 4l8 4v10l-8 4-8-4zM4 8l8 4 8-4M12 12v10"/>',conversion:'<path d="M4 8h15l-4-4M20 16H5l4 4"/>'};
+const labels={home:'Início',calc:'Calculadoras',curve:'Curva dose-resposta',conversion:'Conversor de dose',products:'Produtos cadastrados',history:'Protocolos salvos',evaluations:'Ficha de avaliação'};
+const navIcons={home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/>',calc:'<path d="M4 4h16v16H4zM8 8h3M8 12h3M8 16h3M15 8h2M15 12h2M15 16h2"/>',curve:'<path d="M4 19V5M4 19h16M7 15l4-4 3 2 5-7"/><circle cx="7" cy="15" r=".8"/><circle cx="11" cy="11" r=".8"/><circle cx="14" cy="13" r=".8"/><circle cx="19" cy="6" r=".8"/>',history:'<path d="M4 12a8 8 0 1 0 2-5.3M4 4v5h5M12 8v4l3 2"/>',evaluations:'<path d="M8 4h8M8 8h8M8 12h8M8 16h5M5 2h14a2 2 0 0 1 2 2v16l-9-3-9 3V4a2 2 0 0 1 2-2z"/>',products:'<path d="M4 8 12 4l8 4v10l-8 4-8-4zM4 8l8 4 8-4M12 12v10"/>',conversion:'<path d="M4 8h15l-4-4M20 16H5l4 4"/>'};
 const icons={bottle:'<svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v5l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7 14h10"/></svg>',mix:'<svg viewBox="0 0 24 24"><path d="M5 4h4v3H5zM15 4h4v3h-4zM7 7v3l-3 6a2 2 0 0 0 2 3h3a2 2 0 0 0 2-3l-3-6V7M17 7v3l-3 6a2 2 0 0 0 2 3h3a2 2 0 0 0 2-3l-3-6V7"/></svg>',trip:'<svg viewBox="0 0 24 24"><path d="M3 5h4v3H3zM10 5h4v3h-4zM17 5h4v3h-4zM5 8v3l-2 5a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2l-2-5V8m6 0v3l-2 5a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2l-2-5V8m6 0v3l-2 5a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2l-2-5V8"/></svg>',convert:'<svg viewBox="0 0 24 24"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg>',history:'<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2-5.3M4 4v5h5M12 8v4l3 2"/></svg>',product:'<svg viewBox="0 0 24 24"><path d="M4 8 12 4l8 4v10l-8 4-8-4zM4 8l8 4 8-4M12 12v10"/></svg>'};
 const fmt=v=>Number(v).toLocaleString('pt-BR',{maximumFractionDigits:8});
 const selectedQuantityKey=()=>selectedContainer==='100'?'q100':'q2000';
@@ -346,7 +405,7 @@ async function run(action,data={}){try{const r=await api.run(action,data);if(r.e
 function syncTheme(){const theme=S?.db?.theme==='dark'?'dark':'light';document.documentElement.dataset.theme=theme;$('theme-label').textContent=theme==='dark'?'Tema claro':'Tema escuro'}
 async function toggleTheme(){const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';const r=await api.run('theme',{theme});if(r.error){toast(r.error);return}S=r;syncTheme();draw()}
 async function restoreBackup(){if(!api.confirm('Os dados atuais serão substituídos pelo conteúdo do backup. Deseja continuar?'))return;await run('restore')}
-function setPage(p){page=p;detailId=null;draw()}
+function setPage(p){page=p;detailId=null;if(p!=='evaluations')activeEvaluationId=null;draw()}
 function editProductName(i,value){
   const current=F.products[i];
   const found=S.db.products.find(p=>p.name.trim().toLowerCase()===String(value).trim().toLowerCase());
@@ -478,7 +537,7 @@ function protocolRows(protocol){
   </div>`).join('')||'<div class="empty-state">Este protocolo não possui tratamentos.</div>';
 }
 function tile(cls,icon,title,description,action){return `<div class="card calc-tile" role="button" tabindex="0" onclick="${action}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${action}}"><div class="icon-tile ${cls}">${icons[icon]}</div><div class="tilecopy"><div class="tiletitle">${title}</div><p class="tiletext">${description}</p><div class="tileaction">Abrir ${title==='Conversor de dose'?'conversor':'calculadora'} <span>→</span></div></div></div>`}
-function home(){return `<div class="title-row"><div><h1 class="title">Início</h1><div class="subtitle">Calcule doses, consulte o histórico e acesse seus produtos cadastrados.</div></div></div><div class="grid-main">${tile('i-blue','bottle','Calcular dose','Adicione tratamentos com um, dois ou três produtos no mesmo protocolo.','setPage(\'calc\')')}${tile('i-amber','convert','Conversor de dose','Converta ingrediente ativo em produto comercial.','setPage(\'conversion\')')}</div><div class="shortcut-heading"><div class="sectiontitle">Acesso rápido</div><div class="sectionhint">Consulte e organize seus dados</div></div><div class="shortcut-grid"><div class="card shortcut" role="button" tabindex="0" onclick="setPage('history')"><div class="icon-tile i-blue">${icons.history}</div><div class="shortcut-copy"><div class="shortcut-title">Protocolos salvos</div><div class="shortcut-desc">Abra protocolos anteriores e consulte seus tratamentos.</div></div><div class="arrow">→</div></div><div class="card shortcut" role="button" tabindex="0" onclick="setPage('products')"><div class="icon-tile i-violet">${icons.product}</div><div class="shortcut-copy"><div class="shortcut-title">Produtos cadastrados</div><div class="shortcut-desc">Gerencie nome comercial, ingrediente ativo e formulação.</div></div><div class="arrow">→</div></div></div>`}
+function home(){return `<div class="title-row"><div><h1 class="title">Início</h1><div class="subtitle">Calcule doses, consulte o histórico e acesse seus produtos cadastrados.</div></div></div><div class="grid-main">${tile('i-blue','bottle','Calcular dose','Adicione tratamentos com um, dois ou três produtos no mesmo protocolo.','setPage(\'calc\')')}${tile('i-amber','convert','Conversor de dose','Converta ingrediente ativo em produto comercial.','setPage(\'conversion\')')}</div><div class="shortcut-heading"><div class="sectiontitle">Acesso rápido</div><div class="sectionhint">Consulte e organize seus dados</div></div><div class="shortcut-grid"><div class="card shortcut" role="button" tabindex="0" onclick="setPage('history')"><div class="icon-tile i-blue">${icons.history}</div><div class="shortcut-copy"><div class="shortcut-title">Protocolos salvos</div><div class="shortcut-desc">Abra protocolos anteriores e consulte seus tratamentos.</div></div><div class="arrow">→</div></div><div class="card shortcut" role="button" tabindex="0" onclick="setPage('products')"><div class="icon-tile i-violet">${icons.product}</div><div class="shortcut-copy"><div class="shortcut-title">Produtos cadastrados</div><div class="shortcut-desc">Gerencie nome comercial, ingrediente ativo e formulação.</div></div><div class="arrow">→</div></div><div class="card shortcut" role="button" tabindex="0" onclick="setPage('evaluations')"><div class="icon-tile i-blue"><svg viewBox="0 0 24 24"><path d="M8 4h8M8 8h8M8 12h8M8 16h5M5 2h14a2 2 0 0 1 2 2v16l-9-3-9 3V4a2 2 0 0 1 2-2z"/></svg></div><div class="shortcut-copy"><div class="shortcut-title">Ficha de avaliação</div><div class="shortcut-desc">Registre resultados por tratamento e repetição.</div></div><div class="arrow">→</div></div></div>`}
 function liveResults(){
   let result=null;
   try{result=api.preview({...F,products:F.products.slice()})}catch{}
@@ -580,7 +639,7 @@ function historyPage(){
             <span class="protocol-title-text">${esc(p.name)}</span>
             <span class="protocol-chevron ${open?'expanded':''}"><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></span>
           </button>
-          <div class="protocol-card-actions"><button class="unified-smallbtn" onclick="run('export',{source:'protocols',id:${id},container:selectedContainer})">Exportar Excel</button><button class="protocol-delete" title="Excluir protocolo" onclick="deleteProtocol(${id})">×</button></div>
+          <div class="protocol-card-actions"><button class="evaluation-create-link" onclick="openEvaluationCreate(${id})">Criar ficha</button><button class="unified-smallbtn" onclick="run('export',{source:'protocols',id:${id},container:selectedContainer})">Exportar Excel</button><button class="protocol-delete" title="Excluir protocolo" onclick="deleteProtocol(${id})">×</button></div>
         </div>
         ${open?`<div class="protocol-card-body">
           <div class="protocol-meta-line">${(p.treatments||[]).length} tratamento(s) neste protocolo · ${p.createdAt?new Date(p.createdAt).toLocaleDateString('pt-BR'):'data não informada'}</div>
@@ -725,13 +784,221 @@ function curvePage(){
     <div id="curve-output-root">${curveResultsPanel()}</div>
   </div>`;
 }
+
+const evaluationVariables = [
+  {id:'control',name:'Controle de plantas daninhas',short:'Controle (%)',category:'Herbicidas',unit:'%',reference:'DAA'},
+  {id:'height',name:'Altura de plantas',short:'Altura de plantas',category:'Crescimento',unit:'cm',reference:'DAS'},
+  {id:'leaves',name:'Número de folhas',short:'Número de folhas',category:'Crescimento',unit:'un.',reference:'DAS'},
+  {id:'tillers',name:'Número de perfilhos',short:'Número de perfilhos',category:'Crescimento',unit:'un.',reference:'DAS'},
+  {id:'stem',name:'Diâmetro do caule',short:'Diâmetro do caule',category:'Crescimento',unit:'mm',reference:'DAS'},
+  {id:'leafarea',name:'Área foliar',short:'Área foliar',category:'Crescimento',unit:'cm²',reference:'DAS'},
+  {id:'shootfresh',name:'Massa fresca da parte aérea',short:'Massa fresca da parte aérea',category:'Crescimento',unit:'g',reference:'DAS'},
+  {id:'shootdry',name:'Massa seca da parte aérea',short:'Massa seca da parte aérea',category:'Crescimento',unit:'g',reference:'DAS'},
+  {id:'rootfresh',name:'Massa fresca das raízes',short:'Massa fresca das raízes',category:'Crescimento',unit:'g',reference:'DAS'},
+  {id:'rootdry',name:'Massa seca das raízes',short:'Massa seca das raízes',category:'Crescimento',unit:'g',reference:'DAS'},
+  {id:'germination',name:'Germinação',short:'Germinação',category:'Germinação',unit:'%',reference:'DAS'},
+  {id:'ivg',name:'Índice de velocidade de germinação (IVG)',short:'IVG',category:'Germinação',unit:'índice',reference:'DAS'},
+  {id:'rootlength',name:'Comprimento de raiz',short:'Comprimento de raiz',category:'Germinação',unit:'cm',reference:'DAS'},
+  {id:'shootlength',name:'Comprimento de parte aérea',short:'Comprimento de parte aérea',category:'Germinação',unit:'cm',reference:'DAS'},
+  {id:'normalseedlings',name:'Plântulas normais',short:'Plântulas normais',category:'Germinação',unit:'%',reference:'DAS'},
+  {id:'abnormalseedlings',name:'Plântulas anormais',short:'Plântulas anormais',category:'Germinação',unit:'%',reference:'DAS'}
+];
+const evalReferences = [
+  ['DAA','DAA — dias após aplicação'],
+  ['DAS','DAS — dias após semeadura'],
+  ['DAE','DAE — dias após emergência'],
+  ['DAT','DAT — dias após transplantio'],
+  ['Outro','Outro período']
+];
+let evaluationCreateModal=false;
+let evaluationCreate={title:'',species:'',crop:'',design:'DBC',repetitions:5,treatmentCount:7,protocolId:''};
+let activeEvaluationId=null;
+let activeEvaluationPeriodId='p7';
+
+function getEvaluationProtocol(){return (S?.db?.protocols||[]).find(p=>p.id===evaluationCreate.protocolId)||null}
+function openEvaluationCreate(protocolId=''){
+  evaluationCreate={title:'',species:'',crop:'',design:'DBC',repetitions:5,treatmentCount:7,protocolId:protocolId||''};
+  evaluationCreateModal=true;draw();
+}
+function closeEvaluationCreate(){evaluationCreateModal=false;draw()}
+function evaluationCreateView(){
+  const protocols=S.db.protocols||[],selected=getEvaluationProtocol();
+  const preview=selected?(selected.treatments||[]):[];
+  const protocolOptions=options([['','Sem protocolo vinculado'],...protocols.map(p=>[p.id,p.name])],evaluationCreate.protocolId);
+  const treatmentPreview=preview.map(t=>`<div class="eval-preview-item"><strong>${esc(t.treatment||'Tratamento')}</strong><span>${esc((t.products||[]).map(p=>p.name).join(' + ')||'Sem produto cadastrado')}</span></div>`).join('');
+  return `<div class="overlay" onclick="if(event.target===this)closeEvaluationCreate()"><div class="modal wide">
+    <div class="modalhead"><h3>Nova ficha de avaliação</h3><button class="close" onclick="closeEvaluationCreate()" aria-label="Fechar">×</button></div>
+    <div class="modaldesc">Crie uma ficha independente e, quando houver, vincule-a a um protocolo de aplicação salvo. Os tratamentos e as doses serão copiados para esta ficha, sem alterar o protocolo original.</div>
+    <div class="modalgrid">
+      <div class="field full"><label for="eval-title">Nome do experimento</label><input id="eval-title" value="${esc(evaluationCreate.title)}" placeholder="Ex.: Controle de plantas daninhas — ensaio 01" oninput="evaluationCreate.title=this.value"></div>
+      <div class="field"><label for="eval-species">Espécie daninha / espécie avaliada</label><input id="eval-species" value="${esc(evaluationCreate.species)}" placeholder="Ex.: Conyza spp." oninput="evaluationCreate.species=this.value"></div>
+      <div class="field"><label for="eval-crop">Cultura</label><input id="eval-crop" value="${esc(evaluationCreate.crop)}" placeholder="Ex.: Soja" oninput="evaluationCreate.crop=this.value"></div>
+      <div class="field"><label for="eval-design">Delineamento</label><select id="eval-design" onchange="evaluationCreate.design=this.value">${options([['DBC','DBC'],['DIC','DIC'],['Outro','Outro']],evaluationCreate.design)}</select></div>
+      <div class="field"><label for="eval-reps">Número de repetições</label><input id="eval-reps" type="number" min="1" max="30" value="${evaluationCreate.repetitions}" oninput="evaluationCreate.repetitions=this.value"></div>
+      <div class="field full"><label for="eval-protocol">Vincular protocolo de aplicação (opcional)</label><select id="eval-protocol" onchange="evaluationCreate.protocolId=this.value;draw()">${protocolOptions}</select><small>Selecione um protocolo para importar a identificação dos tratamentos, produtos e doses.</small></div>
+      ${selected?'<div class="field full"><div class="evaluation-origin">Protocolo vinculado: '+esc(selected.name)+' · '+preview.length+' tratamentos</div><div class="eval-preview-list">'+treatmentPreview+'</div></div>':'<div class="field"><label for="eval-count">Número de tratamentos</label><input id="eval-count" type="number" min="1" max="100" value="'+esc(evaluationCreate.treatmentCount)+'" oninput="evaluationCreate.treatmentCount=this.value"><small>Sem protocolo, os tratamentos serão criados como T1, T2, T3...</small></div>'}
+    </div>
+    <div class="modalactions"><button class="secondary" onclick="closeEvaluationCreate()">Cancelar</button><button class="primary" onclick="createEvaluationSheet()">Criar ficha</button></div>
+  </div></div>`;
+}
+async function createEvaluationSheet(){
+  const r=await api.run('createEvaluation',{...evaluationCreate});
+  if(r.error){toast(r.error);return}
+  S=r;evaluationCreateModal=false;activeEvaluationId=r.evaluationSheet?.id||null;activeEvaluationPeriodId='p7';page='evaluations';draw();toast(r.msg||'Ficha criada.');
+}
+function currentEvaluation(){return (S?.db?.evaluationSheets||[]).find(s=>s.id===activeEvaluationId)||null}
+function openEvaluation(id){
+  activeEvaluationId=id;const sheet=(S.db.evaluationSheets||[]).find(s=>s.id===id);
+  activeEvaluationPeriodId=sheet?.periods?.[0]?.id||'p7';page='evaluations';draw();
+}
+function evaluationVariable(sheet){return evaluationVariables.find(v=>v.id===sheet.activeVariable)||evaluationVariables[0]}
+function evaluationPeriodLabel(sheet,period){return String(period.day)+' '+(sheet.reference==='Outro'?'dias':sheet.reference||'DAA')}
+function evaluationValues(sheet,periodId,treatmentId){
+  if(!sheet.data)sheet.data={};
+  const variableId=sheet.activeVariable||'control';
+  if(!sheet.data[variableId])sheet.data[variableId]={};
+  if(!sheet.data[variableId][periodId])sheet.data[variableId][periodId]={};
+  if(!sheet.data[variableId][periodId][treatmentId])sheet.data[variableId][periodId][treatmentId]=Array(sheet.repetitions).fill('');
+  const values=sheet.data[variableId][periodId][treatmentId];
+  while(values.length<sheet.repetitions)values.push('');
+  return values;
+}
+function evaluationNumber(value){
+  let text=String(value??'').trim().replace(/\s/g,'');
+  if(!text)return null;
+  if(text.includes(',')&&text.includes('.'))text=text.lastIndexOf(',')>text.lastIndexOf('.')?text.replace(/\./g,'').replace(/,/g,'.'):text.replace(/,/g,'');
+  else text=text.replace(/,/g,'.');
+  const n=Number(text);return Number.isFinite(n)?n:null;
+}
+function evaluationStats(values){
+  const nums=(values||[]).map(evaluationNumber).filter(v=>v!==null);
+  if(!nums.length)return {mean:null,cv:null,count:0,sum:0};
+  const mean=nums.reduce((a,b)=>a+b,0)/nums.length;
+  const variance=nums.length>1?nums.reduce((a,b)=>a+Math.pow(b-mean,2),0)/(nums.length-1):null;
+  const sd=variance===null?null:Math.sqrt(variance);
+  return {mean,cv:sd!==null&&mean!==0?sd/Math.abs(mean)*100:null,count:nums.length,sum:nums.reduce((a,b)=>a+b,0)};
+}
+function setEvaluationVariable(value){
+  const sheet=currentEvaluation();if(!sheet)return;
+  sheet.activeVariable=value;const def=evaluationVariable(sheet);
+  if(def.category==='Herbicidas')sheet.reference='DAA';
+  else if(sheet.reference==='DAA')sheet.reference=def.reference||'DAS';
+  draw();
+}
+function setEvaluationReference(value){
+  const sheet=currentEvaluation();if(!sheet)return;
+  sheet.reference=value;draw();
+}
+function setEvaluationCell(periodId,treatmentId,index,value){
+  const sheet=currentEvaluation();if(!sheet)return;
+  evaluationValues(sheet,periodId,treatmentId)[index]=value;
+}
+function setEvaluationPeriod(id){activeEvaluationPeriodId=id;draw()}
+function addEvaluationPeriod(){
+  const sheet=currentEvaluation();if(!sheet)return;
+  const day=Math.max(0,...sheet.periods.map(p=>Number(p.day)||0))+7;
+  if(day>999){toast('O limite é de 999 dias.');return}
+  const id='p'+day+'-'+Date.now().toString(36);
+  sheet.periods.push({id,day,date:'',reference:sheet.reference});activeEvaluationPeriodId=id;draw();
+}
+function updateEvaluationDate(periodId,value){
+  const sheet=currentEvaluation();if(!sheet)return;
+  const period=sheet.periods.find(p=>p.id===periodId);if(period)period.date=value;
+}
+function sheetReferenceOther(value){const sheet=currentEvaluation();if(sheet)sheet.referenceOther=value}
+function updateManualEvaluationTreatment(sheetId,treatmentId,value){
+  const sheet=(S.db.evaluationSheets||[]).find(s=>s.id===sheetId);if(!sheet)return;
+  const treatment=sheet.treatments.find(t=>t.id===treatmentId);if(treatment)treatment.treatment=value;
+}
+function clearEvaluationPeriod(){
+  const sheet=currentEvaluation();if(!sheet)return;
+  const variableId=sheet.activeVariable||'control';
+  if(sheet.data?.[variableId])delete sheet.data[variableId][activeEvaluationPeriodId];
+  draw();
+}
+async function saveCurrentEvaluation(){
+  const sheet=currentEvaluation();if(!sheet)return;
+  const r=await api.run('saveEvaluation',{id:sheet.id,periods:sheet.periods,data:sheet.data,manualTreatments:(sheet.treatments||[]).filter(t=>t.manual).map(t=>({id:t.id,treatment:t.treatment})),activeVariable:sheet.activeVariable,reference:sheet.reference,referenceOther:sheet.referenceOther});
+  if(r.error){toast(r.error);return}
+  S=r;toast(r.msg||'Avaliação salva.');draw();
+}
+async function deleteEvaluationSheet(id){
+  if(!api.confirm('Excluir esta ficha de avaliação e todos os resultados registrados?'))return;
+  await run('deleteEvaluation',{id});
+}
+function evaluationProductDose(treatment){
+  return (treatment.products||[]).map(p=>{
+    const dose=p.dose===undefined||p.dose===null?'':fmt(Number(p.dose));
+    return (p.name||'Produto')+(dose?' · '+dose+' '+(p.doseUnit||''):'');
+  }).join(' + ');
+}
+function evaluationsPage(){
+  if(activeEvaluationId){const sheet=currentEvaluation();if(sheet)return evaluationExpandedPage(sheet);activeEvaluationId=null}
+  const sheets=S.db.evaluationSheets||[];
+  return `<div class="title-row"><div><div class="eyebrow">EXPERIMENTOS</div><h1 class="title">Ficha de avaliação</h1><div class="subtitle">Registre resultados por tratamento e repetição. Importe os tratamentos diretamente de um protocolo salvo.</div></div><button class="primary" onclick="openEvaluationCreate()">＋ Nova ficha</button></div>
+    <div class="shortcut-heading"><div class="sectiontitle">Fichas salvas</div><div class="sectionhint">${sheets.length} ficha(s)</div></div>
+    <div class="evaluation-list">${sheets.map(sheet=>`<section class="card evaluation-card">
+      <div class="evaluation-card-icon"><svg viewBox="0 0 24 24"><path d="M8 4h8M8 8h8M8 12h8M8 16h5M5 2h14a2 2 0 0 1 2 2v16l-9-3-9 3V4a2 2 0 0 1 2-2z"/></svg></div>
+      <div class="evaluation-card-copy"><div class="evaluation-card-title">${esc(sheet.title)}</div><div class="evaluation-card-meta">${esc(sheet.species||'Espécie não informada')} · ${esc(sheet.crop||'Cultura não informada')} · ${sheet.repetitions} repetições · ${(sheet.treatments||[]).length} tratamentos</div>${sheet.protocolId?'<div class="evaluation-card-link">Vinculada ao protocolo: '+esc(sheet.protocolName)+'</div>':'<div class="evaluation-card-meta">Ficha sem protocolo vinculado</div>'}</div>
+      <div class="evaluation-card-actions"><button class="secondary" onclick="openEvaluation(${js(sheet.id)})">Abrir avaliação</button><button class="secondary" onclick="deleteEvaluationSheet(${js(sheet.id)})">Excluir</button></div>
+    </section>`).join('')||'<section class="card"><div class="empty-state">Nenhuma ficha de avaliação foi criada ainda. Use “Nova ficha” ou crie uma ficha a partir de um protocolo salvo.</div></section>'}</div>`;
+}
+function evaluationExpandedPage(sheet){
+  const variable=evaluationVariable(sheet);
+  const period=sheet.periods.find(p=>p.id===activeEvaluationPeriodId)||sheet.periods[0];
+  if(!period)return '<div class="empty-state">Adicione uma época de avaliação para começar.</div>';
+  activeEvaluationPeriodId=period.id;
+  const hasProducts=(sheet.treatments||[]).some(t=>(t.products||[]).length);
+  const references=variable.category==='Herbicidas'?evalReferences:evalReferences.filter(r=>r[0]!=='DAA');
+  let overallSum=0,observationCount=0;const cvs=[];
+  const rows=(sheet.treatments||[]).map((t,i)=>{
+    const values=evaluationValues(sheet,period.id,t.id),stats=evaluationStats(values);
+    overallSum+=stats.sum;observationCount+=stats.count;if(stats.cv!==null)cvs.push(stats.cv);
+    const dose=hasProducts?evaluationProductDose(t):'';
+    const treatmentLabel=t.manual?'<input class="eval-manual-name" aria-label="Nome do tratamento" value="'+esc(t.treatment)+'" onchange="updateManualEvaluationTreatment('+js(sheet.id)+','+js(t.id)+',this.value)">':esc(t.treatment||('T'+(i+1)));
+    const cells=values.map((value,j)=>'<td><input inputmode="decimal" aria-label="'+esc(t.treatment)+' repetição '+(j+1)+'" value="'+esc(value)+'" oninput="setEvaluationCell('+js(period.id)+','+js(t.id)+','+j+',this.value)"></td>').join('');
+    return '<tr><td>T'+(i+1)+'</td><td class="eval-treatment-cell">'+treatmentLabel+'</td>'+(hasProducts?'<td class="eval-dose-cell">'+esc(dose||'—')+'</td>':'')+cells+'<td class="eval-stat-cell">'+(stats.mean===null?'—':fmt(stats.mean))+'</td><td class="eval-cv-cell">'+(stats.cv===null?'—':fmt(stats.cv))+'</td></tr>';
+  }).join('');
+  const overall=observationCount?overallSum/observationCount:null;
+  const averageCv=cvs.length?cvs.reduce((a,b)=>a+b,0)/cvs.length:null;
+  const periodLabel=evaluationPeriodLabel(sheet,period);
+  const variableGroups=['Herbicidas','Crescimento','Germinação'].map(group=>'<optgroup label="'+group+'">'+evaluationVariables.filter(v=>v.category===group).map(v=>'<option value="'+v.id+'" '+(v.id===variable.id?'selected':'')+'>'+esc(v.short)+'</option>').join('')+'</optgroup>').join('');
+  const referenceOptions=options(references,sheet.reference||variable.reference);
+  const doseHeader=hasProducts?'<th>Produtos e doses</th>':'';
+  const doseEmpty=hasProducts?'':'<div class="eval-empty-note">Esta ficha não possui protocolo de aplicação; a coluna de produtos e doses foi ocultada.</div>';
+  return `<div class="eval-fullscreen">
+    <div class="eval-full-header">
+      <div class="eval-full-title"><div class="eval-full-title-icon"><svg viewBox="0 0 24 24"><path d="M8 4h8M8 8h8M8 12h8M8 16h5M5 2h14a2 2 0 0 1 2 2v16l-9-3-9 3V4a2 2 0 0 1 2-2z"/></svg></div><div><h1>Ficha de avaliação › ${esc(sheet.title)}</h1><div class="eval-full-sub">${esc(sheet.species||'Espécie não informada')} · ${esc(sheet.crop||'Cultura não informada')} · ${esc(sheet.design)} · ${sheet.repetitions} repetições · ${sheet.treatments.length} tratamentos${sheet.protocolId?' · Protocolo: '+esc(sheet.protocolName):''}</div></div></div>
+      <div class="eval-full-actions"><button class="secondary" onclick="activeEvaluationId=null;draw()">Voltar à ficha</button><button class="primary" onclick="saveCurrentEvaluation()">Salvar</button></div>
+    </div>
+    <div class="eval-controls">
+      <div class="field"><label for="eval-active-variable">Variável</label><select id="eval-active-variable" onchange="setEvaluationVariable(this.value)">${variableGroups}</select></div>
+      <div class="field"><label for="eval-reference">Referência temporal</label><select id="eval-reference" onchange="setEvaluationReference(this.value)">${referenceOptions}</select></div>
+      ${sheet.reference==='Outro'?'<div class="field"><label for="eval-reference-other">Descrição do período</label><input id="eval-reference-other" value="'+esc(sheet.referenceOther||'')+'" placeholder="Ex.: após início do experimento" oninput="sheetReferenceOther(this.value)"></div>':''}
+      <div class="eval-date"><label for="eval-date">Data da avaliação</label><input type="date" id="eval-date" value="${esc(period.date||'')}" onchange="updateEvaluationDate('${period.id}',this.value)"></div>
+      <div class="eval-periods">${sheet.periods.map(p=>'<button class="eval-period '+(p.id===period.id?'active':'')+'" onclick="setEvaluationPeriod(\''+p.id+'\')">'+esc(evaluationPeriodLabel(sheet,p))+'</button>').join('')}<button class="eval-period-add" title="Adicionar época de avaliação" onclick="addEvaluationPeriod()">＋</button></div>
+    </div>
+    <div class="eval-table-card">${doseEmpty}
+      <div class="eval-table-scroll"><table class="eval-table"><thead><tr><th>Trat.</th><th>Tratamento</th>${doseHeader}<th colspan="${sheet.repetitions}">Repetições</th><th>Média</th><th>CV (%)</th></tr><tr><th></th><th></th>${hasProducts?'<th></th>':''}${Array.from({length:sheet.repetitions},(_,i)=>'<th>R'+(i+1)+'</th>').join('')}<th></th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    </div>
+    <div class="eval-summary">
+      <div class="eval-summary-title">Resumo da avaliação (${esc(periodLabel)})</div>
+      <div class="eval-metric"><div class="eval-metric-label">Média geral · ${esc(variable.unit)}</div><div class="eval-metric-value">${overall===null?'—':fmt(overall)}</div></div>
+      <div class="eval-metric"><div class="eval-metric-label">CV médio</div><div class="eval-metric-value">${averageCv===null?'—':fmt(averageCv)+'%'}</div></div>
+      <div class="eval-metric"><div class="eval-metric-label">Nº de observações</div><div class="eval-metric-value">${observationCount}</div></div>
+      <div class="eval-summary-spacer"></div>
+      <div class="eval-foot-actions"><button class="secondary" onclick="clearEvaluationPeriod()">Limpar dados</button><button class="secondary" onclick="draw()">Calcular</button><button class="primary" onclick="saveCurrentEvaluation()">Salvar avaliação</button></div>
+    </div>
+  </div>`;
+}
+
 function conversionPage(){const solid=conv.state==='Sólido';return `<div class="title-row"><div><div class="eyebrow">CONVERSÃO</div><h1 class="title">Conversor de dose</h1><div class="subtitle">Converta a dose de ingrediente ativo em quantidade de produto comercial por hectare.</div></div></div><div class="card conversion-card"><div class="fields"><div class="field"><label for="conv-state">Estado físico</label><select id="conv-state" onchange="conv.state=this.value;conv.unit=this.value==='Líquido'?'g/L':'g/kg';conv.out=null;draw()">${options([['Líquido','Líquido'],['Sólido','Sólido']],conv.state)}</select></div><div class="field"><label for="conv-basis">Base da dose</label><select id="conv-basis" onchange="conv.basis=this.value;conv.out=null;draw()">${options([['ia','Ingrediente ativo (i.a.)'],['ea','Equivalente ácido (e.a.)']],conv.basis)}</select></div><div class="field"><label for="conv-ia">Dose do ${conv.basis==='ea'?'equivalente ácido':'ingrediente ativo'} (g/ha)</label><input id="conv-ia" inputmode="decimal" placeholder="Ex.: 360" value="${esc(conv.ia)}" oninput="conv.ia=this.value;conv.out=null"></div><div class="field"><label for="conv-conc">Concentração do produto</label><input id="conv-conc" inputmode="decimal" placeholder="Ex.: ${solid?'800':'360'}" value="${esc(conv.conc)}" oninput="conv.conc=this.value;conv.out=null"></div><div class="field"><label for="conv-unit">Unidade da concentração</label><select id="conv-unit" onchange="conv.unit=this.value;conv.out=null">${options((solid?[['g/kg','g/kg'],['% m/m','% m/m']]:[['g/L','g/L']]),conv.unit)}</select></div></div><button class="primary" onclick="convertDose()">Converter dose</button></div>${conv.out?`<div class="card conversion-result"><div class="eyebrow">RESULTADO</div><div class="conversion-number">${esc(conv.out.text)} ${esc(conv.out.unit)}</div><div class="conversion-caption">Quantidade de produto comercial por hectare.</div></div>`:''}`}
 function productModal(){const formulations=formOptions();return `<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal"><div class="modalhead"><h3>${edit.id?'Editar produto':'Cadastrar produto'}</h3><button class="close" onclick="closeModal()" aria-label="Fechar">×</button></div><div class="modaldesc">Informe os dados do produto comercial. A formulação identifica o estado físico automaticamente.</div><div class="modalgrid"><div class="field"><label for="edit-name">Nome comercial</label><input id="edit-name" value="${esc(edit.name)}" oninput="edit.name=this.value" placeholder="Ex.: Produto comercial"></div><div class="field"><label for="edit-ai">Ingrediente ativo</label><input id="edit-ai" value="${esc(edit.activeIngredient)}" oninput="edit.activeIngredient=this.value" placeholder="Nome do ingrediente ativo"></div><div class="field"><label for="edit-form">Formulação</label><select id="edit-form" onchange="edit.formulationCode=this.value;updateConcentrationUnit()">${options(formulations,edit.formulationCode)}</select></div><div class="field"><label for="edit-conc">Concentração (opcional)</label><input id="edit-conc" inputmode="decimal" value="${esc(edit.concentration??'')}" oninput="edit.concentration=this.value" placeholder="Ex.: 360"></div><div class="field"><label for="edit-unit">Unidade (opcional)</label><select id="edit-unit" onchange="edit.concentrationUnit=this.value">${options([['g/L','g/L'],['g/kg','g/kg'],['% m/m','% m/m']],edit.concentrationUnit||'g/L')}</select></div></div><div class="modalactions"><button class="secondary" onclick="closeModal()">Cancelar</button><button class="primary" onclick="saveProduct()">Salvar produto</button></div></div></div>`}
 function updateConcentrationUnit(){const unit=$('edit-unit');if(!unit)return;const solid=isSolid(edit.formulationCode);unit.value=solid?'g/kg':'g/L';edit.concentrationUnit=unit.value}
 function saveCurveProtocolModalView(){return `<div class="overlay" onclick="if(event.target===this)closeSaveCurveProtocolModal()"><div class="modal"><div class="modalhead"><h3>Salvar protocolo de curva</h3><button class="close" onclick="closeSaveCurveProtocolModal()" aria-label="Fechar">×</button></div><div class="modaldesc">Dê um nome para reunir as curvas calculadas dos diferentes herbicidas.</div><div class="field"><label for="curve-protocol-name">Nome do protocolo</label><input id="curve-protocol-name" value="${esc(saveCurveProtocolName)}" placeholder="Ex.: Curva de controle — buva" oninput="saveCurveProtocolName=this.value" onkeydown="if(event.key==='Enter')confirmSaveCurveProtocol()"></div><div class="modaldesc">${curveRuns.length} curva(s) serão salvas neste protocolo.</div><div class="modalactions"><button class="secondary" onclick="closeSaveCurveProtocolModal()">Cancelar</button><button class="primary" onclick="confirmSaveCurveProtocol()">Salvar protocolo</button></div></div></div>`}
 function saveProtocolModalView(){return `<div class="overlay" onclick="if(event.target===this)closeSaveProtocolModal()"><div class="modal"><div class="modalhead"><h3>Salvar protocolo</h3><button class="close" onclick="closeSaveProtocolModal()" aria-label="Fechar">×</button></div><div class="modaldesc">Dê um nome para identificar este conjunto de tratamentos.</div><div class="field"><label for="protocol-name">Nome do protocolo</label><input id="protocol-name" value="${esc(saveProtocolName)}" placeholder="" oninput="saveProtocolName=this.value" onkeydown="if(event.key==='Enter')confirmSaveProtocol()"></div><div class="modalactions"><button class="secondary" onclick="closeSaveProtocolModal()">Cancelar</button><button class="primary" onclick="confirmSaveProtocol()">Salvar protocolo</button></div></div></div>`}
 function detailsModal(){const c=S.db.calculations.find(x=>x.id===detailId);if(!c)return '';return `<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal wide"><div class="modalhead"><h3>Detalhes do tratamento ${esc(c.treatment)}</h3><button class="close" onclick="closeModal()" aria-label="Fechar">×</button></div><div class="modaldesc">Volume de calda: ${fmt(c.sprayVolume)} L/ha · ${c.createdAt?new Date(c.createdAt).toLocaleString('pt-BR'):'Data não informada'}</div>${c.products.map(p=>`<div class="detail-block"><div class="detail-title">${esc(p.name)}</div><div class="detail-meta">${esc(p.activeIngredient||'')} ${p.activeIngredient?'· ':''}${esc(p.formulationCode)} · ${esc(p.form)}</div><div class="detail-amounts"><span>100 mL: <strong>${fmt(p.q100)} ${esc(p.unit)}</strong></span><span>2 L: <strong>${fmt(p.q2000)} ${esc(p.unit)}</strong></span></div></div>`).join('')}<div class="modalactions"><button class="secondary" onclick="closeModal()">Fechar</button><button class="primary" onclick="reuseCalculation(${js(c.id)})">Reutilizar tratamento</button></div></div></div>`}
-function draw(){if(!S)return;const navKeys=Object.keys(labels);$('nav').innerHTML=navKeys.map(k=>`<button data-page="${k}" class="${page===k?'active':''}" onclick="setPage('${k}')"><svg viewBox="0 0 24 24">${navIcons[k]}</svg>${labels[k]}</button>`).join('');$('crumb').textContent=labels[page];$('page').innerHTML=({home,calc:calcPage,curve:curvePage,history:historyPage,products:productPage,conversion:conversionPage})[page]();$('modal-root').innerHTML=saveCurveProtocolModal?saveCurveProtocolModalView():(saveProtocolModal?saveProtocolModalView():(detailId?detailsModal():(edit&&Object.keys(edit).length?productModal():'')))}
+function draw(){if(!S)return;const navKeys=Object.keys(labels);$('nav').innerHTML=navKeys.map(k=>`<button data-page="${k}" class="${page===k?'active':''}" onclick="setPage('${k}')"><svg viewBox="0 0 24 24">${navIcons[k]}</svg>${labels[k]}</button>`).join('');$('crumb').textContent=labels[page];$('page').innerHTML=({home,calc:calcPage,curve:curvePage,history:historyPage,products:productPage,conversion:conversionPage,evaluations:evaluationsPage})[page]();$('modal-root').innerHTML=evaluationCreateModal?evaluationCreateView():(saveCurveProtocolModal?saveCurveProtocolModalView():(saveProtocolModal?saveProtocolModalView():(detailId?detailsModal():(edit&&Object.keys(edit).length?productModal():''))))}
 function refreshLive(){
   if($('live-content'))$('live-content').innerHTML=liveResults();
   const h=document.querySelector('.unified-live-head .unified-count');
