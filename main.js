@@ -13,19 +13,47 @@ const applyWindowTheme = () => {
 
 const actions = {
   load() {},
-  theme(d) { if (!['light', 'dark'].includes(d.theme)) throw new Error('Tema inválido.'); db.theme = d.theme; applyWindowTheme(); return 'Tema atualizado.'; },
-  add(d) { db.sessionResults.push(core.treatment(d.treatment, d.volume, d.products)); return 'Tratamento adicionado à lista.'; },
-  remove(d) { db.sessionResults = d.id ? db.sessionResults.filter(r => r.id !== d.id) : []; },
-  save() {
-    const pending = db.sessionResults.filter(r => !r.saved), createdAt = core.now();
-    for (const r of pending) { r.saved = true; db.calculations.unshift({ ...copy(r), createdAt }); }
-    return pending.length + ' tratamento(s) salvo(s) no histórico.';
+  theme(d) {
+    if (!['light', 'dark'].includes(d.theme)) throw new Error('Tema inválido.');
+    db.theme = d.theme;
+    applyWindowTheme();
+    return 'Tema atualizado.';
+  },
+  add(d) {
+    db.sessionResults.push(core.treatment(d.treatment, d.volume, d.products));
+    return 'Tratamento adicionado à lista.';
+  },
+  remove(d) {
+    db.sessionResults = d.id ? db.sessionResults.filter(r => r.id !== d.id) : [];
+    return d.id ? 'Tratamento removido.' : 'Lista limpa.';
+  },
+  save(d) {
+    const protocol = core.createProtocol(d.name, db.sessionResults);
+    db.protocols.unshift(protocol);
+    // Depois de salvar, a calculadora fica pronta para montar o próximo protocolo.
+    db.sessionResults = [];
+    return `Protocolo "${protocol.name}" salvo com ${protocol.treatments.length} tratamento(s).`;
+  },
+  saveCurveProtocol(d) {
+    const protocol = core.createCurveProtocol(d.name, d.curves);
+    db.curveProtocols.unshift(protocol);
+    return `Protocolo de curva "${protocol.name}" salvo com ${protocol.curves.length} curva(s).`;
   },
   reuse(d) {
-    db.sessionResults.push({ ...copy(db.calculations.find(c => c.id === d.id)), id: core.makeId(), saved: false });
-    return 'Tratamento copiado para a lista.';
+    const fromLegacy = db.calculations.find(c => c.id === d.id);
+    const fromProtocol = db.protocols.flatMap(p => p.treatments || []).find(c => c.id === d.id);
+    const record = fromLegacy || fromProtocol;
+    if (!record) throw new Error('Tratamento não encontrado.');
+    db.sessionResults.push({ ...copy(record), id: core.makeId(), saved: false });
+    return 'Tratamento copiado para a calculadora.';
   },
-  delete(d) { if (['calculations', 'products'].includes(d.kind)) db[d.kind] = db[d.kind].filter(x => x.id !== d.id); },
+  delete(d) {
+    if (d.kind === 'protocols') db.protocols = db.protocols.filter(p => p.id !== d.id);
+    if (d.kind === 'curveProtocols') db.curveProtocols = db.curveProtocols.filter(p => p.id !== d.id);
+    if (d.kind === 'calculations') db.calculations = db.calculations.filter(c => c.id !== d.id);
+    if (d.kind === 'products') db.products = db.products.filter(p => p.id !== d.id);
+    return ['protocols','curveProtocols'].includes(d.kind) ? 'Protocolo excluído.' : 'Registro excluído.';
+  },
   product(d) {
     const rec = core.validateProduct(d, db.products.filter(p => p.id !== d.id));
     const i = db.products.findIndex(p => p.id === rec.id);
@@ -37,10 +65,28 @@ const actions = {
     out.result = { text: core.fmt(r.amount), unit: r.unit };
   },
   export(d) {
-    const rows = db[d.source].filter(r => !d.id || r.id === d.id);
+    let rows;
+    if (d.source === 'protocols') {
+      const selected = db.protocols.filter(p => !d.id || p.id === d.id);
+      rows = selected.flatMap(p => (p.treatments || []).map(t => ({ ...copy(t), protocolName: p.name })));
+    } else {
+      rows = (db[d.source] || []).filter(r => !d.id || r.id === d.id);
+    }
     if (!rows.length) throw new Error('Não há tratamentos para exportar.');
-    const target = askSave('Relatorio_de_Doses.xlsx', xlsx);
+    const base = d.source === 'protocols' && d.id
+      ? (db.protocols.find(p => p.id === d.id)?.name || 'Protocolo')
+      : d.source === 'protocols' ? 'Protocolos_Salvos' : 'Relatorio_de_Doses';
+    const target = askSave(`${base.replace(/[\\/:*?"<>|]/g, '_')}.xlsx`, xlsx);
     if (target) { core.exportXlsx(rows, target); return 'Relatório Excel salvo.'; }
+  },
+  exportCurveProtocol(d) {
+    const protocols = d.id
+      ? db.curveProtocols.filter(p => p.id === d.id)
+      : d.curves ? [{ name: d.name || 'Curvas calculadas', curves: d.curves }] : db.curveProtocols;
+    if (!protocols.length || !protocols.some(p => (p.curves || []).length)) throw new Error('Não há curvas para exportar.');
+    const base = d.id ? (protocols[0].name || 'Protocolo_de_curva') : d.curves ? 'Curvas_calculadas' : 'Protocolos_de_curva';
+    const target = askSave(`${base.replace(/[\\/:*?"<>|]/g, '_')}.xlsx`, xlsx);
+    if (target) { core.exportCurveXlsx(protocols, target); return 'Planilha de curvas salva.'; }
   },
   backup() {
     const target = askSave('Backup_Calculo_de_Dose.json', json);
@@ -71,16 +117,18 @@ ipcMain.on('confirm', (e, message) => {
 });
 
 app.whenReady().then(() => {
-  // Mesma pasta de dados da versão anterior.
+  // Mantém a pasta de dados utilizada pelas versões anteriores.
   const dir = path.join(app.getPath('appData'), 'Calculo de Dose');
   fs.mkdirSync(dir, { recursive: true });
   file = path.join(dir, 'dados.json');
   try {
     db = core.read(file);
   } catch (e) {
-    if (fs.existsSync(file)) fs.copyFileSync(file, file + '.corrompido'); // preserva o original
-    db = { products: [], calculations: [], sessionResults: [], theme: 'light' };
+    if (fs.existsSync(file)) fs.copyFileSync(file, file + '.corrompido');
+    db = { products: [], calculations: [], protocols: [], sessionResults: [], theme: 'light' };
   }
+  if (!Array.isArray(db.protocols)) db.protocols = [];
+  if (!Array.isArray(db.curveProtocols)) db.curveProtocols = [];
   win = new BrowserWindow({ width: 1280, height: 860, minWidth: 1140, minHeight: 700, backgroundColor: '#f5f7fb',
     autoHideMenuBar: true, titleBarStyle: 'hidden', titleBarOverlay: { color: '#ffffff', symbolColor: '#64748b', height: 36 }, webPreferences: { preload: path.join(__dirname, 'preload.js') } });
   win.removeMenu();

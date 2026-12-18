@@ -1,17 +1,36 @@
 {
   "name": "calculo-de-dose",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Cálculo de doses de herbicida por recipiente",
   "author": "leogfx1",
   "main": "main.js",
-  "scripts": { "start": "electron .", "test": "node test.js", "dist": "electron-builder --win portable --publish never" },
-  "dependencies": { "fflate": "0.8.2" },
-  "devDependencies": { "electron": "43.9.0", "electron-builder": "26.18.1" },
+  "scripts": {
+    "start": "electron .",
+    "test": "node test.js",
+    "dist": "electron-builder --win portable --publish never"
+  },
+  "dependencies": {
+    "fflate": "0.8.2"
+  },
+  "devDependencies": {
+    "electron": "43.9.0",
+    "electron-builder": "26.18.1"
+  },
   "build": {
     "appId": "br.calculodedose.app",
     "productName": "Calculo de Dose",
-    "files": ["main.js", "preload.js", "core.js", "index.html", "xlsx/**"],
-    "win": { "target": "portable" },
-    "portable": { "artifactName": "Calculo de Dose.exe" }
+    "files": [
+      "main.js",
+      "preload.js",
+      "core.js",
+      "index.html",
+      "xlsx/**"
+    ],
+    "win": {
+      "target": "portable"
+    },
+    "portable": {
+      "artifactName": "Calculo de Dose.exe"
+    }
   }
 }

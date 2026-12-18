@@ -32,6 +32,10 @@ jobs:
           if ($html -match 'function setMode\(') {
             throw 'A interface antiga com seletor global de 1, 2 ou 3 produtos ainda está presente.'
           }
+          if ($html -notmatch 'function curvePage' -or $html -notmatch 'function confirmSaveCurveProtocol' -or $html -notmatch 'function savedCurveProtocolMarkup') {
+            throw 'A interface de curva dose-resposta e os protocolos de curva não foram encontrados em index.html.'
+          }
+          Write-Host 'Curva dose-resposta e protocolos de curva validados.'
           Write-Host 'Interface unificada validada. O build usará diretamente index.html.'
 
       - name: Instalar dependências do build

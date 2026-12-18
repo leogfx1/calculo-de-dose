@@ -34,7 +34,7 @@ function state(code, manual = '') {
 }
 
 function validateProduct(r, others) {
-  const name = str(r.name), activeIngredient = str(r.activeIngredient), code = str(r.formulationCode).toUpperCase();
+  const name = str(r.name), activeIngredient = str(r.activeIngredient), rawCode = str(r.formulationCode).toUpperCase(), code = aliases[rawCode] === 'WG' ? 'WG' : rawCode;
   if (!name) throw new Error('Informe o nome comercial do produto.');
   if (!activeIngredient) throw new Error('Informe o ingrediente ativo.');
   if (!code) throw new Error('Selecione a formulação.');
@@ -57,7 +57,7 @@ function treatment(label, sprayVolume, inputs) {
   if (volume <= 0) throw new Error('Informe um volume de calda maior que zero.');
   if (inputs.length < 1 || inputs.length > 3) throw new Error('Cada tratamento deve ter de um a três produtos.');
   const products = inputs.map(i => {
-    const name = str(i.name), code = str(i.formulationCode).toUpperCase();
+    const name = str(i.name), rawCode = str(i.formulationCode).toUpperCase(), code = aliases[rawCode] === 'WG' ? 'WG' : rawCode;
     if (!name) throw new Error('Informe o nome comercial de todos os produtos.');
     if (blocked[code]) throw new Error(blocked[code]);
     if (!code) throw new Error('Selecione a formulação de cada produto.');
@@ -70,6 +70,52 @@ function treatment(label, sprayVolume, inputs) {
       doseUnit: solid ? 'g/ha' : 'L/ha', q100, q2000, unit: solid ? 'g' : 'mL', stock: !solid && q100 < 0.1 };
   });
   return { id: makeId(), treatment: label, sprayVolume: volume, products, createdAt: now(), saved: false };
+}
+
+
+function createProtocol(name, treatments) {
+  const title = str(name);
+  if (!title) throw new Error('Informe um nome para o protocolo.');
+  if (!Array.isArray(treatments) || !treatments.length) throw new Error('Adicione pelo menos um tratamento antes de salvar o protocolo.');
+  const cloned = JSON.parse(JSON.stringify(treatments));
+  return { id: makeId(), name: title, createdAt: now(), treatments: cloned };
+}
+
+function createCurveProtocol(name, curves) {
+  const title = str(name);
+  if (!title) throw new Error('Informe um nome para o protocolo de curva.');
+  if (!Array.isArray(curves) || !curves.length) throw new Error('Calcule pelo menos uma curva antes de salvar o protocolo.');
+  const cloned = JSON.parse(JSON.stringify(curves));
+  cloned.forEach((curve, i) => {
+    if (!curve || !curve.product || !str(curve.product.name) || !Array.isArray(curve.results) || !curve.results.length)
+      throw new Error(`A curva ${i + 1} está incompleta.`);
+    if (!str(curve.product.formulationCode) || !['Líquido','Sólido'].includes(curve.product.physicalState))
+      throw new Error(`Confira a formulação de ${curve.product.name || `curva ${i + 1}`}.`);
+  });
+  return { id: makeId(), name: title, createdAt: now(), curves: cloned };
+}
+
+function exportCurveXlsx(protocols, file) {
+  if (!Array.isArray(protocols) || !protocols.length || !protocols.some(p => (p.curves || []).length))
+    throw new Error('Não há curvas para exportar.');
+  const esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '&#10;');
+  const rows = [['Protocolo de curva','Produto comercial','Formulação','Estado físico','Nível','Fator','Dose comercial','Quantidade para 100 mL','Quantidade para 2 L']];
+  protocols.forEach(protocol => (protocol.curves || []).forEach(curve => {
+    const product = curve.product || {};
+    (curve.results || []).forEach((r, i) => rows.push([
+      protocol.name || '', product.name || '', product.formulationCode || '', product.physicalState || '',
+      String(i + 1), `${fmt(r.factor)}×`, `${fmt(r.dose)} ${r.doseUnit || product.doseUnit || ''}`,
+      `${fmt(r.q100)} ${r.unit || product.unit || ''}`, `${fmt(r.q2000)} ${r.unit || product.unit || ''}`
+    ]));
+  }));
+  const xml = rows.map((r, i) => `<row r="${i + 1}" ht="${i ? 20 : 28}" customHeight="1">` + r.map((v, j) =>
+    `<c r="${'ABCDEFGHI'[j]}${i + 1}" t="inlineStr" s="${i ? 2 : 1}"><is><t xml:space="preserve">${esc(v)}</t></is></c>`).join('') + '</row>').join('');
+  const files = {};
+  for (const n of ['[Content_Types].xml', '_rels/.rels', 'xl/workbook.xml', 'xl/_rels/workbook.xml.rels', 'xl/styles.xml'])
+    files[n] = new Uint8Array(fs.readFileSync(path.join(__dirname, 'xlsx', n)));
+  const widths = [30,24,14,14,9,12,20,24,24].map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('');
+  files['xl/worksheets/sheet1.xml'] = strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="18"/><cols>${widths}</cols><sheetData>${xml}</sheetData><autoFilter ref="A1:I${rows.length}"/></worksheet>`);
+  fs.writeFileSync(file, zipSync(files));
 }
 
 function convert(st, iaDose, concentration, basis = 'ia', unit = '') {
@@ -89,25 +135,70 @@ function exportXlsx(calcs, file) {
   if (!calcs.length) throw new Error('Não há tratamentos para exportar.');
   const esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '&#10;');
   const list = (c, k) => c.products.map(p => `${p.name} — ${fmt(p[k])} ${p.unit}`).join('\n');
-  const rows = [['Tratamento', 'Dose para 100 mL', 'Dose para 2 L'], ...calcs.map(c => [c.treatment, list(c, 'q100'), list(c, 'q2000')])];
+  const hasProtocol = calcs.some(c => str(c.protocolName));
+  const rows = hasProtocol
+    ? [['Protocolo', 'Tratamento', 'Dose para 100 mL', 'Dose para 2 L'], ...calcs.map(c => [c.protocolName || '', c.treatment, list(c, 'q100'), list(c, 'q2000')])]
+    : [['Tratamento', 'Dose para 100 mL', 'Dose para 2 L'], ...calcs.map(c => [c.treatment, list(c, 'q100'), list(c, 'q2000')])];
+  const columns = hasProtocol ? 'ABCD' : 'ABC';
   const xml = rows.map((r, i) => {
-    const height = i ? Math.min(100, Math.max(28, 18 * r[1].split('\n').length)) : 25;
+    const qtyIndex = hasProtocol ? 2 : 1;
+    const height = i ? Math.min(100, Math.max(28, 18 * r[qtyIndex].split('\n').length)) : 25;
     return `<row r="${i + 1}" ht="${height}" customHeight="1">` + r.map((v, j) =>
-      `<c r="${'ABC'[j]}${i + 1}" t="inlineStr" s="${i ? 2 : 1}"><is><t xml:space="preserve">${esc(v)}</t></is></c>`).join('') + '</row>';
+      `<c r="${columns[j]}${i + 1}" t="inlineStr" s="${i ? 2 : 1}"><is><t xml:space="preserve">${esc(v)}</t></is></c>`).join('') + '</row>';
   }).join('');
   const files = {};
   for (const n of ['[Content_Types].xml', '_rels/.rels', 'xl/workbook.xml', 'xl/_rels/workbook.xml.rels', 'xl/styles.xml'])
     files[n] = new Uint8Array(fs.readFileSync(path.join(__dirname, 'xlsx', n)));
-  files['xl/worksheets/sheet1.xml'] = strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="18"/><cols><col min="1" max="1" width="22" customWidth="1"/><col min="2" max="3" width="42" customWidth="1"/></cols><sheetData>${xml}</sheetData><autoFilter ref="A1:C${rows.length}"/></worksheet>`);
+  const cols = hasProtocol
+    ? '<col min="1" max="1" width="30" customWidth="1"/><col min="2" max="2" width="18" customWidth="1"/><col min="3" max="4" width="42" customWidth="1"/>'
+    : '<col min="1" max="1" width="22" customWidth="1"/><col min="2" max="3" width="42" customWidth="1"/>';
+  const lastColumn = hasProtocol ? 'D' : 'C';
+  files['xl/worksheets/sheet1.xml'] = strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="18"/><cols>${cols}</cols><sheetData>${xml}</sheetData><autoFilter ref="A1:${lastColumn}${rows.length}"/></worksheet>`);
   fs.writeFileSync(file, zipSync(files));
 }
 
 // Lê dados.json ou um backup, no mesmo formato da versão em Python.
 function read(file) {
   const data = JSON.parse(fs.readFileSync(file, 'utf8'));
-  if (!data || typeof data !== 'object' || Array.isArray(data) || ['products', 'calculations', 'sessionResults'].some(k => k in data && !Array.isArray(data[k])))
+  if (!data || typeof data !== 'object' || Array.isArray(data) || ['products', 'calculations', 'sessionResults', 'protocols', 'curveProtocols'].some(k => k in data && !Array.isArray(data[k])))
     throw new Error('Arquivo de backup inválido.');
-  return { products: [], calculations: [], sessionResults: [], theme: 'light', ...data };
+  const hadProtocols = Object.prototype.hasOwnProperty.call(data, 'protocols');
+  const normalized = { products: [], calculations: [], sessionResults: [], protocols: [], curveProtocols: [], theme: 'light', ...data };
+  // Migra registros antigos, que eram salvos individualmente, para protocolos com um tratamento.
+  if (!hadProtocols && normalized.calculations.length) {
+    normalized.protocols = normalized.calculations.map(record => ({
+      id: makeId(),
+      name: str(record.protocolName || record.treatment) || 'Protocolo anterior',
+      createdAt: record.createdAt || now(),
+      treatments: [JSON.parse(JSON.stringify(record))],
+    }));
+  }
+  const normalizeRecords = records => (records || []).forEach(record => (record.products || []).forEach(product => {
+    const code = str(product.formulationCode).toUpperCase();
+    if (aliases[code] === 'WG') product.formulationCode = 'WG';
+    const physical = state(product.formulationCode, product.physicalState || product.form);
+    if (physical) { product.form = physical; product.physicalState = physical; }
+  }));
+  (normalized.products || []).forEach(product => {
+    const code = str(product.formulationCode).toUpperCase();
+    if (aliases[code] === 'WG') product.formulationCode = 'WG';
+    const physical = state(product.formulationCode, product.physicalState || product.form);
+    if (physical) { product.form = physical; product.physicalState = physical; }
+  });
+  normalizeRecords(normalized.calculations);
+  normalizeRecords(normalized.sessionResults);
+  (normalized.protocols || []).forEach(protocol => {
+    if (!protocol.id) protocol.id = makeId();
+    protocol.name = str(protocol.name) || 'Protocolo sem nome';
+    if (!Array.isArray(protocol.treatments)) protocol.treatments = [];
+    normalizeRecords(protocol.treatments);
+  });
+  (normalized.curveProtocols || []).forEach(protocol => {
+    if (!protocol.id) protocol.id = makeId();
+    protocol.name = str(protocol.name) || 'Protocolo de curva sem nome';
+    if (!Array.isArray(protocol.curves)) protocol.curves = [];
+  });
+  return normalized;
 }
 
-module.exports = { formulations, aliases, makeId, now, parseNumber, fmt, state, validateProduct, treatment, convert, exportXlsx, read };
+module.exports = { formulations, aliases, makeId, now, parseNumber, fmt, state, validateProduct, treatment, createProtocol, createCurveProtocol, convert, exportXlsx, exportCurveXlsx, read };

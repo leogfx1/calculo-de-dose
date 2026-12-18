@@ -138,6 +138,144 @@ html,body{font-family:"Segoe UI Variable","Segoe UI",Arial,sans-serif;font-size:
 .unified-method-note b{color:var(--muted);font-weight:700}
 .unified-live-foot{margin-top:8px}
 
+
+/* Protocolos salvos: nomes em lista compacta e tratamentos expansíveis. */
+.protocol-list{display:flex;flex-direction:column;gap:10px}
+.protocol-card{overflow:hidden;border-radius:14px}
+.protocol-card-head{display:flex;align-items:center;gap:10px;padding:12px 14px}
+.protocol-toggle{display:flex;align-items:center;gap:11px;flex:1;min-width:0;border:0;background:transparent;padding:4px 2px;text-align:left;color:var(--text)}
+.protocol-folder{width:32px;height:32px;display:grid;place-items:center;border-radius:9px;background:var(--blue-soft);color:var(--blue);flex:none}
+.protocol-folder svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.protocol-title-text{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.protocol-chevron{margin-left:auto;width:27px;height:27px;display:grid;place-items:center;border-radius:7px;color:var(--muted2);transition:transform .18s,background .18s}
+.protocol-chevron svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.protocol-chevron.expanded{transform:rotate(180deg);background:var(--surface-3);color:var(--blue)}
+.protocol-card-actions{display:flex;align-items:center;gap:7px;flex:none}
+.protocol-delete{width:29px;height:29px;border:0;border-radius:7px;background:transparent;color:var(--muted2);font-size:18px}
+.protocol-delete:hover{background:var(--red-soft);color:var(--red)}
+.protocol-card-body{border-top:1px solid var(--line-soft);padding:10px 16px 13px;background:var(--surface-2)}
+.protocol-meta-line{font-size:10px;color:var(--muted2);margin:0 0 7px 2px}
+.protocol-table-head,.protocol-treatment{display:grid;grid-template-columns:74px minmax(180px,1fr) minmax(125px,155px) minmax(125px,155px) 82px;gap:10px;align-items:center}
+.protocol-table-head{height:25px;padding:0 4px;border-bottom:1px solid var(--line);font-size:8px;font-weight:750;letter-spacing:.45px;color:var(--muted2)}
+.protocol-treatment{min-height:32px;padding:4px;border-bottom:1px solid var(--line-soft)}
+.protocol-treatment:last-child{border-bottom:0}
+.protocol-treatment-name{font-size:10px;font-weight:750;color:var(--text);background:var(--surface);border-radius:5px;text-align:center;padding:4px}
+.protocol-treatment-products{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden}
+.protocol-treatment-qty{font-size:9px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.protocol-treatment .action{font-size:9px;text-align:center}
+.empty-protocols{padding:8px}
+html[data-theme="dark"] .protocol-folder{background:var(--blue-soft)}
+@media(max-width:980px){.protocol-table-head,.protocol-treatment{grid-template-columns:58px minmax(130px,1fr) minmax(95px,120px) minmax(95px,120px) 70px;gap:6px}}
+
+/* Curva dose-resposta */
+.curve-page{display:flex;flex-direction:column;gap:16px}
+.curve-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px}
+.curve-heading .title{font-size:27px}
+.curve-heading .subtitle{font-size:13px;max-width:720px}
+.curve-top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(290px,.85fr);gap:15px;align-items:stretch}
+.curve-form{padding:19px 20px}
+.curve-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+.curve-card-head h2{font-size:15px;margin:0;font-weight:740}
+.curve-form-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(170px,.8fr);gap:13px}
+.curve-form-grid .field label{font-size:11px}
+.curve-form-grid .field input,.curve-form-grid .field select{height:40px;font-size:13px}
+.curve-product-row{display:grid;grid-template-columns:minmax(210px,1.3fr) minmax(180px,.85fr);gap:12px;align-items:end}
+.curve-formulation-wrap{display:flex;align-items:center;gap:7px}
+.curve-formulation-wrap select{flex:1;min-width:0}
+.curve-state{display:inline-flex;align-items:center;justify-content:center;border-radius:20px;padding:5px 7px;font-size:9px;font-weight:750;white-space:nowrap;background:var(--blue-soft);color:var(--blue)}
+.curve-state.solid{background:var(--amber-soft);color:var(--amber)}
+.curve-state.pending{background:var(--surface-3);color:var(--muted2)}
+.curve-factor-area{margin-top:14px}
+.curve-factor-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px}
+.curve-factor-tools label{font-size:11px;color:var(--muted);font-weight:700}
+.curve-factor-input{width:100%;height:42px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:0 12px;font:500 13px "Segoe UI Variable","Segoe UI",Arial,sans-serif;color:var(--text)}
+.curve-help{font-size:10px;color:var(--muted2);line-height:1.5;margin-top:6px}
+.curve-preset{height:29px;padding:0 9px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--blue);font:650 10px "Segoe UI Variable","Segoe UI",Arial,sans-serif;white-space:nowrap}
+.curve-preset:hover{background:var(--blue-soft)}
+.curve-form-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:17px}
+.curve-summary{padding:19px 18px;display:flex;flex-direction:column;gap:12px}
+.curve-summary h2{font-size:15px;margin:0;font-weight:740}
+.curve-summary-text{font-size:11px;color:var(--muted);line-height:1.55}
+.curve-summary-box{background:var(--surface-2);border:1px solid var(--line-soft);border-radius:10px;padding:11px 12px;display:flex;flex-direction:column;gap:7px}
+.curve-summary-box strong{font-size:11px;color:var(--text)}
+.curve-summary-box p{margin:0;font-size:10px;line-height:1.5;color:var(--muted)}
+.curve-summary-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.curve-stat{padding:10px 11px;background:var(--surface-3);border-radius:9px}
+.curve-stat-label{font-size:9px;color:var(--muted2);font-weight:700;margin-bottom:4px}
+.curve-stat-value{font-size:17px;font-weight:750;color:var(--text)}
+.curve-output{padding:16px 18px}
+.curve-output-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.curve-output-head h2{font-size:14px;margin:0;font-weight:740}
+.curve-output-head small{font-size:10px;color:var(--muted2);margin-left:5px;font-weight:500}
+.curve-output-actions{display:flex;align-items:center;gap:7px}
+.curve-table-wrap{overflow-x:auto}
+.curve-table{width:100%;border-collapse:collapse;min-width:690px}
+.curve-table th{font-size:9px;color:var(--muted2);font-weight:750;letter-spacing:.4px;text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
+.curve-table td{font-size:11px;color:var(--text);padding:10px;border-bottom:1px solid var(--line-soft);font-weight:600}
+.curve-table tr:last-child td{border-bottom:0}
+.curve-factor-tag{display:inline-flex;align-items:center;justify-content:center;min-width:54px;padding:5px 8px;border-radius:7px;background:var(--blue-soft);color:var(--blue);font-size:10px;font-weight:750}
+.curve-factor-tag.control{background:var(--surface-3);color:var(--muted)}
+.curve-control-label{font-size:10px;color:var(--muted2);font-weight:500;margin-left:6px}
+.curve-empty{padding:22px 16px;background:var(--surface-2);border:1px dashed var(--line);border-radius:10px;text-align:center;color:var(--muted2);font-size:11px;line-height:1.6}
+.curve-note{font-size:10px;color:var(--muted2);margin-top:9px}
+html[data-theme="dark"] .curve-preset{background:var(--surface-2);border-color:var(--line)}
+.curve-collection{display:flex;flex-direction:column;gap:10px}
+.curve-collection-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 2px}
+.curve-collection-head h2{font-size:15px;margin:0;font-weight:750}
+.curve-collection-head small{font-size:10px;color:var(--muted2);font-weight:550;margin-left:5px}
+.curve-collection-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.curve-result-card{overflow:hidden}
+.curve-result-card-head{display:flex;align-items:center;gap:10px;padding:12px 15px;min-height:57px}
+.curve-result-toggle{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:0;border:0;background:transparent;text-align:left;color:var(--text)}
+.curve-result-product-icon{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--blue-soft);color:var(--blue)}
+.curve-result-product-icon.solid{background:var(--amber-soft);color:var(--amber)}
+.curve-result-product-icon svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.curve-result-product-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.curve-result-product-name{font-size:13px;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.curve-result-product-meta{font-size:10px;color:var(--muted2);font-weight:550}
+.curve-result-summary{display:flex;align-items:center;gap:14px;margin-left:auto;flex:none}
+.curve-result-summary-item{display:flex;flex-direction:column;gap:2px;min-width:68px}
+.curve-result-summary-label{font-size:8px;color:var(--muted2);font-weight:750;letter-spacing:.35px;text-transform:uppercase}
+.curve-result-summary-value{font-size:11px;color:var(--text);font-weight:750}
+.curve-result-chevron{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--muted2);transition:transform .18s,background .18s;flex:none}
+.curve-result-chevron svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.curve-result-chevron.expanded{transform:rotate(180deg);background:var(--surface-3);color:var(--blue)}
+.curve-result-actions{display:flex;align-items:center;gap:5px;flex:none}
+.curve-result-delete{width:28px;height:28px;border:0;border-radius:7px;background:transparent;color:var(--muted2);font-size:18px}
+.curve-result-delete:hover{background:var(--red-soft);color:var(--red)}
+.curve-result-body{border-top:1px solid var(--line-soft);padding:10px 15px 13px;background:var(--surface-2)}
+.curve-result-body .curve-table{min-width:540px}
+.curve-result-body .curve-table th{padding:8px 10px}
+.curve-result-body .curve-table td{padding:9px 10px}
+.curve-result-body .curve-note{margin:8px 2px 0}
+.curve-empty-collection{padding:22px 16px;background:var(--surface-2);border:1px dashed var(--line);border-radius:12px;text-align:center;color:var(--muted2);font-size:11px;line-height:1.6}
+.protocol-tabs{display:flex;align-items:center;gap:4px;background:var(--surface-3);padding:4px;border-radius:10px;width:max-content;margin:0 0 14px}
+.protocol-tabs button{height:31px;padding:0 13px;border:0;border-radius:7px;background:transparent;color:var(--muted);font:650 10px "Segoe UI Variable","Segoe UI",Arial,sans-serif}
+.protocol-tabs button.active{background:var(--surface);color:var(--blue);box-shadow:0 1px 4px rgba(25,43,70,.1)}
+.curve-protocol-meta{font-size:10px;color:var(--muted2);margin:0 0 10px 2px}
+.curve-protocol-curves{display:flex;flex-direction:column;gap:8px}
+.curve-protocol-curves .curve-result-card{box-shadow:none;border-radius:10px;background:var(--surface)}
+html[data-theme="dark"] .curve-result-body{background:var(--surface-2)}
+@media(max-width:900px){.curve-result-summary{gap:7px}.curve-result-summary-item{min-width:55px}.curve-result-summary-value{font-size:10px}}
+@media(max-width:680px){.curve-result-card-head{flex-wrap:wrap}.curve-result-summary{margin-left:44px;order:3;width:calc(100% - 44px)}.curve-result-actions{margin-left:auto}.curve-collection-head{align-items:flex-start;flex-direction:column}.protocol-tabs{width:100%}.protocol-tabs button{flex:1}}
+@media(max-width:1050px){.curve-top{grid-template-columns:1fr}.curve-summary{display:grid;grid-template-columns:1fr 1fr;align-items:start}.curve-summary h2,.curve-summary-text{grid-column:1/-1}}
+@media(max-width:760px){.curve-form-grid,.curve-product-row{grid-template-columns:1fr}.curve-summary{display:flex}.curve-heading{align-items:flex-start;flex-direction:column}}
+
+
+/* Seletor único de recipiente: resultados enxutos na calculadora e na curva. */
+.recipient-control{display:flex;align-items:center;gap:9px;flex:none}
+.recipient-control-label{font-size:10px;color:var(--muted2);font-weight:650;white-space:nowrap}
+.recipient-options{display:inline-flex;align-items:center;gap:3px;padding:3px;border:1px solid var(--line);background:var(--surface-3);border-radius:9px}
+.recipient-option{height:28px;min-width:64px;padding:0 10px;border:0;border-radius:7px;background:transparent;color:var(--muted);font:650 10px "Segoe UI Variable","Segoe UI",Arial,sans-serif}
+.recipient-option.active{background:var(--surface);color:var(--blue);box-shadow:0 1px 4px rgba(25,43,70,.1)}
+.unified-live-amounts{grid-template-columns:1fr}
+.unified-list-labels,.unified-treatment{grid-template-columns:65px minmax(190px,1fr) minmax(145px,180px) 25px}
+.unified-list-labels>div:nth-child(3){white-space:nowrap}
+.curve-heading{align-items:center}
+.curve-table{min-width:540px}
+@media(max-width:1180px){.unified-list-labels,.unified-treatment{grid-template-columns:58px minmax(160px,1fr) minmax(125px,155px) 22px}}
+@media(max-width:760px){.recipient-control{align-self:flex-start}.curve-heading{align-items:flex-start;flex-direction:column}}
+
 </style>
 </head>
 <body>
@@ -159,13 +297,20 @@ const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const js=v=>JSON.stringify(String(v??'')).replace(/\"/g,'&quot;');
 const blank=()=>({name:'',formulationCode:'',dose:''});
-let S=null,page='home',edit={},modalTargetIndex=null,detailId=null,queryHistory='',queryProducts='',querySession='',formulationFilter='all';
+let S=null,page='home',edit={},modalTargetIndex=null,detailId=null,queryHistory='',queryProducts='',querySession='',formulationFilter='all',expandedProtocolId=null,saveProtocolModal=false,saveProtocolName='';
 let F={treatment:'',volume:'200',products:[blank()]};
 let conv={state:'Líquido',basis:'ia',unit:'g/L',ia:'',conc:'',out:null};
-const labels={home:'Início',calc:'Calculadoras',conversion:'Conversor de dose',products:'Produtos cadastrados',history:'Cálculos salvos'};
-const navIcons={home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/>',calc:'<path d="M4 4h16v16H4zM8 8h3M8 12h3M8 16h3M15 8h2M15 12h2M15 16h2"/>',history:'<path d="M4 12a8 8 0 1 0 2-5.3M4 4v5h5M12 8v4l3 2"/>',products:'<path d="M4 8 12 4l8 4v10l-8 4-8-4zM4 8l8 4 8-4M12 12v10"/>',conversion:'<path d="M4 8h15l-4-4M20 16H5l4 4"/>'};
+let curve={productName:'',formulationCode:'',referenceDose:'',volume:'200',factors:'0; 0,25; 0,5; 1; 2; 4; 8',results:[],computedProduct:null};
+let curveRuns=[],expandedCurveRunId=null,saveCurveProtocolModal=false,saveCurveProtocolName='',historyTab='application',expandedCurveProtocolId=null,expandedSavedCurveId=null;
+let selectedContainer='100';
+const labels={home:'Início',calc:'Calculadoras',curve:'Curva dose-resposta',conversion:'Conversor de dose',products:'Produtos cadastrados',history:'Protocolos salvos'};
+const navIcons={home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/>',calc:'<path d="M4 4h16v16H4zM8 8h3M8 12h3M8 16h3M15 8h2M15 12h2M15 16h2"/>',curve:'<path d="M4 19V5M4 19h16M7 15l4-4 3 2 5-7"/><circle cx="7" cy="15" r=".8"/><circle cx="11" cy="11" r=".8"/><circle cx="14" cy="13" r=".8"/><circle cx="19" cy="6" r=".8"/>',history:'<path d="M4 12a8 8 0 1 0 2-5.3M4 4v5h5M12 8v4l3 2"/>',products:'<path d="M4 8 12 4l8 4v10l-8 4-8-4zM4 8l8 4 8-4M12 12v10"/>',conversion:'<path d="M4 8h15l-4-4M20 16H5l4 4"/>'};
 const icons={bottle:'<svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v5l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7 14h10"/></svg>',mix:'<svg viewBox="0 0 24 24"><path d="M5 4h4v3H5zM15 4h4v3h-4zM7 7v3l-3 6a2 2 0 0 0 2 3h3a2 2 0 0 0 2-3l-3-6V7M17 7v3l-3 6a2 2 0 0 0 2 3h3a2 2 0 0 0 2-3l-3-6V7"/></svg>',trip:'<svg viewBox="0 0 24 24"><path d="M3 5h4v3H3zM10 5h4v3h-4zM17 5h4v3h-4zM5 8v3l-2 5a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2l-2-5V8m6 0v3l-2 5a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2l-2-5V8m6 0v3l-2 5a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2l-2-5V8"/></svg>',convert:'<svg viewBox="0 0 24 24"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg>',history:'<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2-5.3M4 4v5h5M12 8v4l3 2"/></svg>',product:'<svg viewBox="0 0 24 24"><path d="M4 8 12 4l8 4v10l-8 4-8-4zM4 8l8 4 8-4M12 12v10"/></svg>'};
 const fmt=v=>Number(v).toLocaleString('pt-BR',{maximumFractionDigits:8});
+const selectedQuantityKey=()=>selectedContainer==='100'?'q100':'q2000';
+const selectedRecipientLabel=()=>selectedContainer==='100'?'100 mL':'2 L';
+function recipientSelector(){return `<div class="recipient-control" role="group" aria-label="Selecionar recipiente"><span class="recipient-control-label">Recipiente</span><div class="recipient-options"><button class="recipient-option ${selectedContainer==='100'?'active':''}" aria-pressed="${selectedContainer==='100'}" onclick="setSelectedContainer('100')">100 mL</button><button class="recipient-option ${selectedContainer==='2000'?'active':''}" aria-pressed="${selectedContainer==='2000'}" onclick="setSelectedContainer('2000')">2 L</button></div></div>`}
+function setSelectedContainer(value){if(!['100','2000'].includes(value))return;selectedContainer=value;draw()}
 const formOptions=()=>[['','Selecione'],...S.formulations.map(f=>[f[0],`${f[0]} · ${f[2]}`]),...Object.keys(S.aliases).filter(a=>S.aliases[a]!=='WG').map(a=>[a,`${a} · equivalente a ${S.aliases[a]}`])];
 const physical=code=>{const c=S.aliases[code]||code;return S.formulations.find(f=>f[0]===c)?.[2]||''};
 const isSolid=code=>physical(code)==='Sólido';
@@ -242,28 +387,86 @@ async function addTreatment(){
 }
 async function convertDose(){const r=await api.run('convert',conv);if(r.error){toast(r.error);return}S=r;conv.out=r.result;draw()}
 async function reuseCalculation(id){
-  const c=S.db.calculations.find(x=>String(x.id)===String(id));
+  const fromLegacy=S.db.calculations.find(x=>String(x.id)===String(id));
+  const fromProtocol=(S.db.protocols||[]).flatMap(p=>p.treatments||[]).find(x=>String(x.id)===String(id));
+  const c=fromLegacy||fromProtocol;
   if(!c)return;
   F={treatment:c.treatment,volume:String(c.sprayVolume),products:c.products.map(p=>({id:S.db.products.find(x=>x.name===p.name)?.id||'',name:p.name,formulationCode:p.formulationCode,activeIngredient:p.activeIngredient,dose:String(p.dose)}))};
-  page='calc';detailId=null;draw();toast('Tratamento carregado na calculadora.');
+  page='calc';detailId=null;saveProtocolModal=false;draw();toast('Tratamento carregado na calculadora.');
 }
 function showDetails(id){detailId=id;draw()}
 function removeTreatment(id){if(api.confirm('Remover este tratamento da lista?'))run('remove',{id})}
 function clearSession(){if(api.confirm('Limpar todos os tratamentos adicionados?'))run('remove')}
+function openSaveProtocolModal(){
+  if(!S.db.sessionResults.length){toast('Adicione pelo menos um tratamento antes de salvar o protocolo.');return}
+  saveProtocolName='';saveProtocolModal=true;draw();
+  setTimeout(()=>{$('protocol-name')?.focus()},0);
+}
+function closeSaveProtocolModal(){saveProtocolModal=false;saveProtocolName='';draw()}
+async function confirmSaveProtocol(){
+  const name=String(saveProtocolName||'').trim();
+  if(!name){toast('Informe um nome para o protocolo.');$('protocol-name')?.focus();return}
+  saveProtocolModal=false;
+  const r=await run('save',{name});
+  if(!r){saveProtocolModal=true;draw();return}
+  saveProtocolName='';expandedProtocolId=null;
+  page='history';draw();
+}
+function openSaveCurveProtocolModal(){
+  if(!curveRuns.length){toast('Calcule pelo menos uma curva antes de salvar o protocolo.');return}
+  saveCurveProtocolName='';saveCurveProtocolModal=true;draw();setTimeout(()=>$('curve-protocol-name')?.focus(),0);
+}
+function closeSaveCurveProtocolModal(){saveCurveProtocolModal=false;saveCurveProtocolName='';draw()}
+async function confirmSaveCurveProtocol(){
+  const name=String(saveCurveProtocolName||'').trim();
+  if(!name){toast('Informe um nome para o protocolo de curva.');$('curve-protocol-name')?.focus();return}
+  saveCurveProtocolModal=false;
+  const r=await run('saveCurveProtocol',{name,curves:curveRuns});
+  if(!r){saveCurveProtocolModal=true;draw();return}
+  const saved=(S.db.curveProtocols||[])[0];
+  curveRuns=[];expandedCurveRunId=null;saveCurveProtocolName='';
+  historyTab='curves';expandedCurveProtocolId=saved?.id||null;expandedSavedCurveId=null;page='history';draw();
+}
+function setHistoryTab(tab){historyTab=tab;expandedProtocolId=null;expandedCurveProtocolId=null;expandedSavedCurveId=null;draw()}
+function toggleSavedCurveProtocol(id){expandedCurveProtocolId=expandedCurveProtocolId===id?null:id;expandedSavedCurveId=null;draw()}
+function toggleSavedCurve(id){expandedSavedCurveId=expandedSavedCurveId===id?null:id;draw()}
+function toggleCurveRun(id){expandedCurveRunId=expandedCurveRunId===id?null:id;renderCurveOutput()}
+function removeCurveRun(id){curveRuns=curveRuns.filter(r=>String(r.id)!==String(id));if(expandedCurveRunId===id)expandedCurveRunId=curveRuns[0]?.id||null;renderCurveOutput()}
+function clearCurveRuns(){if(!curveRuns.length)return;if(api.confirm('Limpar todas as curvas calculadas que ainda não foram salvas?')){curveRuns=[];expandedCurveRunId=null;renderCurveOutput()}}
+function deleteCurveProtocol(id){
+  const protocol=(S.db.curveProtocols||[]).find(p=>String(p.id)===String(id));if(!protocol)return;
+  if(api.confirm(`Excluir o protocolo de curvas "${protocol.name}"?`))run('delete',{kind:'curveProtocols',id});
+}
+function toggleProtocol(id){expandedProtocolId=expandedProtocolId===id?null:id;draw()}
+function deleteProtocol(id){
+  const protocol=S.db.protocols.find(p=>String(p.id)===String(id));
+  if(!protocol)return;
+  if(api.confirm(`Excluir o protocolo "${protocol.name}" e todos os tratamentos dele?`))run('delete',{kind:'protocols',id});
+}
+function protocolRows(protocol){
+  const records=protocol.treatments||[];
+  return records.map(r=>`<div class="protocol-treatment">
+    <div class="protocol-treatment-name">${esc(r.treatment)}</div>
+    <div class="protocol-treatment-products">${r.products.map((p,i)=>`${i?'<span class="unified-plus">+</span>':''}<span class="unified-product-inline">${esc(p.name)}<small>${esc(p.formulationCode)}</small></span>`).join('')}</div>
+    <div class="protocol-treatment-qty">${esc(joinedAmounts(r.products,'q100'))}</div>
+    <div class="protocol-treatment-qty">${esc(joinedAmounts(r.products,'q2000'))}</div>
+    <button class="action" onclick="reuseCalculation(${js(r.id)})">Reutilizar</button>
+  </div>`).join('')||'<div class="empty-state">Este protocolo não possui tratamentos.</div>';
+}
 function tile(cls,icon,title,description,action){return `<div class="card calc-tile" role="button" tabindex="0" onclick="${action}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${action}}"><div class="icon-tile ${cls}">${icons[icon]}</div><div class="tilecopy"><div class="tiletitle">${title}</div><p class="tiletext">${description}</p><div class="tileaction">Abrir ${title==='Conversor de dose'?'conversor':'calculadora'} <span>→</span></div></div></div>`}
-function home(){return `<div class="title-row"><div><h1 class="title">Início</h1><div class="subtitle">Calcule doses, consulte o histórico e acesse seus produtos cadastrados.</div></div></div><div class="grid-main">${tile('i-blue','bottle','Calcular dose','Adicione tratamentos com um, dois ou três produtos no mesmo protocolo.','setPage(\'calc\')')}${tile('i-amber','convert','Conversor de dose','Converta ingrediente ativo em produto comercial.','setPage(\'conversion\')')}</div><div class="shortcut-heading"><div class="sectiontitle">Acesso rápido</div><div class="sectionhint">Consulte e organize seus dados</div></div><div class="shortcut-grid"><div class="card shortcut" role="button" tabindex="0" onclick="setPage('history')"><div class="icon-tile i-blue">${icons.history}</div><div class="shortcut-copy"><div class="shortcut-title">Cálculos salvos</div><div class="shortcut-desc">Consulte tratamentos anteriores e exporte relatórios.</div></div><div class="arrow">→</div></div><div class="card shortcut" role="button" tabindex="0" onclick="setPage('products')"><div class="icon-tile i-violet">${icons.product}</div><div class="shortcut-copy"><div class="shortcut-title">Produtos cadastrados</div><div class="shortcut-desc">Gerencie nome comercial, ingrediente ativo e formulação.</div></div><div class="arrow">→</div></div></div>`}
+function home(){return `<div class="title-row"><div><h1 class="title">Início</h1><div class="subtitle">Calcule doses, consulte o histórico e acesse seus produtos cadastrados.</div></div></div><div class="grid-main">${tile('i-blue','bottle','Calcular dose','Adicione tratamentos com um, dois ou três produtos no mesmo protocolo.','setPage(\'calc\')')}${tile('i-amber','convert','Conversor de dose','Converta ingrediente ativo em produto comercial.','setPage(\'conversion\')')}</div><div class="shortcut-heading"><div class="sectiontitle">Acesso rápido</div><div class="sectionhint">Consulte e organize seus dados</div></div><div class="shortcut-grid"><div class="card shortcut" role="button" tabindex="0" onclick="setPage('history')"><div class="icon-tile i-blue">${icons.history}</div><div class="shortcut-copy"><div class="shortcut-title">Protocolos salvos</div><div class="shortcut-desc">Abra protocolos anteriores e consulte seus tratamentos.</div></div><div class="arrow">→</div></div><div class="card shortcut" role="button" tabindex="0" onclick="setPage('products')"><div class="icon-tile i-violet">${icons.product}</div><div class="shortcut-copy"><div class="shortcut-title">Produtos cadastrados</div><div class="shortcut-desc">Gerencie nome comercial, ingrediente ativo e formulação.</div></div><div class="arrow">→</div></div></div>`}
 function liveResults(){
   let result=null;
   try{result=api.preview({...F,products:F.products.slice()})}catch{}
-  if(!result)return `<div class="unified-empty-live">Selecione um produto e informe a dose para visualizar as quantidades calculadas.</div>`;
+  if(!result)return `<div class="unified-empty-live">Selecione um produto e informe a dose para visualizar a quantidade calculada no recipiente escolhido.</div>`;
+  const key=selectedQuantityKey(),label=selectedRecipientLabel();
   return result.products.map(p=>`<div class="unified-live-product">
     <div class="unified-live-name">${esc(p.name)} <span class="unified-physical ${p.form==='Sólido'?'solid':''}">${p.form==='Sólido'?'SÓLIDO':'LÍQUIDO'}</span></div>
     <div class="unified-live-meta">Dose aplicada: ${fmt(p.dose)} ${p.doseUnit} · Volume: ${fmt(result.sprayVolume)} L/ha</div>
     <div class="unified-live-amounts">
-      <div class="unified-live-amount"><div class="unified-live-amount-label">RECIPIENTE DE 100 mL</div><div class="unified-live-amount-value">${fmt(p.q100)} <small>${p.unit}</small></div></div>
-      <div class="unified-live-amount"><div class="unified-live-amount-label">RECIPIENTE DE 2 L</div><div class="unified-live-amount-value">${fmt(p.q2000)} <small>${p.unit}</small></div></div>
+      <div class="unified-live-amount"><div class="unified-live-amount-label">RECIPIENTE DE ${label}</div><div class="unified-live-amount-value">${fmt(p[key])} <small>${p.unit}</small></div></div>
     </div>
-    ${p.stock?'<div class="unified-stock">Quantidade inferior a 0,1 mL para o recipiente de 100 mL. Considere preparar uma solução estoque.</div>':''}
+    ${selectedContainer==='100'&&p.stock?'<div class="unified-stock">Quantidade inferior a 0,1 mL para o recipiente de 100 mL. Considere preparar uma solução estoque.</div>':''}
   </div>`).join('');
 }
 function summaryProducts(products){return products.map(p=>`<div class="product-name">${esc(p.name)}</div><div class="product-meta">${esc(p.formulationCode)} · ${esc(p.form)}</div>`).join('')}
@@ -273,8 +476,7 @@ function sessionRows(){
   return items.map(r=>`<div class="unified-treatment">
     <div class="unified-treatment-name">${esc(r.treatment)}</div>
     <div class="unified-treatment-products">${r.products.map((p,i)=>`${i?'<span class="unified-plus">+</span>':''}<span class="unified-product-inline">${esc(p.name)}<small>${esc(p.formulationCode)}</small></span>`).join('')}</div>
-    <div class="unified-qty">${esc(joinedAmounts(r.products,'q100'))}</div>
-    <div class="unified-qty">${esc(joinedAmounts(r.products,'q2000'))}</div>
+    <div class="unified-qty">${esc(joinedAmounts(r.products,selectedQuantityKey()))}</div>
     <button class="unified-remove-treatment" onclick="removeTreatment(${js(r.id)})" title="Remover tratamento">×</button>
   </div>`).join('')||`<div class="empty-state">${querySession?'Nenhum tratamento corresponde à busca.':'Adicione o primeiro tratamento ao protocolo.'}</div>`;
 }
@@ -286,7 +488,7 @@ function calcPage(){
     <button class="unified-remove" onclick="removeProductRow(${i})" title="Remover produto" ${F.products.length===1?'style="visibility:hidden"':''}>×</button>
   </div>`).join('');
   return `<div class="unified-calc">
-    <div class="unified-heading"><div><div class="eyebrow">CALCULADORA</div><h1 class="title">Calcular dose</h1><div class="subtitle">Adicione tratamentos ao mesmo protocolo. Cada tratamento pode ter de um a três produtos.</div></div><span class="unified-muted">Composição independente por tratamento</span></div>
+    <div class="unified-heading"><div><div class="eyebrow">CALCULADORA</div><h1 class="title">Calcular dose</h1><div class="subtitle">Adicione tratamentos ao mesmo protocolo. Cada tratamento pode ter de um a três produtos.</div></div>${recipientSelector()}</div>
     <div class="unified-top">
       <section class="card unified-form">
         <div class="unified-cardhead"><h2>Novo tratamento</h2><span class="unified-count">${F.products.length} ${F.products.length===1?'produto':'produtos'}</span></div>
@@ -316,21 +518,195 @@ function calcPage(){
       <div class="unified-list-head"><div class="unified-list-title">Tratamentos adicionados <small id="unified-session-count">${S.db.sessionResults.length} no protocolo</small></div>
         <div class="unified-list-tools"><div class="unified-search"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input placeholder="Buscar tratamento" value="${esc(querySession)}" oninput="querySession=this.value;const list=$('unified-treatment-list');if(list)list.innerHTML=sessionRows();"></div><button class="unified-smallbtn" onclick="clearSession()">Limpar lista</button></div>
       </div>
-      <div class="unified-list-labels"><div>TRAT.</div><div>PRODUTOS DO TRATAMENTO</div><div>DOSE · 100 mL</div><div>DOSE · 2 L</div><div></div></div>
+      <div class="unified-list-labels"><div>TRAT.</div><div>PRODUTOS DO TRATAMENTO</div><div>QUANTIDADE · ${selectedRecipientLabel()}</div><div></div></div>
       <div class="unified-treatment-list" id="unified-treatment-list">${sessionRows()}</div>
-      <div class="unified-list-foot"><div class="unified-footnote">Cada tratamento pode ter um número diferente de produtos. Todos permanecem no mesmo protocolo.</div><div class="unified-foot-buttons"><button class="unified-smallbtn" onclick="run('export',{source:'sessionResults'})">Exportar Excel</button><button class="unified-smallbtn primary-lite" onclick="run('save')">Salvar no histórico</button></div></div>
+      <div class="unified-list-foot"><div class="unified-footnote">Cada tratamento pode ter um número diferente de produtos. Todos permanecem no mesmo protocolo.</div><div class="unified-foot-buttons"><button class="unified-smallbtn" onclick="run('export',{source:'sessionResults'})">Exportar Excel</button><button class="unified-smallbtn primary-lite" onclick="openSaveProtocolModal()">Salvar protocolo</button></div></div>
     </section>
   </div>`;
 }
-function historyPage(){const items=S.db.calculations.filter(c=>(c.treatment+' '+c.products.map(p=>p.name).join(' ')).toLowerCase().includes(queryHistory.toLowerCase()));return `<div class="title-row"><div><div class="eyebrow">ARQUIVO</div><h1 class="title">Cálculos salvos</h1><div class="subtitle">Consulte seus tratamentos e exporte os resultados em Excel.</div></div><button class="primary" onclick="run('export',{source:'calculations'})">Exportar todos</button></div><div class="toolbar"><div class="search"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input id="history-search" placeholder="Buscar por tratamento ou produto" value="${esc(queryHistory)}" oninput="queryHistory=this.value;draw();const q=$('history-search');q.focus();q.setSelectionRange(q.value.length,q.value.length)"></div><div class="spacer"></div><span class="sectionhint">${items.length} registro(s)</span></div><div class="card tablecard"><table class="table"><thead><tr><th>TRATAMENTO</th><th>PRODUTOS</th><th>DOSE · 100 mL</th><th>DOSE · 2 L</th><th>DATA</th><th></th></tr></thead><tbody>${items.map(c=>{const id=js(c.id),date=c.createdAt?new Date(c.createdAt).toLocaleDateString('pt-BR'):'—';return `<tr><td><strong>${esc(c.treatment)}</strong><span class="subcell">${fmt(c.sprayVolume)} L/ha</span></td><td>${c.products.map(p=>`<strong>${esc(p.name)}</strong><span class="subcell">${esc(p.formulationCode)} · ${esc(p.form)}</span>`).join('')}</td><td><strong>${esc(joinedAmounts(c.products,'q100'))}</strong></td><td><strong>${esc(joinedAmounts(c.products,'q2000'))}</strong></td><td>${date}</td><td><div class="table-actions"><button class="action" onclick="showDetails(${id})">Abrir</button><button class="action" onclick="reuseCalculation(${id})">Reutilizar</button><button class="action" onclick="run('export',{source:'calculations',id:${id}})">Excel</button><button class="action" onclick="deleteCalculation(${id})">Excluir</button></div></td></tr>`}).join('')||`<tr><td colspan="6"><div class="empty-state">${queryHistory?'Nenhum cálculo corresponde à busca.':'Ainda não há cálculos salvos no histórico.'}</div></td></tr>`}</tbody></table></div>`}
-async function deleteCalculation(id){if(api.confirm('Excluir este cálculo do histórico?'))run('delete',{kind:'calculations',id})}
+function savedCurveProtocolMarkup(protocol){
+  const id=js(protocol.id),open=expandedCurveProtocolId===protocol.id;
+  const curves=protocol.curves||[];
+  return `<section class="card protocol-card ${open?'is-open':''}">
+    <div class="protocol-card-head">
+      <button class="protocol-toggle" onclick="toggleSavedCurveProtocol(${id})" aria-expanded="${open?'true':'false'}">
+        <span class="protocol-folder"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M7 15l4-4 3 2 5-7"/></svg></span>
+        <span class="protocol-title-text">${esc(protocol.name)}</span>
+        <span class="protocol-chevron ${open?'expanded':''}"><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></span>
+      </button>
+      <div class="protocol-card-actions"><button class="unified-smallbtn" onclick="run('exportCurveProtocol',{id:${id}})">Exportar Excel</button><button class="protocol-delete" title="Excluir protocolo de curvas" onclick="deleteCurveProtocol(${id})">×</button></div>
+    </div>
+    ${open?`<div class="protocol-card-body"><div class="curve-protocol-meta">${curves.length} curva(s) neste protocolo · ${protocol.createdAt?new Date(protocol.createdAt).toLocaleDateString('pt-BR'):'data não informada'}</div><div class="curve-protocol-curves">${curves.map(c=>curveResultCard(c,expandedSavedCurveId===c.id,'saved')).join('')||'<div class="empty-state">Este protocolo não possui curvas.</div>'}</div></div>`:''}
+  </section>`;
+}
+function historyPage(){
+  const protocols=(S.db.protocols||[]).filter(p=>String(p.name||'').toLowerCase().includes(queryHistory.toLowerCase()));
+  const curveProtocols=(S.db.curveProtocols||[]).filter(p=>String(p.name||'').toLowerCase().includes(queryHistory.toLowerCase()));
+  const isCurves=historyTab==='curves';
+  const currentCount=isCurves?curveProtocols.length:protocols.length;
+  return `<div class="title-row"><div><div class="eyebrow">ARQUIVO</div><h1 class="title">Protocolos salvos</h1><div class="subtitle">Consulte os protocolos de aplicação e as curvas dose-resposta que você salvou.</div></div><button class="primary" onclick="${isCurves?"run('exportCurveProtocol',{all:true})":"run('export',{source:'protocols'})"}">Exportar todos</button></div>
+    <div class="protocol-tabs" role="tablist" aria-label="Tipo de protocolo"><button class="${!isCurves?'active':''}" role="tab" aria-selected="${!isCurves}" onclick="setHistoryTab('application')">Protocolos de aplicação</button><button class="${isCurves?'active':''}" role="tab" aria-selected="${isCurves}" onclick="setHistoryTab('curves')">Protocolos de curva</button></div>
+    <div class="toolbar"><div class="search"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input id="history-search" placeholder="Buscar protocolo pelo nome" value="${esc(queryHistory)}" oninput="queryHistory=this.value;draw();const q=$('history-search');q.focus();q.setSelectionRange(q.value.length,q.value.length)"></div><div class="spacer"></div><span class="sectionhint">${currentCount} protocolo(s)</span></div>
+    <div class="protocol-list">${!isCurves?protocols.map(p=>{
+      const id=js(p.id),open=expandedProtocolId===p.id;
+      return `<section class="card protocol-card ${open?'is-open':''}">
+        <div class="protocol-card-head">
+          <button class="protocol-toggle" onclick="toggleProtocol(${id})" aria-expanded="${open?'true':'false'}">
+            <span class="protocol-folder"><svg viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H10l2 2h6.5A2.5 2.5 0 0 1 21 9.5v8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></svg></span>
+            <span class="protocol-title-text">${esc(p.name)}</span>
+            <span class="protocol-chevron ${open?'expanded':''}"><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></span>
+          </button>
+          <div class="protocol-card-actions"><button class="unified-smallbtn" onclick="run('export',{source:'protocols',id:${id}})">Exportar Excel</button><button class="protocol-delete" title="Excluir protocolo" onclick="deleteProtocol(${id})">×</button></div>
+        </div>
+        ${open?`<div class="protocol-card-body">
+          <div class="protocol-meta-line">${(p.treatments||[]).length} tratamento(s) neste protocolo · ${p.createdAt?new Date(p.createdAt).toLocaleDateString('pt-BR'):'data não informada'}</div>
+          <div class="protocol-table-head"><span>TRATAMENTO</span><span>PRODUTOS</span><span>DOSE · 100 mL</span><span>DOSE · 2 L</span><span></span></div>
+          <div class="protocol-treatment-list">${protocolRows(p)}</div>
+        </div>`:''}
+      </section>`;
+    }).join('')||`<div class="card empty-protocols"><div class="empty-state">${queryHistory?'Nenhum protocolo corresponde à busca.':'Nenhum protocolo de aplicação salvo ainda.'}</div></div>`:curveProtocols.map(savedCurveProtocolMarkup).join('')||`<div class="card empty-protocols"><div class="empty-state">${queryHistory?'Nenhum protocolo corresponde à busca.':'Nenhum protocolo de curva salvo ainda. Calcule uma ou mais curvas e use “Salvar protocolo de curva”.'}</div></div>`}</div>`;
+}
 function productPage(){const items=S.db.products.filter(p=>(p.name+' '+p.activeIngredient).toLowerCase().includes(queryProducts.toLowerCase())&&(formulationFilter==='all'||p.formulationCode===formulationFilter));return `<div class="title-row"><div><div class="eyebrow">CADASTRO</div><h1 class="title">Produtos cadastrados</h1><div class="subtitle">Organize seus produtos comerciais, ingredientes ativos e formulações.</div></div><button class="primary" onclick="openProductModal()">＋ Cadastrar produto</button></div><div class="toolbar"><div class="search"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input id="product-search" placeholder="Buscar produto ou ingrediente ativo" value="${esc(queryProducts)}" oninput="queryProducts=this.value;draw();const q=$('product-search');q.focus();q.setSelectionRange(q.value.length,q.value.length)"></div><div class="spacer"></div><select class="filter-select" aria-label="Filtrar formulação" onchange="formulationFilter=this.value;draw()"><option value="all">Todas as formulações</option>${[...new Set(S.db.products.map(p=>p.formulationCode))].sort().map(c=>`<option value="${esc(c)}" ${formulationFilter===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div><div class="card tablecard"><table class="table"><thead><tr><th>PRODUTO COMERCIAL</th><th>INGREDIENTE ATIVO</th><th>FORMULAÇÃO</th><th>ESTADO FÍSICO</th><th>CONCENTRAÇÃO</th><th></th></tr></thead><tbody>${items.map(p=>`<tr><td><strong>${esc(p.name)}</strong><span class="subcell">Produto comercial</span></td><td>${esc(p.activeIngredient)}</td><td><span class="tag">${esc(p.formulationCode)}</span></td><td><span class="phys">● ${esc(p.form||physical(p.formulationCode))}</span></td><td>${p.concentration?`${fmt(p.concentration)} ${esc(p.concentrationUnit||'')}`:'—'}</td><td><div class="table-actions"><button class="action" onclick="openProductModal(${js(p.id)})">Editar</button><button class="action" onclick="deleteProduct(${js(p.id)})">Excluir</button></div></td></tr>`).join('')||`<tr><td colspan="6"><div class="empty-state">${queryProducts?'Nenhum produto corresponde à busca.':'Nenhum produto cadastrado. Use “Cadastrar produto” para adicionar o primeiro.'}</div></td></tr>`}</tbody></table></div>`}
 async function deleteProduct(id){if(api.confirm('Excluir este produto cadastrado?'))run('delete',{kind:'products',id})}
+function parseCurveNumber(value,label){
+  let text=String(value??'').trim().replace(/[\u00a0 ]/g,'');
+  if(!text)throw new Error(`Informe ${label}.`);
+  if(text.includes(',')&&text.includes('.'))text=text.lastIndexOf(',')>text.lastIndexOf('.')?text.replace(/\./g,'').replace(/,/g,'.'):text.replace(/,/g,'');
+  else text=text.replace(/,/g,'.');
+  const number=Number(text);
+  if(!Number.isFinite(number))throw new Error(`Valor inválido em ${label}.`);
+  return number;
+}
+function setCurveProductName(value){
+  const previous=curve.productId||'';
+  curve.productName=value;
+  const found=S.db.products.find(p=>p.name.trim().toLowerCase()===String(value).trim().toLowerCase());
+  if(found){curve.productId=found.id;curve.productName=found.name;curve.formulationCode=S.aliases[found.formulationCode]==='WG'?'WG':found.formulationCode;}
+  else{curve.productId='';if(previous)curve.formulationCode='';}
+  updateCurveProductUI();curve.results=[];curve.computedProduct=null;renderCurveOutput();
+}
+function setCurveFormulation(value){curve.formulationCode=value;curve.results=[];curve.computedProduct=null;updateCurveProductUI();renderCurveOutput()}
+function updateCurveProductUI(){
+  const select=$('curve-formulation'),badge=$('curve-physical'),doseLabel=$('curve-reference-label'),doseUnit=$('curve-reference-unit');
+  const solid=isSolid(curve.formulationCode);
+  if(select)select.value=curve.formulationCode||'';
+  if(badge){badge.textContent=curve.formulationCode?(solid?'SÓLIDO':'LÍQUIDO'):'Selecione';badge.className='curve-state'+(solid?' solid':'')+(curve.formulationCode?'':' pending');}
+  if(doseLabel)doseLabel.textContent=`Dose comercial de referência (1×) · ${solid?'g/ha':'L/ha'}`;
+  if(doseUnit)doseUnit.textContent=solid?'g/ha':'L/ha';
+}
+function setCurveField(key,value){
+  curve[key]=value;curve.results=[];curve.computedProduct=null;renderCurveOutput();
+  const dose=$('curve-summary-dose'),volume=$('curve-summary-volume');
+  if(dose)dose.innerHTML=`${curve.referenceDose?esc(curve.referenceDose):'—'} <span style="font-size:10px;color:var(--muted)">${isSolid(curve.formulationCode)?'g/ha':'L/ha'}</span>`;
+  if(volume)volume.innerHTML=`${esc(curve.volume||'—')} <span style="font-size:10px;color:var(--muted)">L/ha</span>`;
+}
+function setCurvePreset(value){curve.factors=value;$('curve-factors').value=value;curve.results=[];curve.computedProduct=null;renderCurveOutput()}
+function makeCurveId(){return 'curve-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8)}
+function calculateDoseCurve(){
+  try{
+    const productName=String(curve.productName||'').trim();
+    if(!productName)throw new Error('Informe ou selecione o produto comercial.');
+    const form=String(curve.formulationCode||'').trim();
+    if(!form)throw new Error('Selecione a formulação do produto.');
+    const physicalState=physical(form);
+    if(!physicalState)throw new Error('Não foi possível identificar se a formulação é líquida ou sólida.');
+    const referenceDose=parseCurveNumber(curve.referenceDose,'a dose de referência');
+    const sprayVolume=parseCurveNumber(curve.volume,'o volume de calda');
+    if(referenceDose<=0)throw new Error('A dose de referência deve ser maior que zero.');
+    if(sprayVolume<=0)throw new Error('O volume de calda deve ser maior que zero.');
+    const raw=String(curve.factors||'').split(';').map(x=>x.trim()).filter(Boolean);
+    if(raw.length<2)throw new Error('Informe pelo menos dois fatores, separados por ponto e vírgula.');
+    const factors=raw.map((x,i)=>parseCurveNumber(x,`o fator ${i+1}`));
+    if(factors.some(x=>x<0))throw new Error('Os fatores da curva não podem ser negativos.');
+    const unique=new Set(factors.map(x=>Number(x.toPrecision(12))));
+    if(unique.size!==factors.length)throw new Error('Há fatores repetidos na sequência.');
+    factors.sort((a,b)=>a-b);
+    const solid=physicalState==='Sólido',productUnit=solid?'g':'mL',doseUnit=solid?'g/ha':'L/ha';
+    const results=factors.map(factor=>{
+      const dose=referenceDose*factor;
+      const q100=dose*(solid?0.1:100)/sprayVolume;
+      const q2000=dose*(solid?2:2000)/sprayVolume;
+      return {factor,dose,q100,q2000,unit:productUnit,doseUnit,control:factor===0};
+    });
+    const product={name:productName,formulationCode:form,physicalState,referenceDose,sprayVolume,doseUnit,unit:productUnit};
+    const record={id:makeCurveId(),product,factors:raw.map(x=>parseCurveNumber(x,'fator')),results,createdAt:new Date().toISOString()};
+    curveRuns.unshift(record);expandedCurveRunId=record.id;
+    const nextVolume=curve.volume,nextFactors=curve.factors;
+    curve={productName:'',formulationCode:'',referenceDose:'',volume:nextVolume,factors:nextFactors,results:[],computedProduct:null};
+    draw();
+    toast(`${results.length} níveis calculados para ${productName}. Adicione outro herbicida ou salve o protocolo de curva.`);
+  }catch(error){toast(error.message||'Não foi possível calcular a curva.');}
+}
+function curveResultCard(record,expanded,mode='current'){
+  const product=record.product||record.computedProduct||{};
+  const id=js(record.id),solid=product.physicalState==='Sólido';
+  const toggle=mode==='saved'?`toggleSavedCurve(${id})`:`toggleCurveRun(${id})`;
+  const key=selectedQuantityKey();
+  return `<section class="card curve-result-card ${expanded?'is-open':''}">
+    <div class="curve-result-card-head">
+      <button class="curve-result-toggle" onclick="${toggle}" aria-expanded="${expanded?'true':'false'}">
+        <span class="curve-result-product-icon ${solid?'solid':''}"><svg viewBox="0 0 24 24"><path d="M8 3h8M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9"/></svg></span>
+        <span class="curve-result-product-copy"><span class="curve-result-product-name">${esc(product.name||'Produto sem nome')}</span><span class="curve-result-product-meta">${esc(product.formulationCode||'')} · ${solid?'Sólido':'Líquido'} · ${(record.results||[]).length} níveis</span></span>
+        <span class="curve-result-summary"><span class="curve-result-summary-item"><span class="curve-result-summary-label">Dose 1×</span><span class="curve-result-summary-value">${fmt(product.referenceDose||0)} ${esc(product.doseUnit||'')}</span></span><span class="curve-result-summary-item"><span class="curve-result-summary-label">Volume de calda</span><span class="curve-result-summary-value">${fmt(product.sprayVolume||0)} L/ha</span></span></span>
+        <span class="curve-result-chevron ${expanded?'expanded':''}"><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></span>
+      </button>
+      ${mode==='current'?`<div class="curve-result-actions"><button class="curve-result-delete" title="Remover curva" onclick="removeCurveRun(${id})">×</button></div>`:''}
+    </div>
+    ${expanded?`<div class="curve-result-body">
+      <div class="curve-table-wrap"><table class="curve-table"><thead><tr><th>NÍVEL</th><th>FATOR</th><th>DOSE DO PRODUTO (${esc(product.doseUnit||'')})</th><th>QUANTIDADE NO RECIPIENTE (${selectedRecipientLabel()})</th></tr></thead><tbody>${(record.results||[]).map((r,i)=>`<tr><td>${i+1}</td><td><span class="curve-factor-tag${r.control?' control':''}">${fmt(r.factor)}×</span>${r.control?'<span class="curve-control-label">Testemunha</span>':''}</td><td>${fmt(r.dose)} ${esc(r.doseUnit||product.doseUnit||'')}</td><td>${fmt(r[key])} ${esc(r.unit||product.unit||'')}</td></tr>`).join('')}</tbody></table></div>
+      <div class="curve-note">Dose de referência = 1×. Cada nível corresponde à dose de referência multiplicada pelo fator indicado.</div>
+    </div>`:''}
+  </section>`;
+}
+function curveResultsPanel(){
+  if(!curveRuns.length)return `<section class="card curve-output"><div class="curve-empty">Depois de calcular uma curva, ela aparecerá aqui em um bloco recolhível pelo nome do herbicida. Você poderá adicionar outras curvas e salvá-las juntas em um protocolo.</div></section>`;
+  return `<section class="curve-collection">
+    <div class="curve-collection-head"><h2>Curvas calculadas <small>${curveRuns.length} herbicida(s) neste conjunto</small></h2><div class="curve-collection-actions"><button class="unified-smallbtn" onclick="clearCurveRuns()">Limpar curvas</button><button class="unified-smallbtn primary-lite" onclick="openSaveCurveProtocolModal()">Salvar protocolo de curva</button></div></div>
+    ${curveRuns.map(r=>curveResultCard(r,expandedCurveRunId===r.id,'current')).join('')}
+  </section>`;
+}
+function renderCurveOutput(){const output=$('curve-output-root');if(!output)return;output.innerHTML=curveResultsPanel();const count=$('curve-factor-count');if(count){const n=String(curve.factors||'').split(';').filter(x=>x.trim()).length;count.textContent=`${n} níveis configurados`;}}
+function curvePage(){
+  const productOptions=S.db.products.map(p=>`<option value="${esc(p.name)}"></option>`).join('');
+  const solid=isSolid(curve.formulationCode);
+  return `<div class="curve-page">
+    <div class="curve-heading"><div><div class="eyebrow">ENSAIO DE DOSE-RESPOSTA</div><h1 class="title">Curva dose-resposta</h1><div class="subtitle">Gere uma sequência de doses a partir de uma dose de referência e calcule as quantidades para o recipiente escolhido.</div></div>${recipientSelector()}</div>
+    <div class="curve-top">
+      <section class="card curve-form">
+        <div class="curve-card-head"><h2>Dados do produto e da aplicação</h2><span class="unified-count">Dose de referência = 1×</span></div>
+        <div class="curve-form-grid">
+          <div class="curve-product-row" style="grid-column:1/-1">
+            <div class="field"><label for="curve-product">Produto comercial</label><input id="curve-product" list="curve-products" autocomplete="off" placeholder="Selecione um cadastrado ou digite" value="${esc(curve.productName)}" oninput="setCurveProductName(this.value)"><datalist id="curve-products">${productOptions}</datalist></div>
+            <div class="field"><label for="curve-formulation">Formulação</label><div class="curve-formulation-wrap"><select id="curve-formulation" onchange="setCurveFormulation(this.value)">${options(formOptions(),curve.formulationCode)}</select><span id="curve-physical" class="curve-state${solid?' solid':''}${curve.formulationCode?'':' pending'}">${curve.formulationCode?(solid?'SÓLIDO':'LÍQUIDO'):'Selecione'}</span></div></div>
+          </div>
+          <div class="field"><label id="curve-reference-label" for="curve-reference">Dose comercial de referência (1×) · ${solid?'g/ha':'L/ha'}</label><div class="unified-dose"><input id="curve-reference" inputmode="decimal" value="${esc(curve.referenceDose)}" placeholder="Ex.: ${solid?'100':'0,6'}" oninput="setCurveField('referenceDose',this.value)"><span id="curve-reference-unit" class="unified-dose-unit">${solid?'g/ha':'L/ha'}</span></div></div>
+          <div class="field"><label for="curve-volume">Volume de calda (L/ha)</label><input id="curve-volume" inputmode="decimal" value="${esc(curve.volume)}" placeholder="Ex.: 200" oninput="setCurveField('volume',this.value)"></div>
+        </div>
+        <div class="curve-factor-area">
+          <div class="curve-factor-tools"><label for="curve-factors">Fatores da curva (múltiplos da dose de referência)</label><button class="curve-preset" onclick="setCurvePreset('0; 0,25; 0,5; 1; 2; 4; 8')">Restaurar sequência padrão</button></div>
+          <input id="curve-factors" class="curve-factor-input" value="${esc(curve.factors)}" placeholder="Ex.: 0; 0,25; 0,5; 1; 2; 4; 8" oninput="setCurveField('factors',this.value)">
+          <div class="curve-help"><span id="curve-factor-count">${String(curve.factors||'').split(';').filter(x=>x.trim()).length} níveis configurados</span> · Separe os fatores por ponto e vírgula. Use <strong>0</strong> para a testemunha e <strong>1</strong> para a dose de referência.</div>
+        </div>
+        <div class="curve-form-footer"><span class="unified-hint">A sequência pode ser ajustada conforme o ensaio.</span><button class="primary" onclick="calculateDoseCurve()">Calcular doses</button></div>
+      </section>
+      <aside class="card curve-summary">
+        <h2>Como será calculado</h2>
+        <div class="curve-summary-text">Os fatores geram as doses comerciais de cada nível da curva.</div>
+        <div class="curve-summary-box"><strong>1. Dose por nível</strong><p>Dose comercial de referência × fator da curva.</p><strong>2. Quantidade no recipiente</strong><p><b>Líquidos:</b> dose (L/ha) × recipiente (mL) ÷ volume de calda (L/ha).</p><p><b>Sólidos:</b> dose (g/ha) × recipiente (L) ÷ volume de calda (L/ha).</p></div>
+        <div class="curve-summary-stats"><div class="curve-stat"><div class="curve-stat-label">DOSE 1×</div><div class="curve-stat-value" id="curve-summary-dose">${curve.referenceDose?esc(curve.referenceDose):'—'} <span style="font-size:10px;color:var(--muted)">${solid?'g/ha':'L/ha'}</span></div></div><div class="curve-stat"><div class="curve-stat-label">VOLUME DE CALDA</div><div class="curve-stat-value" id="curve-summary-volume">${esc(curve.volume||'—')} <span style="font-size:10px;color:var(--muted)">L/ha</span></div></div></div>
+        <div class="curve-help">As quantidades por recipiente consideram o estado físico identificado pela formulação selecionada.</div>
+      </aside>
+    </div>
+    <div id="curve-output-root">${curveResultsPanel()}</div>
+  </div>`;
+}
 function conversionPage(){const solid=conv.state==='Sólido';return `<div class="title-row"><div><div class="eyebrow">CONVERSÃO</div><h1 class="title">Conversor de dose</h1><div class="subtitle">Converta a dose de ingrediente ativo em quantidade de produto comercial por hectare.</div></div></div><div class="card conversion-card"><div class="fields"><div class="field"><label for="conv-state">Estado físico</label><select id="conv-state" onchange="conv.state=this.value;conv.unit=this.value==='Líquido'?'g/L':'g/kg';conv.out=null;draw()">${options([['Líquido','Líquido'],['Sólido','Sólido']],conv.state)}</select></div><div class="field"><label for="conv-basis">Base da dose</label><select id="conv-basis" onchange="conv.basis=this.value;conv.out=null;draw()">${options([['ia','Ingrediente ativo (i.a.)'],['ea','Equivalente ácido (e.a.)']],conv.basis)}</select></div><div class="field"><label for="conv-ia">Dose do ${conv.basis==='ea'?'equivalente ácido':'ingrediente ativo'} (g/ha)</label><input id="conv-ia" inputmode="decimal" placeholder="Ex.: 360" value="${esc(conv.ia)}" oninput="conv.ia=this.value;conv.out=null"></div><div class="field"><label for="conv-conc">Concentração do produto</label><input id="conv-conc" inputmode="decimal" placeholder="Ex.: ${solid?'800':'360'}" value="${esc(conv.conc)}" oninput="conv.conc=this.value;conv.out=null"></div><div class="field"><label for="conv-unit">Unidade da concentração</label><select id="conv-unit" onchange="conv.unit=this.value;conv.out=null">${options((solid?[['g/kg','g/kg'],['% m/m','% m/m']]:[['g/L','g/L']]),conv.unit)}</select></div></div><button class="primary" onclick="convertDose()">Converter dose</button></div>${conv.out?`<div class="card conversion-result"><div class="eyebrow">RESULTADO</div><div class="conversion-number">${esc(conv.out.text)} ${esc(conv.out.unit)}</div><div class="conversion-caption">Quantidade de produto comercial por hectare.</div></div>`:''}`}
 function productModal(){const formulations=formOptions();return `<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal"><div class="modalhead"><h3>${edit.id?'Editar produto':'Cadastrar produto'}</h3><button class="close" onclick="closeModal()" aria-label="Fechar">×</button></div><div class="modaldesc">Informe os dados do produto comercial. A formulação identifica o estado físico automaticamente.</div><div class="modalgrid"><div class="field"><label for="edit-name">Nome comercial</label><input id="edit-name" value="${esc(edit.name)}" oninput="edit.name=this.value" placeholder="Ex.: Produto comercial"></div><div class="field"><label for="edit-ai">Ingrediente ativo</label><input id="edit-ai" value="${esc(edit.activeIngredient)}" oninput="edit.activeIngredient=this.value" placeholder="Nome do ingrediente ativo"></div><div class="field"><label for="edit-form">Formulação</label><select id="edit-form" onchange="edit.formulationCode=this.value;updateConcentrationUnit()">${options(formulations,edit.formulationCode)}</select></div><div class="field"><label for="edit-conc">Concentração (opcional)</label><input id="edit-conc" inputmode="decimal" value="${esc(edit.concentration??'')}" oninput="edit.concentration=this.value" placeholder="Ex.: 360"></div><div class="field"><label for="edit-unit">Unidade (opcional)</label><select id="edit-unit" onchange="edit.concentrationUnit=this.value">${options([['g/L','g/L'],['g/kg','g/kg'],['% m/m','% m/m']],edit.concentrationUnit||'g/L')}</select></div></div><div class="modalactions"><button class="secondary" onclick="closeModal()">Cancelar</button><button class="primary" onclick="saveProduct()">Salvar produto</button></div></div></div>`}
 function updateConcentrationUnit(){const unit=$('edit-unit');if(!unit)return;const solid=isSolid(edit.formulationCode);unit.value=solid?'g/kg':'g/L';edit.concentrationUnit=unit.value}
+function saveCurveProtocolModalView(){return `<div class="overlay" onclick="if(event.target===this)closeSaveCurveProtocolModal()"><div class="modal"><div class="modalhead"><h3>Salvar protocolo de curva</h3><button class="close" onclick="closeSaveCurveProtocolModal()" aria-label="Fechar">×</button></div><div class="modaldesc">Dê um nome para reunir as curvas calculadas dos diferentes herbicidas.</div><div class="field"><label for="curve-protocol-name">Nome do protocolo</label><input id="curve-protocol-name" value="${esc(saveCurveProtocolName)}" placeholder="Ex.: Curva de controle — buva" oninput="saveCurveProtocolName=this.value" onkeydown="if(event.key==='Enter')confirmSaveCurveProtocol()"></div><div class="modaldesc">${curveRuns.length} curva(s) serão salvas neste protocolo.</div><div class="modalactions"><button class="secondary" onclick="closeSaveCurveProtocolModal()">Cancelar</button><button class="primary" onclick="confirmSaveCurveProtocol()">Salvar protocolo</button></div></div></div>`}
+function saveProtocolModalView(){return `<div class="overlay" onclick="if(event.target===this)closeSaveProtocolModal()"><div class="modal"><div class="modalhead"><h3>Salvar protocolo</h3><button class="close" onclick="closeSaveProtocolModal()" aria-label="Fechar">×</button></div><div class="modaldesc">Dê um nome para identificar este conjunto de tratamentos.</div><div class="field"><label for="protocol-name">Nome do protocolo</label><input id="protocol-name" value="${esc(saveProtocolName)}" placeholder="Ex.: Manejo de buva — área 1" oninput="saveProtocolName=this.value" onkeydown="if(event.key==='Enter')confirmSaveProtocol()"></div><div class="modalactions"><button class="secondary" onclick="closeSaveProtocolModal()">Cancelar</button><button class="primary" onclick="confirmSaveProtocol()">Salvar protocolo</button></div></div></div>`}
 function detailsModal(){const c=S.db.calculations.find(x=>x.id===detailId);if(!c)return '';return `<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal wide"><div class="modalhead"><h3>Detalhes do tratamento ${esc(c.treatment)}</h3><button class="close" onclick="closeModal()" aria-label="Fechar">×</button></div><div class="modaldesc">Volume de calda: ${fmt(c.sprayVolume)} L/ha · ${c.createdAt?new Date(c.createdAt).toLocaleString('pt-BR'):'Data não informada'}</div>${c.products.map(p=>`<div class="detail-block"><div class="detail-title">${esc(p.name)}</div><div class="detail-meta">${esc(p.activeIngredient||'')} ${p.activeIngredient?'· ':''}${esc(p.formulationCode)} · ${esc(p.form)}</div><div class="detail-amounts"><span>100 mL: <strong>${fmt(p.q100)} ${esc(p.unit)}</strong></span><span>2 L: <strong>${fmt(p.q2000)} ${esc(p.unit)}</strong></span></div></div>`).join('')}<div class="modalactions"><button class="secondary" onclick="closeModal()">Fechar</button><button class="primary" onclick="reuseCalculation(${js(c.id)})">Reutilizar tratamento</button></div></div></div>`}
-function draw(){if(!S)return;const navKeys=Object.keys(labels);$('nav').innerHTML=navKeys.map(k=>`<button data-page="${k}" class="${page===k?'active':''}" onclick="setPage('${k}')"><svg viewBox="0 0 24 24">${navIcons[k]}</svg>${labels[k]}</button>`).join('');$('crumb').textContent=labels[page];$('page').innerHTML=({home,calc:calcPage,history:historyPage,products:productPage,conversion:conversionPage})[page]();$('modal-root').innerHTML=detailId?detailsModal():(edit&&Object.keys(edit).length?productModal():'')}
+function draw(){if(!S)return;const navKeys=Object.keys(labels);$('nav').innerHTML=navKeys.map(k=>`<button data-page="${k}" class="${page===k?'active':''}" onclick="setPage('${k}')"><svg viewBox="0 0 24 24">${navIcons[k]}</svg>${labels[k]}</button>`).join('');$('crumb').textContent=labels[page];$('page').innerHTML=({home,calc:calcPage,curve:curvePage,history:historyPage,products:productPage,conversion:conversionPage})[page]();$('modal-root').innerHTML=saveCurveProtocolModal?saveCurveProtocolModalView():(saveProtocolModal?saveProtocolModalView():(detailId?detailsModal():(edit&&Object.keys(edit).length?productModal():'')))}
 function refreshLive(){
   if($('live-content'))$('live-content').innerHTML=liveResults();
   const h=document.querySelector('.unified-live-head .unified-count');
