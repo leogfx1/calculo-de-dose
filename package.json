@@ -10,7 +10,7 @@
     "dist": "electron-builder --win portable --publish never"
   },
   "dependencies": {
-    "fflate": "0.8.2"
+    "exceljs-community": "5.3.0"
   },
   "devDependencies": {
     "electron": "43.9.0",
