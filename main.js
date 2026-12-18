@@ -129,7 +129,7 @@ app.whenReady().then(() => {
   }
   if (!Array.isArray(db.protocols)) db.protocols = [];
   if (!Array.isArray(db.curveProtocols)) db.curveProtocols = [];
-  win = new BrowserWindow({ width: 1280, height: 860, minWidth: 1140, minHeight: 700, backgroundColor: '#f5f7fb',
+  win = new BrowserWindow({ width: 1280, height: 860, minWidth: 760, minHeight: 560, resizable: true, backgroundColor: '#f5f7fb',
     autoHideMenuBar: true, titleBarStyle: 'hidden', titleBarOverlay: { color: '#ffffff', symbolColor: '#64748b', height: 36 }, webPreferences: { preload: path.join(__dirname, 'preload.js') } });
   win.removeMenu();
   applyWindowTheme();
