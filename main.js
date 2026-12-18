@@ -157,16 +157,7 @@ const actions = {
       return 'Planilha para análise no R salva.';
     }
   },
-  async exportEvaluationR(d) {
-    const sheet = db.evaluationSheets.find(item => item.id === d.id);
-    if (!sheet) throw new Error('Ficha de avaliação não encontrada.');
-    const base = String(sheet.title || 'Ficha_de_avaliacao').replace(/[\\/:*?"<>|]/g, '_');
-    const target = askSave(base + '_Dados_R.xlsx', xlsx);
-    if (target) {
-      await core.exportEvaluationR(sheet, target);
-      return 'Planilha para análise no R salva.';
-    }
-  },
+
   reuse(d) {
     const fromLegacy = db.calculations.find(c => c.id === d.id);
     const fromProtocol = db.protocols.flatMap(p => p.treatments || []).find(c => c.id === d.id);
