@@ -95,10 +95,22 @@ function createCurveProtocol(name, curves) {
   return { id: makeId(), name: title, createdAt: now(), curves: cloned };
 }
 
+function xmlText(value) {
+  // XML 1.0 não permite alguns caracteres de controle que podem existir nos nomes.
+  const valid = Array.from(String(value ?? ''), ch => {
+    const cp = ch.codePointAt(0);
+    return cp === 0x9 || cp === 0xA || cp === 0xD ||
+      (cp >= 0x20 && cp <= 0xD7FF) ||
+      (cp >= 0xE000 && cp <= 0xFFFD && cp !== 0xFFFE && cp !== 0xFFFF) ||
+      (cp >= 0x10000 && cp <= 0x10FFFF);
+  }).filter(Boolean).join('');
+  return valid.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
 function exportCurveXlsx(protocols, file) {
   if (!Array.isArray(protocols) || !protocols.length || !protocols.some(p => (p.curves || []).length))
     throw new Error('Não há curvas para exportar.');
-  const esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '&#10;');
+  const esc = xmlText;
   const rows = [['Protocolo de curva','Produto comercial','Formulação','Estado físico','Nível','Fator','Dose comercial','Quantidade para 100 mL','Quantidade para 2 L']];
   protocols.forEach(protocol => (protocol.curves || []).forEach(curve => {
     const product = curve.product || {};
@@ -133,7 +145,7 @@ function convert(st, iaDose, concentration, basis = 'ia', unit = '') {
 
 function exportXlsx(calcs, file) {
   if (!calcs.length) throw new Error('Não há tratamentos para exportar.');
-  const esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '&#10;');
+  const esc = xmlText;
   const list = (c, k) => c.products.map(p => `${p.name} — ${fmt(p[k])} ${p.unit}`).join('\n');
   const hasProtocol = calcs.some(c => str(c.protocolName));
   const rows = hasProtocol
