@@ -816,9 +816,19 @@ let activeEvaluationId=null;
 let activeEvaluationPeriodId='p7';
 
 function getEvaluationProtocol(){return (S?.db?.protocols||[]).find(p=>p.id===evaluationCreate.protocolId)||null}
-function setEvaluationProtocol(value){evaluationCreate.protocolId=value;evaluationCreate.factorAssignments=[];draw()}
+function setEvaluationProtocol(value){
+  const previousName=getEvaluationProtocol()?.name||'';
+  evaluationCreate.protocolId=value;
+  const selected=getEvaluationProtocol();
+  const currentTitle=String(evaluationCreate.title||'').trim();
+  if(selected&&(!currentTitle||currentTitle===previousName))evaluationCreate.title=selected.name;
+  else if(!selected&&previousName&&currentTitle===previousName)evaluationCreate.title='';
+  evaluationCreate.factorAssignments=[];
+  draw();
+}
 function openEvaluationCreate(protocolId=''){
-  evaluationCreate={title:'',species:'',crop:'',design:'DBC',repetitions:5,treatmentCount:7,protocolId:protocolId||'',structure:'individual',factors:[{name:'Fator A',levelsText:''},{name:'Fator B',levelsText:''}],factorAssignments:[]};
+  const protocol=(S?.db?.protocols||[]).find(p=>p.id===protocolId)||null;
+  evaluationCreate={title:protocol?.name||'',species:'',crop:'',design:'DBC',repetitions:5,treatmentCount:7,protocolId:protocolId||'',structure:'individual',factors:[{name:'Fator A',levelsText:''},{name:'Fator B',levelsText:''}],factorAssignments:[]};
   evaluationCreateModal=true;draw();
 }
 function closeEvaluationCreate(){evaluationCreateModal=false;draw()}
