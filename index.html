@@ -995,11 +995,17 @@ function clearEvaluationPeriod(){
   if(sheet.data?.[variableId])delete sheet.data[variableId][activeEvaluationPeriodId];
   draw();
 }
-async function saveCurrentEvaluation(){
-  const sheet=currentEvaluation();if(!sheet)return;
+async function saveCurrentEvaluation(showFeedback=true){
+  const sheet=currentEvaluation();if(!sheet)return false;
   const r=await api.run('saveEvaluation',{id:sheet.id,periods:sheet.periods,data:sheet.data,manualTreatments:(sheet.treatments||[]).filter(t=>t.manual).map(t=>({id:t.id,treatment:t.treatment})),activeVariable:sheet.activeVariable,reference:sheet.reference,referenceOther:sheet.referenceOther});
+  if(r.error){toast(r.error);return false}
+  S=r;if(showFeedback){toast(r.msg||'Avaliação salva.');draw()}return true;
+}
+async function exportEvaluationR(id){
+  if(activeEvaluationId===id){const saved=await saveCurrentEvaluation(false);if(!saved)return}
+  const r=await api.run('exportEvaluationR',{id});
   if(r.error){toast(r.error);return}
-  S=r;toast(r.msg||'Avaliação salva.');draw();
+  S=r;if(r.msg)toast(r.msg);
 }
 async function deleteEvaluationSheet(id){
   if(!api.confirm('Excluir esta ficha de avaliação e todos os resultados registrados?'))return;
@@ -1018,8 +1024,8 @@ function evaluationsPage(){
     <div class="shortcut-heading"><div class="sectiontitle">Fichas salvas</div><div class="sectionhint">${sheets.length} ficha(s)</div></div>
     <div class="evaluation-list">${sheets.map(sheet=>`<section class="card evaluation-card">
       <div class="evaluation-card-icon"><svg viewBox="0 0 24 24"><path d="M8 4h8M8 8h8M8 12h8M8 16h5M5 2h14a2 2 0 0 1 2 2v16l-9-3-9 3V4a2 2 0 0 1 2-2z"/></svg></div>
-      <div class="evaluation-card-copy"><div class="evaluation-card-title">${esc(sheet.title)}</div><div class="evaluation-card-meta">${esc(sheet.species||'Espécie não informada')} · ${esc(sheet.crop||'Cultura não informada')} · ${sheet.repetitions} repetições · ${(sheet.treatments||[]).length} tratamentos</div>${sheet.protocolId?'<div class="evaluation-card-link">Vinculada ao protocolo: '+esc(sheet.protocolName)+'</div>':'<div class="evaluation-card-meta">Ficha sem protocolo vinculado</div>'}</div>
-      <div class="evaluation-card-actions"><button class="secondary" onclick="openEvaluation(${js(sheet.id)})">Abrir avaliação</button><button class="secondary" onclick="deleteEvaluationSheet(${js(sheet.id)})">Excluir</button></div>
+      <div class="evaluation-card-copy"><div class="evaluation-card-title">${esc(sheet.title)}</div><div class="evaluation-card-meta">${esc(sheet.species||'Espécie não informada')} · ${esc(sheet.crop||'Cultura não informada')} · ${sheet.repetitions} repetições · ${(sheet.treatments||[]).length} tratamentos${sheet.factorial?' · Fatorial '+sheet.factorial.factors.map(f=>f.levels.length).join(' × '):''}</div>${sheet.protocolId?'<div class="evaluation-card-link">Vinculada ao protocolo: '+esc(sheet.protocolName)+'</div>':'<div class="evaluation-card-meta">Ficha sem protocolo vinculado</div>'}</div>
+      <div class="evaluation-card-actions"><button class="secondary" onclick="openEvaluation(${js(sheet.id)})">Abrir avaliação</button><button class="secondary" onclick="exportEvaluationR(${js(sheet.id)})">Excel para R</button><button class="secondary" onclick="deleteEvaluationSheet(${js(sheet.id)})">Excluir</button></div>
     </section>`).join('')||'<section class="card"><div class="empty-state">Nenhuma ficha de avaliação foi criada ainda. Use “Nova ficha” ou crie uma ficha a partir de um protocolo salvo.</div></section>'}</div>`;
 }
 function evaluationExpandedPage(sheet){
@@ -1047,8 +1053,8 @@ function evaluationExpandedPage(sheet){
   const doseEmpty=hasProducts?'':'<div class="eval-empty-note">Esta ficha não possui protocolo de aplicação; a coluna de produtos e doses foi ocultada.</div>';
   return `<div class="eval-fullscreen">
     <div class="eval-full-header">
-      <div class="eval-full-title"><div class="eval-full-title-icon"><svg viewBox="0 0 24 24"><path d="M8 4h8M8 8h8M8 12h8M8 16h5M5 2h14a2 2 0 0 1 2 2v16l-9-3-9 3V4a2 2 0 0 1 2-2z"/></svg></div><div><h1>Ficha de avaliação › ${esc(sheet.title)}</h1><div class="eval-full-sub">${esc(sheet.species||'Espécie não informada')} · ${esc(sheet.crop||'Cultura não informada')} · ${esc(sheet.design)} · ${sheet.repetitions} repetições · ${sheet.treatments.length} tratamentos${sheet.protocolId?' · Protocolo: '+esc(sheet.protocolName):''}</div></div></div>
-      <div class="eval-full-actions"><button class="secondary" onclick="activeEvaluationId=null;draw()">Voltar à ficha</button><button class="primary" onclick="saveCurrentEvaluation()">Salvar</button></div>
+      <div class="eval-full-title"><div class="eval-full-title-icon"><svg viewBox="0 0 24 24"><path d="M8 4h8M8 8h8M8 12h8M8 16h5M5 2h14a2 2 0 0 1 2 2v16l-9-3-9 3V4a2 2 0 0 1 2-2z"/></svg></div><div><h1>Ficha de avaliação › ${esc(sheet.title)}</h1><div class="eval-full-sub">${esc(sheet.species||'Espécie não informada')} · ${esc(sheet.crop||'Cultura não informada')} · ${esc(sheet.design)} · ${sheet.repetitions} repetições · ${sheet.treatments.length} tratamentos${sheet.factorial?' · Fatorial '+sheet.factorial.factors.map(f=>f.levels.length).join(' × '):''}${sheet.protocolId?' · Protocolo: '+esc(sheet.protocolName):''}</div></div></div>
+      <div class="eval-full-actions"><button class="secondary" onclick="activeEvaluationId=null;draw()">Voltar à ficha</button><button class="secondary" onclick="exportEvaluationR(${js(sheet.id)})">Excel para R</button><button class="primary" onclick="saveCurrentEvaluation()">Salvar</button></div>
     </div>
     <div class="eval-controls">
       <div class="field"><label for="eval-active-variable">Variável</label><select id="eval-active-variable" onchange="setEvaluationVariable(this.value)">${variableGroups}</select></div>
