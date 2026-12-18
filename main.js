@@ -77,7 +77,7 @@ const actions = {
       ? (db.protocols.find(p => p.id === d.id)?.name || 'Protocolo')
       : d.source === 'protocols' ? 'Protocolos_Salvos' : 'Relatorio_de_Doses';
     const target = askSave(`${base.replace(/[\\/:*?"<>|]/g, '_')}.xlsx`, xlsx);
-    if (target) { await core.exportXlsx(rows, target); return 'Relatório Excel salvo.'; }
+    if (target) { await core.exportXlsx(rows, target, d.container || '100'); return 'Relatório Excel salvo.'; }
   },
   async exportCurveProtocol(d) {
     const protocols = d.id
