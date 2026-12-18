@@ -57,6 +57,14 @@ assert(mainSource.includes('As combinações fatoriais devem estar todas present
 assert(html.includes('function evaluationExpandedPage(sheet)'), 'A ficha deve oferecer modo expandido.');
 assert(html.includes('openEvaluationCreate(${id})'), 'Protocolos salvos devem permitir criar uma ficha vinculada.');
 assert(html.includes('Ficha de avaliação'), 'A ficha deve estar identificada na interface.');
+assert(html.indexOf("curve:'Curva dose-resposta'") < html.indexOf("evaluations:'Ficha de avaliação'"), 'A ficha deve ficar logo abaixo da curva no menu.');
+const homeStart = html.indexOf('function home(){');
+const homeEnd = html.indexOf('\\nfunction liveResults()', homeStart);
+const homeMarkup = html.slice(homeStart, homeEnd);
+assert(homeMarkup.includes("tile('i-violet','evaluation','Ficha de avaliação'"), 'A ficha deve ficar junto das duas ferramentas principais na dashboard.');
+assert(!homeMarkup.includes("onclick=\\"setPage('evaluations')\\""), 'A ficha não deve permanecer no acesso rápido.');
+assert(homeMarkup.includes('monte curvas dose-resposta, organize protocolos e registre avaliações experimentais'), 'A descrição inicial deve refletir as funcionalidades experimentais.');
+
 const near = (a, b) => assert(Math.abs(a - b) < 1e-8, `${a} != ${b}`);
 const one = (code, dose) => c.treatment('T', '200', [{ name: 'p', formulationCode: code, dose }]).products[0];
 
