@@ -23,7 +23,7 @@ assert(html.includes("const treatment=String(curve.treatment||'').trim();") && h
 assert(html.includes('record.treatment?esc(record.treatment)'), 'Os resultados devem identificar o tratamento informado.');
 assert(html.includes('function registerProductForCurve()'), 'O cadastro de produto pela tela da curva deve continuar disponível.');
 assert((html.match(/class="calc-help-fab"/g) || []).length === 2, 'A calculadora e a curva devem ter um botão de ajuda discreto.');
-assert(html.includes("onclick=" + "'openCalculationHelp(\\'calc\\')'") && html.includes("onclick=" + "'openCalculationHelp(\\'curve\\')'"), 'Cada botão deve abrir a explicação correspondente à sua tela.');
+assert(html.includes(`onclick="openCalculationHelp('calc')"`) && html.includes(`onclick="openCalculationHelp('curve')"`), 'Cada botão deve abrir a explicação correspondente à sua tela.');
 assert(html.includes('function calculationHelpView()') && html.includes('aria-modal="true"'), 'A ajuda deve abrir em uma janela acessível.');
 assert(html.includes('Quantidade (mL) = dose (L/ha) × recipiente (mL) ÷ volume de calda (L/ha)'), 'A ajuda da calculadora deve explicar o cálculo para produtos líquidos.');
 assert(html.includes('Quantidade (g) = dose (g/ha) × recipiente (L) ÷ volume de calda (L/ha)'), 'A ajuda da calculadora deve explicar o cálculo para produtos sólidos.');
