@@ -84,6 +84,36 @@ assert(html.includes('openEvaluationCreate(${id})'), 'Protocolos de aplicação 
 assert(html.includes("openEvaluationCreate(${id},'curve')"), 'Protocolos de curva salvos também devem oferecer criação de ficha.');
 assert(html.includes('function addCurveProductRow()'), 'A curva deve permitir adicionar outros produtos.');
 assert(html.includes('Parâmetros da curva <span>(compartilhados)</span>'), 'A sequência de fatores deve ser compartilhada entre produtos.');
+assert(html.includes('onclick="openCurveProductModal(${index})">＋ Cadastrar produto</button>'), 'Cada produto na curva deve oferecer cadastro direto.');
+assert(html.includes('function openCurveProductModal(index)'), 'O cadastro pela curva deve reaproveitar a janela de cadastro de produtos.');
+assert(html.includes('curve.products[curveTarget]={...curve.products[curveTarget],id:saved.id'), 'Ao salvar pela curva, o produto recém-cadastrado deve ser selecionado no bloco correspondente.');
+const catalogStart = html.indexOf('function openProductModal(');
+const catalogEnd = html.indexOf('\nasync function addTreatment()', catalogStart);
+assert(catalogStart >= 0 && catalogEnd > catalogStart, 'O fluxo compartilhado de cadastro de produtos deve existir.');
+const catalogUi = {
+  modalTargetIndex: null, curveModalTargetIndex: null, detailId: null, edit: {},
+  S: { db: { products: [] } },
+  F: { products: [{ name: '', formulationCode: '' }] },
+  curve: { products: [{ name: 'Produto digitado', formulationCode: '', referenceDose: '0,6' }] },
+  isSolid: code => code === 'WG' || code === 'WP' || code === 'GR',
+  draw: () => {}, toast: () => {}, renderCurveSummary: () => {}, syncTheme: () => {},
+  api: { run: async (action, record) => {
+    assert.strictEqual(action, 'product');
+    catalogUi.S.db.products = [{ id: 'new-product-id', name: record.name, activeIngredient: record.activeIngredient, formulationCode: record.formulationCode }];
+    return { db: catalogUi.S.db, msg: 'Produto salvo.' };
+  }},
+};
+vm.runInNewContext(html.slice(catalogStart, catalogEnd), catalogUi, { filename: 'WeedLab product catalog UI helpers' });
+catalogUi.openCurveProductModal(0);
+assert.strictEqual(catalogUi.curveModalTargetIndex, 0, 'O cadastro precisa reter o índice do bloco de produto da curva.');
+assert.strictEqual(catalogUi.edit.name, 'Produto digitado', 'O nome digitado no bloco deve ser preservado ao abrir o cadastro.');
+catalogUi.edit.activeIngredient = 'Ingrediente ativo';
+catalogUi.edit.formulationCode = 'SC';
+catalogUi.edit.concentration = '200';
+await catalogUi.saveProduct();
+assert.strictEqual(catalogUi.curve.products[0].id, 'new-product-id', 'O produto salvo deve ficar vinculado ao bloco que abriu o cadastro.');
+assert.strictEqual(catalogUi.curve.products[0].name, 'Produto digitado');
+assert.strictEqual(catalogUi.curve.products[0].formulationCode, 'SC');
 assert(html.includes('function evaluationCurveTreatments(protocol)'), 'A interface deve preparar cada nível de curva como um tratamento.');
 assert(html.includes('this.value=this.value.replace(/[^0-9.,]/g'), 'Os campos numéricos da curva devem filtrar letras.');
 assert(html.includes('Ficha de avaliação'), 'A ficha deve estar identificada na interface.');
