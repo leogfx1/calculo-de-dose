@@ -1782,7 +1782,7 @@ function evaluationsPage(){
         <div class="evaluation-card-icon"><svg viewBox="0 0 24 24"><path d="M8 4h8M8 8h8M8 12h8M8 16h5M5 2h14a2 2 0 0 1 2 2v16l-9-3-9 3V4a2 2 0 0 1 2-2z"/></svg></div>
         <div class="evaluation-card-copy"><div class="evaluation-card-title">${esc(sheet.title)}</div><div class="evaluation-card-meta">${esc(sheet.species||'Espécie não informada')} · ${esc(sheet.crop||'Cultura não informada')} · ${sheet.repetitions} repetições · ${(sheet.treatments||[]).length} tratamentos${sheet.factorial?' · Fatorial '+sheet.factorial.factors.map(f=>f.levels.length).join(' × '):''}</div>${sheet.protocolId||sheet.curveProtocolId?'<div class="evaluation-card-link">Vinculada ao protocolo '+(sheet.protocolType==='curve'?'de curva':'de aplicação')+': '+esc(sheet.protocolName)+'</div>':'<div class="evaluation-card-meta">Ficha sem protocolo vinculado</div>'}</div>
       </button>
-      <div class="evaluation-card-actions"><button class="secondary" onclick="openEvaluationExportPreview(${js(sheet.id)})">Excel para AgroR</button><button class="secondary" onclick="deleteEvaluationSheet(${js(sheet.id)})">Excluir</button></div>
+      <div class="evaluation-card-actions"><button class="secondary" onclick="openEvaluationExportPreview(${js(sheet.id)})">Exportar para o Excel</button><button class="secondary" onclick="deleteEvaluationSheet(${js(sheet.id)})">Excluir</button></div>
     </section>`).join('')||'<section class="card"><div class="empty-state">Nenhuma ficha de avaliação foi criada ainda. Use “Nova ficha” ou crie uma ficha a partir de um protocolo salvo.</div></section>'}</div>`;
 }
 function evaluationExpandedPage(sheet){
@@ -1811,7 +1811,7 @@ function evaluationExpandedPage(sheet){
   return `<div class="eval-fullscreen">
     <div class="eval-full-header">
       <div class="eval-full-title"><div class="eval-full-title-icon"><svg viewBox="0 0 24 24"><path d="M8 4h8M8 8h8M8 12h8M8 16h5M5 2h14a2 2 0 0 1 2 2v16l-9-3-9 3V4a2 2 0 0 1 2-2z"/></svg></div><div><h1>Ficha de avaliação › ${esc(sheet.title)}</h1><div class="eval-full-sub">${esc(sheet.species||'Espécie não informada')} · ${esc(sheet.crop||'Cultura não informada')} · ${esc(sheet.design)} · ${sheet.repetitions} repetições · ${sheet.treatments.length} tratamentos${sheet.factorial?' · Fatorial '+sheet.factorial.factors.map(f=>f.levels.length).join(' × '):''}${sheet.protocolId||sheet.curveProtocolId?' · Protocolo '+(sheet.protocolType==='curve'?'de curva':'de aplicação')+': '+esc(sheet.protocolName):''}</div></div></div>
-      <div class="eval-full-actions"><span id="eval-save-status" class="eval-save-status">Salvo</span><button class="secondary" onclick="closeEvaluationView()">Voltar à ficha</button><button class="secondary" onclick="openEvaluationExportPreview(${js(sheet.id)})">Excel para AgroR</button><button class="primary" onclick="saveCurrentEvaluation()">Salvar</button></div>
+      <div class="eval-full-actions"><span id="eval-save-status" class="eval-save-status">Salvo</span><button class="secondary" onclick="closeEvaluationView()">Voltar à ficha</button><button class="secondary" onclick="openEvaluationExportPreview(${js(sheet.id)})">Exportar para o Excel</button><button class="primary" onclick="saveCurrentEvaluation()">Salvar</button></div>
     </div>
     <div class="eval-controls">
       <div class="field"><label for="eval-active-variable">Variável</label><select id="eval-active-variable" onchange="setEvaluationVariable(this.value)">${variableGroups}</select></div>
@@ -1829,7 +1829,7 @@ function evaluationExpandedPage(sheet){
       <div class="eval-metric"><div class="eval-metric-label">CV médio</div><div class="eval-metric-value">${averageCv===null?'—':fmt(averageCv)+'%'}</div></div>
       <div class="eval-metric"><div class="eval-metric-label">Nº de observações</div><div class="eval-metric-value">${observationCount}</div></div>
       <div class="eval-summary-spacer"></div>
-      <div class="eval-foot-actions"><button class="secondary" onclick="clearEvaluationPeriod()">Limpar dados</button><button class="secondary" onclick="draw()">Calcular</button><button class="primary" onclick="saveCurrentEvaluation()">Salvar avaliação</button></div>
+      <div class="eval-foot-actions"><button class="secondary" onclick="draw()">Calcular</button><button class="secondary" onclick="clearEvaluationPeriod()">Limpar dados</button></div>
     </div>
   </div>`;
 }

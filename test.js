@@ -78,8 +78,18 @@ assert(html.includes(`onclick="openCalculationHelp('calc')"`) && html.includes(`
 assert(html.includes('function calculationHelpView()') && html.includes('aria-modal="true"'), 'A ajuda deve abrir em uma janela acessível.');
 assert(html.includes('class="evaluation-card-main"') && html.includes('onclick="openEvaluation(${js(sheet.id)})"'), 'O conteúdo principal do cartão deve abrir a ficha ao ser clicado.');
 assert(!html.includes('>Abrir avaliação</button>'), 'O botão separado Abrir avaliação deve ser removido dos cartões.');
-assert(html.includes('onclick="openEvaluationExportPreview(${js(sheet.id)})">Excel para AgroR</button>') && html.includes('onclick="deleteEvaluationSheet(${js(sheet.id)})">Excluir</button>'), 'As ações de exportação e exclusão devem permanecer separadas do clique para abrir a ficha.');
+assert(html.includes('onclick="openEvaluationExportPreview(${js(sheet.id)})">Exportar para o Excel</button>') && html.includes('onclick="deleteEvaluationSheet(${js(sheet.id)})">Excluir</button>'), 'As ações de exportação e exclusão devem permanecer separadas do clique para abrir a ficha.');
 assert(html.includes('.evaluation-card-main:focus-visible{outline:2px solid var(--blue)'), 'A área clicável da ficha deve continuar acessível pelo teclado.');
+
+const evaluationExpandedStart = html.indexOf('function evaluationExpandedPage(sheet)');
+const evaluationExpandedEnd = html.indexOf('function conversionPage()', evaluationExpandedStart);
+assert(evaluationExpandedStart >= 0 && evaluationExpandedEnd > evaluationExpandedStart, 'A tela expandida da ficha de avaliação deve estar presente.');
+const evaluationExpandedMarkup = html.slice(evaluationExpandedStart, evaluationExpandedEnd);
+assert(evaluationExpandedMarkup.includes('onclick="closeEvaluationView()">Voltar à ficha</button>') && evaluationExpandedMarkup.includes('onclick="openEvaluationExportPreview(${js(sheet.id)})">Exportar para o Excel</button>') && evaluationExpandedMarkup.includes('onclick="saveCurrentEvaluation()">Salvar</button>'), 'O cabeçalho deve manter somente Voltar à ficha, Exportar para o Excel e Salvar.');
+assert(evaluationExpandedMarkup.includes('<div class="eval-foot-actions"><button class="secondary" onclick="draw()">Calcular</button><button class="secondary" onclick="clearEvaluationPeriod()">Limpar dados</button></div>'), 'O rodapé da ficha deve conter apenas Calcular e Limpar dados.');
+assert(!evaluationExpandedMarkup.includes('Salvar avaliação'), 'O botão Salvar avaliação duplicado deve ser removido do rodapé.');
+assert((evaluationExpandedMarkup.match(/onclick="saveCurrentEvaluation\(\)"/g) || []).length === 1, 'Deve existir apenas um botão manual para salvar a ficha.');
+
 assert(!html.includes('<button class="topbtn" onclick="toggleTheme()">'), 'O controle de tema não deve permanecer no cabeçalho das páginas.');
 assert(html.includes('<div class="sidebar-footer">') && html.includes('class="theme-toggle"') && html.includes('onclick="toggleTheme()"'), 'O controle de tema deve existir apenas no rodapé do menu lateral.');
 assert(html.includes('.sidebar-footer{margin-top:auto;') && html.includes('id="theme-label"'), 'O controle de tema deve ficar ancorado à parte inferior da barra lateral e manter a atualização do rótulo.');
