@@ -27,6 +27,7 @@ assert(html.includes('.workflow-action-row .unified-submit{width:auto;min-width:
 const calcSecondStepEnd=calcPageMarkup.indexOf('</section>',calcPageMarkup.indexOf('<h2>Produtos do tratamento</h2>'));
 const calcActionStart=calcPageMarkup.indexOf('class="workflow-action-row"',calcSecondStepEnd);
 assert(calcSecondStepEnd>=0&&calcActionStart>calcSecondStepEnd, 'O botão da calculadora deve ficar em uma linha separada, imediatamente abaixo da caixa 2.');
+assert(calcPageMarkup.indexOf('onclick="addTreatment()"') < calcPageMarkup.indexOf('O tratamento será incluído na lista abaixo.'), 'O texto auxiliar da calculadora deve aparecer abaixo do botão.');
 assert((calcPageMarkup.match(/class="workflow-step-number"/g)||[]).length===2, 'A calculadora deve ter duas etapas numeradas.');
 
 
@@ -74,6 +75,7 @@ assert(curveParametersMarkup.includes('id="curve-factors"') && !curveParametersM
 const curveThirdStepEnd=curvePageMarkup.indexOf('</section>',curvePageMarkup.indexOf('class="workflow-step-parameters"'));
 const curveActionStart=curvePageMarkup.indexOf('class="workflow-action-row"',curveThirdStepEnd);
 assert(curveThirdStepEnd>=0&&curveActionStart>curveThirdStepEnd, 'O botão da DRC deve ficar em uma linha separada, imediatamente abaixo da caixa 3.');
+assert(curvePageMarkup.indexOf('onclick="calculateDoseCurve()"') < curvePageMarkup.indexOf('Os resultados aparecerão em “Curvas calculadas” abaixo.'), 'O texto auxiliar da curva deve aparecer abaixo do botão.');
 assert(curvePageMarkup.includes('onclick="calculateDoseCurve()"') && curvePageMarkup.includes('＋ Adicionar tratamento à lista'), 'O botão da DRC deve ter o mesmo texto da calculadora de dose.');
 assert(curvePageMarkup.includes('<div id="curve-output-root">${curveResultsPanel()}</div>'), 'A seção de curvas calculadas deve continuar presente abaixo do formulário.');
 assert(html.includes("const treatment=String(curve.treatment||'').trim();") && html.includes('return {id:makeCurveId(),treatment,product'), 'A identificação preenchida deve acompanhar os resultados calculados.');
