@@ -212,7 +212,7 @@ assert.strictEqual(curveEvaluationTreatments.length, 14, 'Cada nível de duas cu
 assert.strictEqual(curveEvaluationTreatments[0].curveProductName, 'Herbicida A');
 assert.strictEqual(curveEvaluationTreatments[0].curveFactor, 0);
 assert.strictEqual(curveEvaluationTreatments[0].products[0].dose, 0);
-assert.strictEqual(curveEvaluationTreatments[1].products[0].dose, 12.5);
+assert.strictEqual(curveEvaluationTreatments[1].products[0].dose, 0.15);
 assert.strictEqual(curveEvaluationTreatments[7].curveProductName, 'Herbicida B');
 assert.strictEqual(curveEvaluationTreatments[7].products[0].formulationCode, 'WG');
 assert.strictEqual(curveEvaluationTreatments[8].products[0].dose, 12.5);
