@@ -78,7 +78,12 @@ function createProtocol(name, treatments) {
   if (!title) throw new Error('Informe um nome para o protocolo.');
   if (!Array.isArray(treatments) || !treatments.length) throw new Error('Adicione pelo menos um tratamento antes de salvar o protocolo.');
   const cloned = JSON.parse(JSON.stringify(treatments));
-  return { id: makeId(), name: title, createdAt: now(), treatments: cloned };
+  const containers = [...new Set(cloned.map(t => t.container === '2000' ? '2000' : '100'))];
+  if (containers.length > 1)
+    throw new Error('Todos os tratamentos de um mesmo protocolo devem usar o mesmo recipiente.');
+  const container = containers[0] || '100';
+  cloned.forEach(t => { t.container = container; });
+  return { id: makeId(), name: title, container, createdAt: now(), treatments: cloned };
 }
 
 function createCurveProtocol(name, curves) {
@@ -86,13 +91,18 @@ function createCurveProtocol(name, curves) {
   if (!title) throw new Error('Informe um nome para o protocolo de curva.');
   if (!Array.isArray(curves) || !curves.length) throw new Error('Calcule pelo menos uma curva antes de salvar o protocolo.');
   const cloned = JSON.parse(JSON.stringify(curves));
+  const containers = [...new Set(cloned.map(curve => curve.container === '2000' ? '2000' : '100'))];
+  if (containers.length > 1)
+    throw new Error('Todas as curvas de um mesmo protocolo devem usar o mesmo recipiente.');
+  const container = containers[0] || '100';
   cloned.forEach((curve, i) => {
     if (!curve || !curve.product || !str(curve.product.name) || !Array.isArray(curve.results) || !curve.results.length)
       throw new Error(`A curva ${i + 1} está incompleta.`);
     if (!str(curve.product.formulationCode) || !['Líquido','Sólido'].includes(curve.product.physicalState))
       throw new Error(`Confira a formulação de ${curve.product.name || `curva ${i + 1}`}.`);
+    curve.container = container;
   });
-  return { id: makeId(), name: title, createdAt: now(), curves: cloned };
+  return { id: makeId(), name: title, container, createdAt: now(), curves: cloned };
 }
 
 function curveProtocolEvaluationTreatments(protocol) {
