@@ -527,6 +527,16 @@ assert.strictEqual(dbcFactor.getCell('B2').value, '1x');
 assert.strictEqual(dbcFactor.getCell('C2').value, 1);
 assert.strictEqual(dbcFactor.getCell('D2').value, 80);
 assert.strictEqual(typeof dbcFactor.getCell('D2').value, 'number', 'A resposta precisa ser número real no XLSX.');
+
+assert.strictEqual(dbcFactor.getCell('D2').numFmt, 'General', 'A coluna resp deve usar formato Geral, sem separador decimal personalizado.');
+const heightFactor = agBook.getWorksheet('height_7DAA');
+assert(heightFactor, 'A aba de altura deve ser exportada.');
+assert.strictEqual(heightFactor.getCell('D2').value, 12.5, 'Os decimais com vírgula digitados devem ser exportados como número decimal.');
+assert.strictEqual(typeof heightFactor.getCell('D2').value, 'number', 'Valores decimais da coluna resp também devem continuar numéricos.');
+assert.strictEqual(heightFactor.getCell('D3').value, 13, 'Inteiros digitados com zero decimal devem ser normalizados como número inteiro.');
+assert.strictEqual(heightFactor.getCell('D2').numFmt, 'General', 'Valores decimais também devem usar formato Geral.');
+assert.strictEqual(heightFactor.getCell('D3').numFmt, 'General', 'Valores inteiros também devem usar formato Geral.');
+
 const dicFactor = {
   ...evaluationForAgroR,
   design: 'DIC',
