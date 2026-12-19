@@ -22,7 +22,8 @@ const factorUi = {
     factors: [{ name: 'Fator A', levelsText: '' }, { name: 'Fator B', levelsText: '' }],
     factorAssignments: [],
   },
-  S: { db: { protocols: [] } },
+  S: { db: { protocols: [], curveProtocols: [] } },
+  fmt: value => Number(value).toLocaleString('pt-BR',{maximumFractionDigits:8}),
   $: id => factorElements[id] || null,
   draw: () => { factorDrawCount++; },
   toast: message => { factorToast = message; },
@@ -51,11 +52,40 @@ factorUi.setEvaluationProtocol('p1');
 assert.strictEqual(factorUi.evaluationCreate.title, 'Protocolo herbicidas', 'Ao selecionar protocolo, o nome deve preencher o campo do experimento.');
 factorUi.openEvaluationCreate('p1');
 assert.strictEqual(factorUi.evaluationCreate.title, 'Protocolo herbicidas', 'Ao iniciar a ficha diretamente de um protocolo, o nome também deve ser preenchido.');
+const linkedCurveProtocolFixture = {
+  id: 'curve-pr1',
+  name: 'Curvas de herbicidas',
+  curves: [{
+    id: 'curve-a',
+    product: { name: 'Herbicida A', formulationCode: 'SC', physicalState: 'Líquido', doseUnit: 'L/ha', unit: 'mL' },
+    results: [
+      { factor: 0, dose: 0, q100: 0, q2000: 0, unit: 'mL', doseUnit: 'L/ha' },
+      { factor: 1, dose: 0.6, q100: 0.3, q2000: 6, unit: 'mL', doseUnit: 'L/ha' }
+    ]
+  }]
+};
+factorUi.S.db.curveProtocols = [linkedCurveProtocolFixture];
+factorUi.openEvaluationCreate('curve-pr1', 'curve');
+assert.strictEqual(factorUi.evaluationCreate.protocolType, 'curve', 'A ficha deve aceitar protocolo de curva como origem.');
+assert.strictEqual(factorUi.evaluationCreate.curveProtocolId, 'curve-pr1');
+assert.strictEqual(factorUi.evaluationCreate.title, 'Curvas de herbicidas');
+assert.strictEqual(factorUi.evaluationDraftTreatments().length, 2, 'Cada nível da curva deve virar um tratamento da ficha.');
+assert.strictEqual(factorUi.evaluationDraftTreatments()[0].curveFactor, 0);
+assert.strictEqual(factorUi.evaluationDraftTreatments()[1].products[0].dose, 0.6);
+factorUi.setEvaluationProtocol('application:p1');
+assert.strictEqual(factorUi.evaluationCreate.protocolType, 'application', 'A seleção de protocolo de aplicação existente deve continuar funcionando.');
+assert.strictEqual(factorUi.evaluationCreate.protocolId, 'p1');
 const mainSource = fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8');
 assert(mainSource.includes('As combinações fatoriais devem estar todas presentes uma única vez.'), 'O backend deve rejeitar combinações fatoriais repetidas ou incompletas.');
+assert(mainSource.includes('core.curveProtocolEvaluationTreatments(protocol)'), 'O backend deve importar os níveis de protocolos de curva como tratamentos.');
 
 assert(html.includes('function evaluationExpandedPage(sheet)'), 'A ficha deve oferecer modo expandido.');
-assert(html.includes('openEvaluationCreate(${id})'), 'Protocolos salvos devem permitir criar uma ficha vinculada.');
+assert(html.includes('openEvaluationCreate(${id})'), 'Protocolos de aplicação salvos devem permitir criar uma ficha vinculada.');
+assert(html.includes("openEvaluationCreate(${id},'curve')"), 'Protocolos de curva salvos também devem oferecer criação de ficha.');
+assert(html.includes('function addCurveProductRow()'), 'A curva deve permitir adicionar outros produtos.');
+assert(html.includes('Parâmetros da curva <span>(compartilhados)</span>'), 'A sequência de fatores deve ser compartilhada entre produtos.');
+assert(html.includes('function curveProtocolEvaluationTreatments(protocol)'), 'A interface deve preparar cada nível de curva como um tratamento.');
+assert(html.includes('this.value=this.value.replace(/[^0-9.,]/g'), 'Os campos numéricos da curva devem filtrar letras.');
 assert(html.includes('Ficha de avaliação'), 'A ficha deve estar identificada na interface.');
 assert(html.indexOf("curve:'Curva dose-resposta'") < html.indexOf("evaluations:'Ficha de avaliação'"), 'A ficha deve ficar logo abaixo da curva no menu.');
 const homeStart = html.indexOf('function home(){');
@@ -177,6 +207,17 @@ const curveProtocol = c.createCurveProtocol('Curvas de sensibilidade — área 3
 assert.strictEqual(curveProtocol.curves.length, 2);
 assert.strictEqual(curveProtocol.curves[0].product.name, 'Herbicida A');
 assert.strictEqual(curveProtocol.curves[1].product.physicalState, 'Sólido');
+const curveEvaluationTreatments = c.curveProtocolEvaluationTreatments(curveProtocol);
+assert.strictEqual(curveEvaluationTreatments.length, 14, 'Cada nível de duas curvas de sete doses deve virar um tratamento.');
+assert.strictEqual(curveEvaluationTreatments[0].curveProductName, 'Herbicida A');
+assert.strictEqual(curveEvaluationTreatments[0].curveFactor, 0);
+assert.strictEqual(curveEvaluationTreatments[0].products[0].dose, 0);
+assert.strictEqual(curveEvaluationTreatments[1].products[0].dose, 12.5);
+assert.strictEqual(curveEvaluationTreatments[7].curveProductName, 'Herbicida B');
+assert.strictEqual(curveEvaluationTreatments[7].products[0].formulationCode, 'WG');
+assert.strictEqual(curveEvaluationTreatments[8].products[0].dose, 12.5);
+assert.strictEqual(new Set(curveEvaluationTreatments.map(t => t.id)).size, 14, 'Cada tratamento importado deve ter identificador próprio.');
+assert.throws(() => c.curveProtocolEvaluationTreatments({ ...curveProtocol, curves: [{ ...curveA, results: Array.from({ length: 101 }, (_, i) => ({ factor: i, dose: i, q100: i, q2000: i, unit: 'mL', doseUnit: 'L/ha' })) }] }), /mais de 100 tratamentos/);
 assert.throws(() => c.createCurveProtocol('', [curveA]));
 assert.throws(() => c.createCurveProtocol('Protocolo vazio', []));
 const curveBackup = path.join(os.tmpdir(), 'cdd-test-backup-curvas.json');
