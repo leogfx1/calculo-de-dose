@@ -29,7 +29,7 @@ html[data-theme="dark"] .topbtn,html[data-theme="dark"] .secondary,html[data-the
 .unified-calc{height:100%;min-height:0;display:flex;flex-direction:column;gap:12px}
 .unified-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex:none}
 .unified-heading .title{font-size:25px}.unified-heading .subtitle{font-size:11px;margin-top:6px}
-.unified-top{display:grid;grid-template-columns:minmax(0,1.48fr) minmax(310px,.82fr);gap:14px;align-items:stretch;flex:none}
+.unified-top{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:stretch;flex:none}
 .unified-form{padding:15px 17px 13px;min-width:0}
 .unified-cardhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px;gap:10px}
 .unified-cardhead h2{font-size:13px;margin:0;font-weight:740}
@@ -172,7 +172,7 @@ html[data-theme="dark"] .protocol-folder{background:var(--blue-soft)}
 .curve-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px}
 .curve-heading .title{font-size:27px}
 .curve-heading .subtitle{font-size:13px;max-width:720px}
-.curve-top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(290px,.85fr);gap:15px;align-items:stretch}
+.curve-top{display:grid;grid-template-columns:minmax(0,1fr);gap:15px;align-items:stretch}
 .curve-form{padding:19px 20px}
 .curve-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
 .curve-card-head h2{font-size:15px;margin:0;font-weight:740}
@@ -678,12 +678,7 @@ function calcPage(){
         <div class="unified-product-rows" id="unified-product-rows">${rows}</div>
         <div class="unified-form-footer"><button class="unified-add-product" onclick="addProductRow()" ${F.products.length>=3?'disabled':''}>＋ Adicionar outro produto</button><div style="display:flex;align-items:center;gap:10px"><span class="unified-hint">Cálculo atualizado automaticamente.</span><button class="primary unified-submit" onclick="addTreatment()">＋ Adicionar tratamento</button></div></div>
       </section>
-      <aside class="card unified-live"><div class="unified-live-head"><h2>Resultado do cálculo</h2><span class="unified-count">${esc(F.treatment||'Novo tratamento')} · ${F.products.length} ${F.products.length===1?'produto':'produtos'}</span></div><div class="unified-live-caption">Quantidade de produto comercial por recipiente</div><div id="live-content">${liveResults()}</div>
-        <div class="unified-method-note"><strong>Como é calculado</strong>
-          <span><b>Líquidos:</b> dose (L/ha) × recipiente (mL) ÷ calda (L/ha) = mL.</span>
-          <span><b>Sólidos:</b> dose (g/ha) × recipiente (L) ÷ calda (L/ha) = g.</span>
-        </div>
-        <div class="unified-live-foot"><span class="dot"></span> Quantidades atualizadas conforme os dados informados.</div></aside>
+      
     </div>
     <section class="card unified-list">
       <div class="unified-list-head"><div class="unified-list-title">Tratamentos adicionados <small id="unified-session-count">${S.db.sessionResults.length} no protocolo</small></div>
@@ -927,11 +922,7 @@ function curvePage(){
         </div>
         <div class="curve-form-footer"><span class="unified-hint">Cada produto terá sua própria dose de referência.</span><button class="primary" onclick="calculateDoseCurve()">Calcular doses</button></div>
       </section>
-      <aside class="card curve-summary">
-        <h2>Resumo da curva</h2>
-        <div class="curve-summary-text">Confira os produtos e os parâmetros que serão usados na geração das curvas.</div>
-        <div id="curve-summary-content">${curveSummaryMarkup()}</div>
-      </aside>
+      
     </div>
     <div id="curve-output-root">${curveResultsPanel()}</div>
   </div>`;
