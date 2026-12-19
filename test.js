@@ -5,6 +5,17 @@ const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 const inlineScripts = [...html.matchAll(new RegExp('<script>([\\s\\S]*?)<\\/script>', 'g'))];
 assert(inlineScripts.length > 0, 'A interface deve conter seu script principal.');
 inlineScripts.forEach((match, i) => new vm.Script(match[1], { filename: `index.html inline script ${i + 1}` }));
+const curvePageStart = html.indexOf('function curvePage()');
+const curvePageEnd = html.indexOf('\\nconst evaluationVariables', curvePageStart);
+assert(curvePageStart >= 0 && curvePageEnd > curvePageStart, 'A tela da curva dose-resposta deve estar presente.');
+const curvePageMarkup = html.slice(curvePageStart, curvePageEnd);
+assert(curvePageMarkup.includes('class="unified-product-row"'), 'Os produtos da curva devem usar o mesmo padrão de linhas da calculadora.');
+assert(curvePageMarkup.includes('class="unified-formula"') && curvePageMarkup.includes('class="unified-dose"'), 'As linhas da curva devem manter os campos de formulação e dose no padrão da calculadora.');
+assert(curvePageMarkup.indexOf('id="curve-product-rows"') < curvePageMarkup.indexOf('class="card unified-form curve-parameters"'), 'Os parâmetros da curva devem aparecer abaixo do bloco de produtos.');
+assert(curvePageMarkup.includes('id="curve-factors"') && curvePageMarkup.includes('id="curve-volume"'), 'Os parâmetros específicos da curva devem continuar disponíveis.');
+assert(curvePageMarkup.includes('curve-parameter-actions') && curvePageMarkup.includes('Calcular doses'), 'A ação de cálculo deve permanecer junto aos parâmetros da curva.');
+assert(html.includes('function registerProductForCurve()'), 'O cadastro de produto pela tela da curva deve continuar disponível.');
+
 new vm.Script(fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8'), { filename: 'main.js' });
 const uiFactorStart = html.indexOf('function evaluationCurveTreatments(protocol)');
 const uiFactorEnd = html.indexOf('\nfunction evaluationCreateView()', uiFactorStart);
