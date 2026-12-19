@@ -102,6 +102,10 @@ html[data-theme="dark"] .topbtn,html[data-theme="dark"] .secondary,html[data-the
 .curve-factor-picker{display:flex;flex-direction:column;gap:10px;min-width:0}
 .curve-factor-picker-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .curve-factor-picker-label{font-size:10px;font-weight:700;color:var(--text)}
+.curve-factor-picker-tools{display:flex;align-items:center;gap:12px}
+.curve-factor-reset{padding:3px 0;border:0;background:transparent;color:var(--blue);font:650 10px "Segoe UI Variable","Segoe UI",Arial,sans-serif}
+.curve-factor-reset:hover{text-decoration:underline}
+@media(max-width:760px){.curve-factor-picker-tools{width:100%;justify-content:space-between}}
 .curve-factor-count{font-size:10px;color:var(--muted2);white-space:nowrap}
 .curve-factor-chip-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .curve-factor-chip{height:36px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--text);font:650 11px "Segoe UI Variable","Segoe UI",Arial,sans-serif;white-space:nowrap;transition:background .12s,border-color .12s,color .12s}
@@ -1113,7 +1117,7 @@ function curveFactorPickerMarkup(){
     ? '<div class="curve-factor-custom-entry"><div class="field"><label for="curve-custom-factor">Fator personalizado (×)</label><input id="curve-custom-factor" inputmode="decimal" value="'+esc(customCurveFactorValue)+'" placeholder="Ex.: 1,5" oninput="customCurveFactorValue=sanitizeNumericInput(this)" onkeydown="if(event.key===\'Enter\')addCustomCurveFactor()"></div><button type="button" class="primary" onclick="addCustomCurveFactor()">Adicionar fator</button><button type="button" class="secondary" onclick="closeCustomCurveFactor()">Cancelar</button></div>'
     : '';
   return '<div class="curve-factor-picker">'+
-    '<div class="curve-factor-picker-head"><span class="curve-factor-picker-label">Selecione os fatores que deseja avaliar</span><span id="curve-factor-count" class="curve-factor-count">'+selected.length+' níveis selecionados</span></div>'+
+    '<div class="curve-factor-picker-head"><span class="curve-factor-picker-label">Selecione os fatores que deseja avaliar</span><div class="curve-factor-picker-tools"><span id="curve-factor-count" class="curve-factor-count">'+selected.length+' níveis selecionados</span><button type="button" class="curve-factor-reset" onclick="resetCurveFactors()">Restaurar padrão</button></div></div>'+
     '<div class="curve-factor-chip-row">'+presetChips+customChips+'<button type="button" class="curve-factor-custom-button" onclick="openCustomCurveFactor()">＋ Personalizar</button></div>'+
     customEntry+
     '<div class="curve-factor-help"><strong>0×</strong> representa a testemunha; <strong>1×</strong> é a dose de referência. Clique nos fatores para selecionar ou retirar da curva.</div>'+
