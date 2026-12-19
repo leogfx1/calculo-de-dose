@@ -22,6 +22,15 @@ assert(curvePageMarkup.includes('<div id="curve-output-root">${curveResultsPanel
 assert(html.includes("const treatment=String(curve.treatment||'').trim();") && html.includes('return {id:makeCurveId(),treatment,product'), 'A identificação preenchida deve acompanhar os resultados calculados.');
 assert(html.includes('record.treatment?esc(record.treatment)'), 'Os resultados devem identificar o tratamento informado.');
 assert(html.includes('function registerProductForCurve()'), 'O cadastro de produto pela tela da curva deve continuar disponível.');
+assert((html.match(/class="calc-help-fab"/g) || []).length === 2, 'A calculadora e a curva devem ter um botão de ajuda discreto.');
+assert(html.includes("onclick=" + "'openCalculationHelp(\\'calc\\')'") && html.includes("onclick=" + "'openCalculationHelp(\\'curve\\')'"), 'Cada botão deve abrir a explicação correspondente à sua tela.');
+assert(html.includes('function calculationHelpView()') && html.includes('aria-modal="true"'), 'A ajuda deve abrir em uma janela acessível.');
+assert(html.includes('Quantidade (mL) = dose (L/ha) × recipiente (mL) ÷ volume de calda (L/ha)'), 'A ajuda da calculadora deve explicar o cálculo para produtos líquidos.');
+assert(html.includes('Quantidade (g) = dose (g/ha) × recipiente (L) ÷ volume de calda (L/ha)'), 'A ajuda da calculadora deve explicar o cálculo para produtos sólidos.');
+assert(html.includes('Dose calculada = dose de referência × fator'), 'A ajuda da curva deve explicar como os fatores geram cada dose.');
+assert(html.includes('0,6 L/ha') && html.includes('4,80 L/ha'), 'A ajuda da curva deve apresentar um exemplo numérico de níveis de dose.');
+assert(html.includes('não ajusta automaticamente modelos estatísticos'), 'A ajuda deve esclarecer que a tela não estima GR50 ou ED50 automaticamente.');
+
 
 new vm.Script(fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8'), { filename: 'main.js' });
 const uiFactorStart = html.indexOf('function evaluationCurveTreatments(protocol)');
