@@ -810,34 +810,40 @@ function curveResultsPanel(){
 }
 function renderCurveOutput(){const output=$('curve-output-root');if(!output)return;output.innerHTML=curveResultsPanel();const count=$('curve-factor-count');if(count){const n=String(curve.factors||'').split(';').filter(x=>x.trim()).length;count.textContent=`${n} níveis configurados`;}}
 function curvePage(){
-  const productOptions=sortedCatalogProducts().map(p=>`<option value="${esc(p.name)}"></option>`).join('');
-  const solid=isSolid(curve.formulationCode);
+  const productOptions=sortedCatalogProducts().map(p=>'<option value="'+esc(p.name)+'"></option>').join('');
+  const productRows=(curve.products||[]).map((product,index)=>{
+    const solid=isSolid(product.formulationCode);
+    return `<div class="curve-product-entry">
+      <div class="curve-product-entry-head"><span class="curve-product-label">Produto ${index+1}</span><button class="unified-remove" title="Remover produto" onclick="removeCurveProductRow(${index})" ${curve.products.length===1?'style="visibility:hidden"':''}>×</button></div>
+      <div class="curve-product-fields">
+        <div class="field"><label for="curve-product-name-${index}">Produto comercial</label><input id="curve-product-name-${index}" list="curve-product-options" autocomplete="off" placeholder="Selecione ou digite um nome" value="${esc(product.name)}" oninput="setCurveProductName(${index},this.value)"></div>
+        <div class="field"><label for="curve-formulation-${index}">Formulação</label><div class="curve-formulation-wrap"><select id="curve-formulation-${index}" onchange="setCurveFormulation(${index},this.value)">${options(formOptions(),product.formulationCode)}</select><span id="curve-physical-${index}" class="curve-state${solid?' solid':''}${product.formulationCode?'':' pending'}">${product.formulationCode?(solid?'SÓLIDO':'LÍQUIDO'):'Selecione'}</span></div></div>
+        <div class="field"><label id="curve-reference-label-${index}" for="curve-reference-${index}">Dose de referência (1×) · ${solid?'g/ha':'L/ha'}</label><div class="unified-dose"><input id="curve-reference-${index}" type="text" inputmode="decimal" value="${esc(product.referenceDose)}" placeholder="Ex.: ${solid?'50':'0,6'}" oninput="this.value=this.value.replace(/[^0-9.,]/g,'');setCurveProductDose(${index},this.value)"><span id="curve-reference-unit-${index}" class="unified-dose-unit">${solid?'g/ha':'L/ha'}</span></div></div>
+      </div>
+    </div>`;
+  }).join('');
   return `<div class="curve-page">
-    <div class="curve-heading"><div><div class="eyebrow">ENSAIO DE DOSE-RESPOSTA</div><h1 class="title">Curva dose-resposta</h1><div class="subtitle">Gere uma sequência de doses a partir de uma dose de referência e calcule as quantidades para o recipiente escolhido.</div></div>${recipientSelector()}</div>
+    <div class="curve-heading"><div><div class="eyebrow">ENSAIO DE DOSE-RESPOSTA</div><h1 class="title">Curva dose-resposta</h1><div class="subtitle">Cadastre um ou mais produtos, aplique a mesma sequência de fatores a todos e gere as curvas de cada herbicida.</div></div>${recipientSelector()}</div>
     <div class="curve-top">
       <section class="card curve-form">
-        <div class="curve-card-head"><h2>Dados do produto e da aplicação</h2><span class="unified-count">Dose de referência = 1×</span></div>
-        <div class="curve-form-grid">
-          <div class="curve-product-row" style="grid-column:1/-1">
-            <div class="field"><label for="curve-product">Produto comercial</label><input id="curve-product" list="curve-products" autocomplete="off" placeholder="Selecione um cadastrado ou digite" value="${esc(curve.productName)}" oninput="setCurveProductName(this.value)"><datalist id="curve-products">${productOptions}</datalist></div>
-            <div class="field"><label for="curve-formulation">Formulação</label><div class="curve-formulation-wrap"><select id="curve-formulation" onchange="setCurveFormulation(this.value)">${options(formOptions(),curve.formulationCode)}</select><span id="curve-physical" class="curve-state${solid?' solid':''}${curve.formulationCode?'':' pending'}">${curve.formulationCode?(solid?'SÓLIDO':'LÍQUIDO'):'Selecione'}</span></div></div>
+        <div class="curve-card-head"><h2>Dados dos produtos</h2><span class="unified-count">${curve.products.length} de 3 produtos</span></div>
+        <datalist id="curve-product-options">${productOptions}</datalist>
+        <div class="curve-product-entries">${productRows}</div>
+        <button class="curve-add-product" onclick="addCurveProductRow()" ${curve.products.length>=3?'disabled':''}>＋ Adicionar outro produto</button>
+        <div class="curve-shared-area">
+          <div class="curve-shared-head"><h2>Parâmetros da curva <span>(compartilhados)</span></h2></div>
+          <div class="curve-shared-fields">
+            <div class="field"><label for="curve-factors">Fatores (múltiplos da dose de referência)</label><input id="curve-factors" class="curve-factor-input" value="${esc(curve.factors)}" placeholder="Ex.: 0; 0,25; 0,5; 1; 2; 4; 8" oninput="this.value=this.value.replace(/[^0-9,.;\\s]/g,'');setCurveField('factors',this.value)"><div class="curve-help"><span id="curve-factor-count">${String(curve.factors||'').split(';').filter(x=>x.trim()).length} níveis configurados</span> · Separe por ponto e vírgula. Use <strong>0</strong> para a testemunha e <strong>1</strong> para a dose de referência.</div></div>
+            <div class="field"><label for="curve-volume">Volume de calda (L/ha)</label><input id="curve-volume" type="text" inputmode="decimal" value="${esc(curve.volume)}" placeholder="Ex.: 200" oninput="this.value=this.value.replace(/[^0-9.,]/g,'');setCurveField('volume',this.value)"><div class="curve-help">O mesmo volume será usado para calcular todos os produtos.</div></div>
           </div>
-          <div class="field"><label id="curve-reference-label" for="curve-reference">Dose comercial de referência (1×) · ${solid?'g/ha':'L/ha'}</label><div class="unified-dose"><input id="curve-reference" type="text" inputmode="decimal" value="${esc(curve.referenceDose)}" placeholder="Ex.: ${solid?'100':'0,6'}" oninput="this.value=this.value.replace(/[^0-9.,]/g,'');setCurveField('referenceDose',this.value)"><span id="curve-reference-unit" class="unified-dose-unit">${solid?'g/ha':'L/ha'}</span></div></div>
-          <div class="field"><label for="curve-volume">Volume de calda (L/ha)</label><input id="curve-volume" type="text" inputmode="decimal" value="${esc(curve.volume)}" placeholder="Ex.: 200" oninput="this.value=this.value.replace(/[^0-9.,]/g,'');setCurveField('volume',this.value)"></div>
+          <div class="curve-factor-tools"><button class="curve-preset" onclick="setCurvePreset('0; 0,25; 0,5; 1; 2; 4; 8')">Restaurar sequência padrão</button></div>
         </div>
-        <div class="curve-factor-area">
-          <div class="curve-factor-tools"><label for="curve-factors">Fatores da curva (múltiplos da dose de referência)</label><button class="curve-preset" onclick="setCurvePreset('0; 0,25; 0,5; 1; 2; 4; 8')">Restaurar sequência padrão</button></div>
-          <input id="curve-factors" class="curve-factor-input" value="${esc(curve.factors)}" placeholder="Ex.: 0; 0,25; 0,5; 1; 2; 4; 8" oninput="setCurveField('factors',this.value)">
-          <div class="curve-help"><span id="curve-factor-count">${String(curve.factors||'').split(';').filter(x=>x.trim()).length} níveis configurados</span> · Separe os fatores por ponto e vírgula. Use <strong>0</strong> para a testemunha e <strong>1</strong> para a dose de referência.</div>
-        </div>
-        <div class="curve-form-footer"><span class="unified-hint">A sequência pode ser ajustada conforme o ensaio.</span><button class="primary" onclick="calculateDoseCurve()">Calcular doses</button></div>
+        <div class="curve-form-footer"><span class="unified-hint">Cada produto terá sua própria dose de referência.</span><button class="primary" onclick="calculateDoseCurve()">Calcular doses</button></div>
       </section>
       <aside class="card curve-summary">
-        <h2>Como será calculado</h2>
-        <div class="curve-summary-text">Os fatores geram as doses comerciais de cada nível da curva.</div>
-        <div class="curve-summary-box"><strong>1. Dose por nível</strong><p>Dose comercial de referência × fator da curva.</p><strong>2. Quantidade no recipiente</strong><p><b>Líquidos:</b> dose (L/ha) × recipiente (mL) ÷ volume de calda (L/ha).</p><p><b>Sólidos:</b> dose (g/ha) × recipiente (L) ÷ volume de calda (L/ha).</p></div>
-        <div class="curve-summary-stats"><div class="curve-stat"><div class="curve-stat-label">DOSE 1×</div><div class="curve-stat-value" id="curve-summary-dose">${curve.referenceDose?esc(curve.referenceDose):'—'} <span style="font-size:10px;color:var(--muted)">${solid?'g/ha':'L/ha'}</span></div></div><div class="curve-stat"><div class="curve-stat-label">VOLUME DE CALDA</div><div class="curve-stat-value" id="curve-summary-volume">${esc(curve.volume||'—')} <span style="font-size:10px;color:var(--muted)">L/ha</span></div></div></div>
-        <div class="curve-help">As quantidades por recipiente consideram o estado físico identificado pela formulação selecionada.</div>
+        <h2>Resumo da curva</h2>
+        <div class="curve-summary-text">Confira os produtos e os parâmetros que serão usados na geração das curvas.</div>
+        <div id="curve-summary-content">${curveSummaryMarkup()}</div>
       </aside>
     </div>
     <div id="curve-output-root">${curveResultsPanel()}</div>
