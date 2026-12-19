@@ -114,6 +114,14 @@ await catalogUi.saveProduct();
 assert.strictEqual(catalogUi.curve.products[0].id, 'new-product-id', 'O produto salvo deve ficar vinculado ao bloco que abriu o cadastro.');
 assert.strictEqual(catalogUi.curve.products[0].name, 'Produto digitado');
 assert.strictEqual(catalogUi.curve.products[0].formulationCode, 'SC');
+assert(html.includes('function pasteEvaluationBlock(event,startRow,startColumn)'), 'A ficha deve permitir colar blocos de dados copiados do Excel.');
+assert(html.includes('function evaluationGridKeydown(event,row,column)'), 'A ficha deve permitir navegação por teclado entre células.');
+assert(html.includes('function queueEvaluationAutosave()'), 'A ficha deve salvar as alterações automaticamente.');
+assert(html.includes('function evaluationExportPreviewView()'), 'A exportação deve apresentar uma prévia das variáveis e épocas.');
+assert(html.includes('eval-progress-copy'), 'A ficha deve exibir o progresso do preenchimento.');
+assert(html.includes('eval-save-status'), 'A ficha deve informar o status do salvamento.');
+assert(html.includes('eval-invalid'), 'Valores inválidos devem ser destacados visualmente.');
+assert(mainSource.includes('core.validateEvaluationData'), 'O backend deve validar todos os dados antes de salvar a ficha.');
 assert(html.includes('function evaluationCurveTreatments(protocol)'), 'A interface deve preparar cada nível de curva como um tratamento.');
 assert(html.includes('this.value=this.value.replace(/[^0-9.,]/g'), 'Os campos numéricos da curva devem filtrar letras.');
 assert(html.includes('Ficha de avaliação'), 'A ficha deve estar identificada na interface.');
@@ -348,6 +356,18 @@ const evaluationForAgroR = {
     }
   }
 };
+// Validação da ficha: percentuais em 0–100, demais medidas não negativas e respostas numéricas completas.
+const validationFixture = {
+  repetitions: 2,
+  treatments: [{ id: 't1', treatment: 'T1' }],
+  data: { control: { p7: { t1: ['100', '0'] } }, height: { p7: { t1: ['125,5', '30'] } } }
+};
+assert.strictEqual(c.validateEvaluationData(validationFixture), true);
+assert.throws(() => c.validateEvaluationData({ ...validationFixture, data: { control: { p7: { t1: ['100,1', '20'] } } } }), /0 a 100/);
+assert.throws(() => c.validateEvaluationData({ ...validationFixture, data: { control: { p7: { t1: ['-1', '20'] } } } }), /negativo/);
+assert.throws(() => c.validateEvaluationData({ ...validationFixture, data: { height: { p7: { t1: ['85,', '20'] } } } }), /número completo/);
+assert.throws(() => c.validateEvaluationData({ ...validationFixture, data: { height: { p7: { t1: ['12abc', '20'] } } } }), /número completo/);
+assert.throws(() => c.validateEvaluationData({ ...validationFixture, data: { germination: { p7: { t1: ['101', '20'] } } } }), /0 a 100/);
 const agFile = path.join(os.tmpdir(), 'cdd-ficha-agror.xlsx');
 await c.exportEvaluationR(evaluationForAgroR, agFile);
 const agBook = new ExcelJS.Workbook();
@@ -414,6 +434,18 @@ await assert.rejects(
 await assert.rejects(
   c.exportEvaluationR({ ...dicSimple, data: { control: { p7: { t1: ['0', ''], t2: ['80', '85'] } } } }, path.join(os.tmpdir(), 'incomplete-agror.xlsx')),
   /dados incompletos/
+);
+await assert.rejects(
+  c.exportEvaluationR({ ...dicSimple, data: { control: { p7: { t1: ['85,', '90'], t2: ['80', '85'] } } } }, path.join(os.tmpdir(), 'trailing-decimal-agror.xlsx')),
+  /número completo/
+);
+await assert.rejects(
+  c.exportEvaluationR({ ...dicSimple, data: { control: { p7: { t1: ['101', '90'], t2: ['80', '85'] } } } }, path.join(os.tmpdir(), 'percentage-range-agror.xlsx')),
+  /0 e 100/
+);
+await assert.rejects(
+  c.exportEvaluationR({ ...dicSimple, data: { control: { p7: { t1: ['-1', '90'], t2: ['80', '85'] } } } }, path.join(os.tmpdir(), 'negative-agror.xlsx')),
+  /negativo/
 );
 
 console.log('Todos os testes passaram: cálculos, protocolos e abertura/leitura real dos relatórios XLSX.');
