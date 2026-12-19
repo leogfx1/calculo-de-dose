@@ -243,10 +243,10 @@ assert.strictEqual(restoredEvaluations.evaluationSheets.length, 1);
 assert.strictEqual(restoredEvaluations.evaluationSheets[0].protocolId, 'pr1');
 assert.strictEqual(restoredEvaluations.evaluationSheets[0].protocolName, 'Protocolo A');
 assert.deepStrictEqual(restoredEvaluations.evaluationSheets[0].data.control.p7.t1, ['80', '85']);
-// Exportação específica da ficha de avaliação em formato longo para análise no R.
-const evaluationForR = {
-  id: 'eval-r-1',
-  title: 'Ensaio fatorial para R',
+// Exportação de fichas no formato de colunas esperado pelo AgroR Shiny App.
+const evaluationForAgroR = {
+  id: 'eval-agror-1',
+  title: 'Ensaio fatorial para AgroR',
   species: 'Conyza spp.',
   crop: 'Soja',
   design: 'DBC',
@@ -260,8 +260,8 @@ const evaluationForR = {
     ]
   },
   treatments: [
-    { id: 't1', treatment: 'T1', products: [{ name: 'Glyphosate', dose: '0,6', doseUnit: 'L/ha' }], factorLevels: { fator_1: 'Glyphosate', fator_2: '1x' } },
-    { id: 't2', treatment: 'T2', products: [{ name: 'Glyphosate', dose: '1,2', doseUnit: 'L/ha' }], factorLevels: { fator_1: 'Glyphosate', fator_2: '2x' } }
+    { id: 't1', treatment: 'T1', factorLevels: { fator_1: 'Glyphosate', fator_2: '1x' } },
+    { id: 't2', treatment: 'T2', factorLevels: { fator_1: 'Glyphosate', fator_2: '2x' } }
   ],
   periods: [
     { id: 'p7', day: 7, date: '2026-12-18', reference: 'DAA' },
@@ -277,43 +277,73 @@ const evaluationForR = {
     }
   }
 };
-const evaluationRFile = path.join(os.tmpdir(), 'cdd-ficha-dados-r.xlsx');
-await c.exportEvaluationR(evaluationForR, evaluationRFile);
-const evaluationRBook = new ExcelJS.Workbook();
-await evaluationRBook.xlsx.readFile(evaluationRFile);
-const dataR = evaluationRBook.getWorksheet('Dados_R');
-const metadataR = evaluationRBook.getWorksheet('Metadados');
-assert(dataR && metadataR, 'A exportação R deve conter as abas Dados_R e Metadados.');
-assert.strictEqual(dataR.rowCount, 1 + 12, 'Cada repetição, variável e época preenchida deve virar uma linha.');
-assert.deepStrictEqual(
-  dataR.getRow(1).values.slice(1),
-  ['unidade_experimental', 'bloco', 'repeticao', 'tratamento', 'produto_dose', 'fator_1', 'fator_2', 'variavel', 'unidade', 'referencia', 'epoca', 'dias', 'data_avaliacao', 'valor']
-);
-assert.strictEqual(dataR.getCell('A2').value, 'UE_T1_R1');
-assert.strictEqual(dataR.getCell('B2').value, 1);
-assert.strictEqual(dataR.getCell('D2').value, 'T1');
-assert.strictEqual(dataR.getCell('F2').value, 'Glyphosate');
-assert.strictEqual(dataR.getCell('G2').value, '1x');
-assert.strictEqual(dataR.getCell('N2').value, 80);
-assert.strictEqual(typeof dataR.getCell('N2').value, 'number', 'Valores exportados para R devem ser células numéricas.');
-assert.strictEqual(dataR.getCell('K2').value, '7 DAA');
-let suggestedFormula = null; metadataR.eachRow(row => { if (row.getCell(1).value === 'Fórmula R sugerida') suggestedFormula = row; });
-assert(suggestedFormula && suggestedFormula.getCell(2).value.includes('fator_1 * fator_2 + bloco'));
-
-// Em DIC, a coluna bloco não deve ser exportada.
-const evaluationDIC = {
-  ...evaluationForR,
+const agFile = path.join(os.tmpdir(), 'cdd-ficha-agror.xlsx');
+await c.exportEvaluationR(evaluationForAgroR, agFile);
+const agBook = new ExcelJS.Workbook();
+await agBook.xlsx.readFile(agFile);
+assert.deepStrictEqual(agBook.worksheets.map(ws => ws.name), ['control_7DAA', 'control_14DAA', 'height_7DAA']);
+const dbcFactor = agBook.getWorksheet('control_7DAA');
+assert.deepStrictEqual(dbcFactor.getRow(1).values.slice(1), ['f1', 'f2', 'bloco', 'resp']);
+assert.strictEqual(dbcFactor.rowCount, 5, 'Duas combinações com duas repetições devem gerar quatro observações.');
+assert.strictEqual(dbcFactor.getCell('A2').value, 'Glyphosate');
+assert.strictEqual(dbcFactor.getCell('B2').value, '1x');
+assert.strictEqual(dbcFactor.getCell('C2').value, 1);
+assert.strictEqual(dbcFactor.getCell('D2').value, 80);
+assert.strictEqual(typeof dbcFactor.getCell('D2').value, 'number', 'A resposta precisa ser número real no XLSX.');
+const dicFactor = {
+  ...evaluationForAgroR,
   design: 'DIC',
-  factorial: null,
-  treatments: evaluationForR.treatments.map(t => ({ ...t, factorLevels: undefined })),
+  data: { control: { p7: { t1: ['80', '85'], t2: ['90', '95'] } } },
 };
-const evaluationDICFile = path.join(os.tmpdir(), 'cdd-ficha-dic-r.xlsx');
-await c.exportEvaluationR(evaluationDIC, evaluationDICFile);
-const evaluationDICBook = new ExcelJS.Workbook();
-await evaluationDICBook.xlsx.readFile(evaluationDICFile);
-const dataDIC = evaluationDICBook.getWorksheet('Dados_R');
-assert(!dataDIC.getRow(1).values.slice(1).includes('bloco'), 'DIC não deve possuir coluna de bloco.');
-assert.strictEqual(dataDIC.getCell('B2').value, 1, 'A coluna de repetição permanece no DIC.');
+const dicFactorFile = path.join(os.tmpdir(), 'cdd-ficha-agror-dic-fatorial.xlsx');
+await c.exportEvaluationR(dicFactor, dicFactorFile);
+const dicFactorBook = new ExcelJS.Workbook();
+await dicFactorBook.xlsx.readFile(dicFactorFile);
+assert.deepStrictEqual(dicFactorBook.getWorksheet('control_7DAA').getRow(1).values.slice(1), ['f1', 'f2', 'resp']);
+const dbcSimple = {
+  ...evaluationForAgroR,
+  factorial: null,
+  treatments: [{ id: 't1', treatment: 'Testemunha' }, { id: 't2', treatment: 'Herbicida' }],
+  data: { control: { p7: { t1: ['0', '0'], t2: ['80', '85'] } } },
+};
+const dbcSimpleFile = path.join(os.tmpdir(), 'cdd-ficha-agror-dbc-simples.xlsx');
+await c.exportEvaluationR(dbcSimple, dbcSimpleFile);
+const dbcSimpleBook = new ExcelJS.Workbook();
+await dbcSimpleBook.xlsx.readFile(dbcSimpleFile);
+assert.deepStrictEqual(dbcSimpleBook.getWorksheet('control_7DAA').getRow(1).values.slice(1), ['trat', 'bloco', 'resp']);
+const dicSimple = { ...dbcSimple, design: 'DIC' };
+const dicSimpleFile = path.join(os.tmpdir(), 'cdd-ficha-agror-dic-simples.xlsx');
+await c.exportEvaluationR(dicSimple, dicSimpleFile);
+const dicSimpleBook = new ExcelJS.Workbook();
+await dicSimpleBook.xlsx.readFile(dicSimpleFile);
+assert.deepStrictEqual(dicSimpleBook.getWorksheet('control_7DAA').getRow(1).values.slice(1), ['trat', 'resp']);
+assert.strictEqual(dicSimpleBook.getWorksheet('control_7DAA').getCell('B2').value, 0);
+// O fatorial segue limitado a três fatores, como no AgroR Shiny App.
+const tripleFactor = {
+  ...evaluationForAgroR,
+  factorial: { factors: [
+    ...evaluationForAgroR.factorial.factors,
+    { name: 'Cultura', levels: ['Soja', 'Milho'] }
+  ]},
+  treatments: [
+    { ...evaluationForAgroR.treatments[0], factorLevels: { fator_1: 'Glyphosate', fator_2: '1x', fator_3: 'Soja' } },
+    { ...evaluationForAgroR.treatments[1], factorLevels: { fator_1: 'Glyphosate', fator_2: '2x', fator_3: 'Milho' } }
+  ],
+  data: { control: { p7: { t1: ['80', '85'], t2: ['90', '95'] } } },
+};
+const tripleFile = path.join(os.tmpdir(), 'cdd-ficha-agror-trifatorial.xlsx');
+await c.exportEvaluationR(tripleFactor, tripleFile);
+const tripleBook = new ExcelJS.Workbook();
+await tripleBook.xlsx.readFile(tripleFile);
+assert.deepStrictEqual(tripleBook.getWorksheet('control_7DAA').getRow(1).values.slice(1), ['f1', 'f2', 'f3', 'bloco', 'resp']);
+await assert.rejects(
+  c.exportEvaluationR({ ...tripleFactor, factorial: { factors: [...tripleFactor.factorial.factors, { name: 'Quarto', levels: ['A', 'B'] }] } }, path.join(os.tmpdir(), 'invalid-four-factor.xlsx')),
+  /dois ou três fatores/
+);
+await assert.rejects(
+  c.exportEvaluationR({ ...dicSimple, data: { control: { p7: { t1: ['0', ''], t2: ['80', '85'] } } } }, path.join(os.tmpdir(), 'incomplete-agror.xlsx')),
+  /dados incompletos/
+);
 
 console.log('Todos os testes passaram: cálculos, protocolos e abertura/leitura real dos relatórios XLSX.');
 }
