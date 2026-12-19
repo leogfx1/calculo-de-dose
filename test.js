@@ -105,7 +105,7 @@ assert(html.includes('function resetCurveFactors(){'), 'Deve existir uma ação 
 
 assert(curvePageMarkup.includes('<div id="curve-output-root">${curveResultsPanel()}</div>'), 'A seção de curvas calculadas deve continuar presente abaixo do formulário.');
 assert(html.includes("const treatment=String(curve.treatment||'').trim();") && html.includes('return {id:makeCurveId(),treatment,product'), 'A identificação preenchida deve acompanhar os resultados calculados.');
-assert(html.includes('record.treatment?esc(record.treatment)'), 'Os resultados devem identificar o tratamento informado.');
+assert(html.includes('class="curve-result-treatment-tag"') && html.includes('${esc(record.treatment||\'—\')}'), 'Os resultados devem identificar o tratamento informado no marcador azul do tratamento.');
 assert(html.includes('function registerProductForCurve()'), 'O cadastro de produto pela tela da curva deve continuar disponível.');
 assert((html.match(/class="calc-help-fab"/g) || []).length === 2, 'A calculadora e a curva devem ter um botão de ajuda discreto.');
 assert(html.includes(`onclick="openCalculationHelp('calc')"`) && html.includes(`onclick="openCalculationHelp('curve')"`), 'Cada botão deve abrir a explicação correspondente à sua tela.');
