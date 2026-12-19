@@ -95,6 +95,53 @@ function createCurveProtocol(name, curves) {
   return { id: makeId(), name: title, createdAt: now(), curves: cloned };
 }
 
+function curveProtocolEvaluationTreatments(protocol) {
+  if (!protocol || !Array.isArray(protocol.curves) || !protocol.curves.length)
+    throw new Error('O protocolo de curva não possui curvas para importar.');
+  const treatments = [];
+  protocol.curves.forEach((curve, curveIndex) => {
+    const product = curve?.product || {};
+    const productName = str(product.name);
+    if (!productName || !Array.isArray(curve.results) || !curve.results.length)
+      throw new Error('A curva ' + (curveIndex + 1) + ' do protocolo está incompleta.');
+    const code = str(product.formulationCode).toUpperCase();
+    const formulationCode = aliases[code] === 'WG' ? 'WG' : code;
+    const physicalState = state(formulationCode, product.physicalState);
+    if (!formulationCode || !physicalState)
+      throw new Error('Confira a formulação de ' + productName + ' no protocolo de curva.');
+    curve.results.forEach((result, levelIndex) => {
+      const factor = Number(result.factor), dose = Number(result.dose);
+      const q100 = Number(result.q100), q2000 = Number(result.q2000);
+      if (![factor, dose, q100, q2000].every(Number.isFinite) || factor < 0 || dose < 0 || q100 < 0 || q2000 < 0)
+        throw new Error('Há um nível com valores inválidos na curva de ' + productName + '.');
+      const level = factor === 0 ? '0× · testemunha' : fmt(factor) + '×';
+      const unit = str(result.unit || product.unit) || (physicalState === S ? 'g' : 'mL');
+      treatments.push({
+        id: makeId(),
+        treatment: productName + ' — ' + level,
+        curveProductName: productName,
+        curveFactor: factor,
+        curveLevel: levelIndex + 1,
+        products: [{
+          name: productName,
+          activeIngredient: str(product.activeIngredient),
+          formulationCode,
+          form: physicalState,
+          physicalState,
+          dose,
+          doseUnit: str(result.doseUnit || product.doseUnit) || (physicalState === S ? 'g/ha' : 'L/ha'),
+          q100,
+          q2000,
+          unit,
+        }],
+      });
+      if (treatments.length > 100)
+        throw new Error('O protocolo de curva gera mais de 100 tratamentos. Reduza o número de produtos ou níveis antes de criar a ficha.');
+    });
+  });
+  return treatments;
+}
+
 function safeReportText(value) {
   return Array.from(String(value ?? '')).filter(ch => {
     const cp = ch.codePointAt(0);
@@ -467,4 +514,4 @@ function read(file) {
   return normalized;
 }
 
-module.exports = { formulations, aliases, makeId, now, parseNumber, fmt, state, validateProduct, treatment, createProtocol, createCurveProtocol, convert, exportXlsx, exportCurveXlsx, exportEvaluationR, read };
+module.exports = { formulations, aliases, makeId, now, parseNumber, fmt, state, validateProduct, treatment, createProtocol, createCurveProtocol, curveProtocolEvaluationTreatments, convert, exportXlsx, exportCurveXlsx, exportEvaluationR, read };
