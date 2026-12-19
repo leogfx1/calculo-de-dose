@@ -40,7 +40,7 @@ assert(calcPageMarkup.includes('id="volume" inputmode="decimal" value="${esc(F.v
 
 assert(html.includes('function sanitizeNumericInput(input){'), 'A interface deve sanitizar campos numéricos durante a digitação e colagem.');
 assert(calcPageMarkup.includes('F.volume=sanitizeNumericInput(this)') && calcPageMarkup.includes('sanitizeNumericInput(this);refreshLive()'), 'Volume de calda e doses dos produtos devem bloquear letras na calculadora.');
-assert(curvePageMarkup.includes("setCurveField('volume',sanitizeNumericInput(this))") && curvePageMarkup.includes('setCurveProductDose(') && curvePageMarkup.includes('sanitizeNumericInput(this)'), 'Volume e dose de referência da curva também devem bloquear letras.');
+assert(html.includes("setCurveField('volume',sanitizeNumericInput(this))") && html.includes('setCurveProductDose(') && html.includes('setCurveProductDose(${index},sanitizeNumericInput(this))'), 'Volume e dose de referência da curva também devem bloquear letras.');
 assert(html.includes('conv.ia=sanitizeNumericInput(this)') && html.includes('conv.conc=sanitizeNumericInput(this)'), 'Os valores do conversor devem bloquear letras.');
 assert(html.includes('edit.concentration=sanitizeNumericInput(this)'), 'A concentração do produto deve bloquear letras.');
 const sanitizerStart = html.indexOf('function sanitizeNumericInput(input){');
