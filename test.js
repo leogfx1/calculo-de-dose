@@ -92,7 +92,7 @@ const exportPreviewEnd = html.indexOf('function confirmEvaluationExport()', expo
 assert(exportPreviewStart >= 0 && exportPreviewEnd > exportPreviewStart, 'A janela de conferência da exportação deve estar presente.');
 const exportPreviewMarkup = html.slice(exportPreviewStart, exportPreviewEnd);
 assert(exportPreviewMarkup.includes('<h3>Conferir exportação para o Excel</h3>'), 'O título da janela deve ser Conferir exportação para o Excel.');
-assert(exportPreviewMarkup.includes('class="overlay"') && exportPreviewMarkup.includes('class="eval-export-table"'), 'A conferência deve aparecer como janela sobreposta e apresentar variáveis e épocas.');
+assert(exportPreviewMarkup.includes('class="overlay eval-export-overlay"') && exportPreviewMarkup.includes('class="eval-export-table"'), 'A conferência deve aparecer como janela sobreposta e apresentar variáveis e épocas.');
 
 assert(exportPreviewMarkup.includes('class="overlay eval-export-overlay"'), 'A janela de exportação deve usar uma camada própria sobre a ficha.');
 assert(html.includes('.eval-fullscreen{position:fixed;inset:34px 0 0;z-index:30') && html.includes('.eval-export-overlay{z-index:40}'), 'A janela de exportação deve ficar acima da tela da ficha, cujo z-index é 30.');
