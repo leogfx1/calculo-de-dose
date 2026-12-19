@@ -414,6 +414,7 @@ html[data-theme="dark"] .curve-result-body{background:var(--surface-2)}
 .eval-export-status{font-weight:700}
 .eval-export-status.ok{color:var(--green)}
 .eval-export-status.bad{color:var(--red)}
+.eval-entry-hint{font-size:9px;color:var(--muted2);padding:4px 3px 8px}
 </style>
 </head>
 <body>
@@ -1396,6 +1397,11 @@ async function saveCurrentEvaluation(showFeedback=true,silentError=false){
     return false;
   }
 }
+async function closeEvaluationView(){
+  if(evaluationSaveTimer){clearTimeout(evaluationSaveTimer);evaluationSaveTimer=null}
+  const saved=await saveCurrentEvaluation(false);
+  if(saved){activeEvaluationId=null;draw()}
+}
 function queueEvaluationAutosave(){
   if(!currentEvaluation())return;
   updateEvaluationSaveStatus('Alterações pendentes','pending');
@@ -1502,7 +1508,7 @@ function evaluationExpandedPage(sheet){
   return `<div class="eval-fullscreen">
     <div class="eval-full-header">
       <div class="eval-full-title"><div class="eval-full-title-icon"><svg viewBox="0 0 24 24"><path d="M8 4h8M8 8h8M8 12h8M8 16h5M5 2h14a2 2 0 0 1 2 2v16l-9-3-9 3V4a2 2 0 0 1 2-2z"/></svg></div><div><h1>Ficha de avaliação › ${esc(sheet.title)}</h1><div class="eval-full-sub">${esc(sheet.species||'Espécie não informada')} · ${esc(sheet.crop||'Cultura não informada')} · ${esc(sheet.design)} · ${sheet.repetitions} repetições · ${sheet.treatments.length} tratamentos${sheet.factorial?' · Fatorial '+sheet.factorial.factors.map(f=>f.levels.length).join(' × '):''}${sheet.protocolId||sheet.curveProtocolId?' · Protocolo '+(sheet.protocolType==='curve'?'de curva':'de aplicação')+': '+esc(sheet.protocolName):''}</div></div></div>
-      <div class="eval-full-actions"><span id="eval-save-status" class="eval-save-status">Salvo</span><button class="secondary" onclick="activeEvaluationId=null;draw()">Voltar à ficha</button><button class="secondary" onclick="openEvaluationExportPreview(${js(sheet.id)})">Excel para AgroR</button><button class="primary" onclick="saveCurrentEvaluation()">Salvar</button></div>
+      <div class="eval-full-actions"><span id="eval-save-status" class="eval-save-status">Salvo</span><button class="secondary" onclick="closeEvaluationView()">Voltar à ficha</button><button class="secondary" onclick="openEvaluationExportPreview(${js(sheet.id)})">Excel para AgroR</button><button class="primary" onclick="saveCurrentEvaluation()">Salvar</button></div>
     </div>
     <div class="eval-controls">
       <div class="field"><label for="eval-active-variable">Variável</label><select id="eval-active-variable" onchange="setEvaluationVariable(this.value)">${variableGroups}</select></div>
@@ -1511,7 +1517,7 @@ function evaluationExpandedPage(sheet){
       <div class="eval-date"><label for="eval-date">Data da avaliação</label><input type="date" id="eval-date" value="${esc(period.date||'')}" onchange="updateEvaluationDate('${period.id}',this.value)"></div>
       <div class="eval-periods">${sheet.periods.map(p=>'<button class="eval-period '+(p.id===period.id?'active':'')+'" onclick="setEvaluationPeriod(\''+p.id+'\')">'+esc(evaluationPeriodLabel(sheet,p))+'</button>').join('')}<button class="eval-period-add" title="Adicionar época de avaliação" onclick="addEvaluationPeriod()">＋</button></div>
     <div class="eval-progress"><div class="eval-progress-copy" id="eval-progress-copy">${evaluationProgress(sheet,period.id,variable.id).completed} de ${evaluationProgress(sheet,period.id,variable.id).total} observações · ${evaluationProgress(sheet,period.id,variable.id).percent}%</div><div class="eval-progress-track"><div class="eval-progress-fill" id="eval-progress-fill" style="width:${evaluationProgress(sheet,period.id,variable.id).percent}%"></div></div></div></div>
-    <div class="eval-table-card">${doseEmpty}
+    <div class="eval-table-card">${doseEmpty}<div class="eval-entry-hint">Dica: cole um bloco copiado do Excel diretamente na tabela. Enter ou as setas ↑/↓ navegam entre os tratamentos; Tab avança para a próxima célula.</div>
       <div class="eval-table-scroll"><table class="eval-table"><thead><tr><th>Trat.</th><th>Tratamento</th>${doseHeader}<th colspan="${sheet.repetitions}">Repetições</th><th>Média</th><th>CV (%)</th></tr><tr><th></th><th></th>${hasProducts?'<th></th>':''}${Array.from({length:sheet.repetitions},(_,i)=>'<th>R'+(i+1)+'</th>').join('')}<th></th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
     </div>
     <div class="eval-summary">
