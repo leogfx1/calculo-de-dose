@@ -304,7 +304,7 @@ assert(html.includes('eval-save-status'), 'A ficha deve informar o status do sal
 assert(html.includes('eval-invalid'), 'Valores inválidos devem ser destacados visualmente.');
 assert(mainSource.includes('core.validateEvaluationData'), 'O backend deve validar todos os dados antes de salvar a ficha.');
 assert(html.includes('function evaluationCurveTreatments(protocol)'), 'A interface deve preparar cada nível de curva como um tratamento.');
-assert(html.includes('this.value=this.value.replace(/[^0-9.,]/g'), 'Os campos numéricos da curva devem filtrar letras.');
+assert(html.includes("setCurveField('volume',sanitizeNumericInput(this))") && html.includes('setCurveProductDose(${index},sanitizeNumericInput(this))'), 'Os campos numéricos da curva devem filtrar letras pelo sanitizador comum.');
 assert(html.includes('Ficha de avaliação'), 'A ficha deve estar identificada na interface.');
 assert(html.indexOf("curve:'Curva dose-resposta'") < html.indexOf("evaluations:'Ficha de avaliação'"), 'A ficha deve ficar logo abaixo da curva no menu.');
 const homeStart = html.indexOf('function home(){');
