@@ -101,7 +101,7 @@ assert(exportPreviewMarkup.includes('<h3>Conferir exportação para o Excel</h3>
 assert(exportPreviewMarkup.includes('class="overlay eval-export-overlay"') && exportPreviewMarkup.includes('class="eval-export-table"'), 'A conferência deve aparecer como janela sobreposta e apresentar variáveis e épocas.');
 
 assert(exportPreviewMarkup.includes('class="overlay eval-export-overlay"'), 'A janela de exportação deve usar uma camada própria sobre a ficha.');
-assert(html.includes('.eval-fullscreen{position:fixed;inset:34px 0 0;z-index:30') && html.includes('.eval-export-overlay{z-index:40}'), 'A janela de exportação deve ficar acima da tela da ficha, cujo z-index é 30.');
+assert(html.includes('.eval-fullscreen{position:fixed;inset:34px 0 0;z-index:30') && html.includes('.eval-export-overlay{z-index:40;padding:20px;box-sizing:border-box}'), 'A janela de exportação deve ficar acima da ficha e usar margens simétricas para centralizar no aplicativo inteiro.');
 
 const openExportStart = html.indexOf('function openEvaluationExportPreview(id)');
 const openExportEnd = html.indexOf('function evaluationExportGroups(sheet)', openExportStart);
