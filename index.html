@@ -65,6 +65,8 @@ html[data-theme="dark"] .topbtn,html[data-theme="dark"] .secondary,html[data-the
 .calc-help-callout strong{font-size:10px;color:var(--blue);white-space:nowrap}
 .calc-help-callout span{font-size:10px;color:var(--muted);line-height:1.5}
 @media(max-width:760px){.home-hero{min-height:145px;padding:21px 19px 20px;background-position:center,right center}.home-hero-copy{max-width:88%}.home-tools .calc-tile{min-height:182px}.shortcut-grid{grid-template-columns:1fr}.calc-help-fab{right:14px;bottom:14px}.calc-help-grid{grid-template-columns:1fr}.calc-help-modal{padding:17px}.calc-help-callout{flex-direction:column;gap:5px}}
+.ingredient-editor{grid-column:1/-1;min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);padding:14px}.ingredient-editor-title{font-size:11px;font-weight:750;margin-bottom:4px}.ingredient-rows{display:flex;flex-direction:column;gap:10px}.ingredient-row{display:grid;grid-template-columns:minmax(150px,1.35fr) minmax(100px,.7fr) minmax(95px,.65fr) 34px;gap:9px;align-items:end}.ingredient-row .field{min-width:0}.ingredient-row .field label{font-size:9px}.ingredient-row .field input,.ingredient-row .field select{height:38px}.ingredient-remove{width:34px;height:38px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--muted);font-size:19px;line-height:1}.ingredient-remove:hover:not(:disabled){background:var(--red-soft);color:var(--red)}.ingredient-remove:disabled{opacity:.35;cursor:not-allowed}.ingredient-add{margin-top:12px}.product-concentration-item{line-height:1.5;margin:2px 0}.product-concentration-item+.product-concentration-item{border-top:1px solid var(--line-soft);padding-top:3px}
+@media(max-width:680px){.ingredient-row{grid-template-columns:minmax(0,1fr) minmax(95px,.7fr) 34px}.ingredient-row .field:first-child{grid-column:1/-1}.ingredient-remove{grid-column:3;grid-row:2}}
 #toast{position:fixed;right:24px;bottom:24px;z-index:40;padding:12px 17px;border-radius:11px;background:var(--text);color:var(--surface);box-shadow:var(--shadow);font-size:11px;max-width:380px}#toast:empty{display:none}
 ::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:var(--line);border-radius:9px}
 @media(max-width:1180px){aside{width:215px}.maincontent{padding:25px 24px}.topbar{padding:0 24px}.calc-layout{grid-template-columns:minmax(0,1fr) minmax(290px,.85fr)}.product-fields{grid-template-columns:1fr 1fr}.product-fields .dose-field{grid-column:1/-1}.overlay{padding-left:215px}}
@@ -777,11 +779,33 @@ function updateProductRowUI(i){
 }
 function addProductRow(){if(F.products.length>=3)return;F.products.push(blank());draw()}
 function removeProductRow(i){if(F.products.length<=1)return;F.products.splice(i,1);draw()}
+function productIngredientUnitDefault(){
+  return isSolid(edit.formulationCode)?'g/kg':'g/L';
+}
+function ensureProductIngredients(){
+  if(!Array.isArray(edit.activeIngredients)||!edit.activeIngredients.length){
+    edit.activeIngredients=[{name:edit.activeIngredient||'',concentration:edit.concentration??'',concentrationUnit:edit.concentrationUnit||productIngredientUnitDefault()}];
+  }
+  edit.activeIngredients=edit.activeIngredients.map(item=>({
+    name:item?.name||'',
+    concentration:item?.concentration??'',
+    concentrationUnit:item?.concentrationUnit||productIngredientUnitDefault()
+  }));
+  return edit.activeIngredients;
+}
+function syncProductLegacyFields(){
+  const rows=ensureProductIngredients();
+  edit.activeIngredient=rows.map(item=>String(item.name||'').trim()).filter(Boolean).join(' + ');
+  edit.concentration=rows[0]?.concentration??'';
+  edit.concentrationUnit=rows[0]?.concentrationUnit||productIngredientUnitDefault();
+}
 function openProductModal(id='',targetIndex=null,initial={}){
   modalTargetIndex=targetIndex;
   curveModalTargetIndex=null;
-  edit=id?{...S.db.products.find(p=>p.id===id)}:{name:initial.name||'',activeIngredient:'',formulationCode:initial.formulationCode||'',concentration:'',concentrationUnit:isSolid(initial.formulationCode)?'g/kg':'g/L'};
+  const saved=id?(S.db.products||[]).find(p=>p.id===id):null;
+  edit=saved?{...saved}:{name:initial.name||'',activeIngredient:'',formulationCode:initial.formulationCode||'',concentration:'',concentrationUnit:isSolid(initial.formulationCode)?'g/kg':'g/L'};
   if(!edit.id&&id)edit={};
+  ensureProductIngredients();
   draw();
 }
 function openCurveProductModal(index){
@@ -796,6 +820,25 @@ function openCurveProductModal(index){
     concentration:'',
     concentrationUnit:isSolid(product.formulationCode)?'g/kg':'g/L'
   };
+  ensureProductIngredients();
+  draw();
+}
+function setProductIngredient(index,fieldIndex,value){
+  const row=ensureProductIngredients()[index];
+  if(!row)return;
+  const field=['name','concentration','concentrationUnit'][fieldIndex];
+  row[field]=value;
+  syncProductLegacyFields();
+}
+function addProductIngredient(){
+  ensureProductIngredients().push({name:'',concentration:'',concentrationUnit:productIngredientUnitDefault()});
+  draw();
+}
+function removeProductIngredient(index){
+  const rows=ensureProductIngredients();
+  if(rows.length===1)rows[0]={name:'',concentration:'',concentrationUnit:productIngredientUnitDefault()};
+  else rows.splice(index,1);
+  syncProductLegacyFields();
   draw();
 }
 function registerProductForTreatment(){
@@ -812,7 +855,12 @@ function registerProductForTreatment(){
 function closeModal(){modalTargetIndex=null;curveModalTargetIndex=null;detailId=null;edit={};draw()}
 async function saveProduct(){
   const target=modalTargetIndex,curveTarget=curveModalTargetIndex;
-  const rec={...edit,concentration:edit.concentration===''?null:edit.concentration};
+  syncProductLegacyFields();
+  const rec={
+    ...edit,
+    activeIngredients:ensureProductIngredients().map(item=>({...item,concentration:item.concentration===''?null:item.concentration})),
+    concentration:edit.concentration===''?null:edit.concentration
+  };
   const r=await api.run('product',rec);
   if(r.error){toast(r.error);return}
   S=r;toast(r.msg);
@@ -1025,9 +1073,24 @@ function historyPage(){
       </section>`;
     }).join('')||`<div class="card empty-protocols"><div class="empty-state">${queryHistory?'Nenhum protocolo corresponde à busca.':'Nenhum protocolo de aplicação salvo ainda.'}</div></div>`:curveProtocols.map(savedCurveProtocolMarkup).join('')||`<div class="card empty-protocols"><div class="empty-state">${queryHistory?'Nenhum protocolo corresponde à busca.':'Nenhum protocolo de curva salvo ainda. Calcule uma ou mais curvas e use “Salvar protocolo de curva”.'}</div></div>`}</div>`;
 }
+function productIngredientList(product){
+  const list=Array.isArray(product.activeIngredients)?product.activeIngredients.filter(item=>String(item?.name||'').trim()):[];
+  return list.length?list:(String(product.activeIngredient||'').trim()?[{name:product.activeIngredient,concentration:product.concentration,concentrationUnit:product.concentrationUnit}]:[]);
+}
 function sortedCatalogProducts(){return [...(S.db.products||[])].sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'pt-BR',{sensitivity:'base',numeric:true}));}
-function productPage(){const items=sortedCatalogProducts().filter(p=>(p.name+' '+p.activeIngredient).toLowerCase().includes(queryProducts.toLowerCase())&&(formulationFilter==='all'||p.formulationCode===formulationFilter));return `<div class="title-row"><div><div class="eyebrow">CADASTRO</div><h1 class="title">Produtos cadastrados</h1><div class="subtitle">Organize seus produtos comerciais, ingredientes ativos e formulações.</div></div><button class="primary" onclick="openProductModal()">＋ Cadastrar produto</button></div><div class="toolbar"><div class="search"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input id="product-search" placeholder="Buscar produto ou ingrediente ativo" value="${esc(queryProducts)}" oninput="queryProducts=this.value;draw();const q=$('product-search');q.focus();q.setSelectionRange(q.value.length,q.value.length)"></div><div class="spacer"></div><select class="filter-select" aria-label="Filtrar formulação" onchange="formulationFilter=this.value;draw()"><option value="all">Todas as formulações</option>${[...new Set(S.db.products.map(p=>p.formulationCode))].sort().map(c=>`<option value="${esc(c)}" ${formulationFilter===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div><div class="card tablecard"><table class="table"><thead><tr><th>PRODUTO COMERCIAL</th><th>INGREDIENTE ATIVO</th><th>FORMULAÇÃO</th><th>ESTADO FÍSICO</th><th>CONCENTRAÇÃO</th><th></th></tr></thead><tbody>${items.map(p=>`<tr><td><strong>${esc(p.name)}</strong><span class="subcell">Produto comercial</span></td><td>${esc(p.activeIngredient)}</td><td><span class="tag">${esc(p.formulationCode)}</span></td><td><span class="phys">● ${esc(p.form||physical(p.formulationCode))}</span></td><td>${p.concentration?`${fmt(p.concentration)} ${esc(p.concentrationUnit||'')}`:'—'}</td><td><div class="table-actions"><button class="action" onclick="openProductModal(${js(p.id)})">Editar</button><button class="action" onclick="deleteProduct(${js(p.id)})">Excluir</button></div></td></tr>`).join('')||`<tr><td colspan="6"><div class="empty-state">${queryProducts?'Nenhum produto corresponde à busca.':'Nenhum produto cadastrado. Use “Cadastrar produto” para adicionar o primeiro.'}</div></td></tr>`}</tbody></table></div>`}
-async function deleteProduct(id){if(api.confirm('Excluir este produto cadastrado?'))run('delete',{kind:'products',id})}
+function productPage(){
+  const items=sortedCatalogProducts().filter(p=>(String(p.name||'')+' '+productIngredientList(p).map(item=>item.name).join(' ')).toLowerCase().includes(queryProducts.toLowerCase())&&(formulationFilter==='all'||p.formulationCode===formulationFilter));
+  return '<div class="title-row"><div><div class="eyebrow">CADASTRO</div><h1 class="title">Produtos cadastrados</h1><div class="subtitle">Organize seus produtos comerciais, ingredientes ativos e formulações.</div></div><button class="primary" onclick="openProductModal()">＋ Cadastrar produto</button></div>'+
+    '<div class="toolbar"><div class="search"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input id="product-search" placeholder="Buscar produto ou ingrediente ativo" value="'+esc(queryProducts)+'" oninput="queryProducts=this.value;draw();const q=document.getElementById(this.id);q.focus();q.setSelectionRange(q.value.length,q.value.length)"></div><div class="spacer"></div>'+
+    '<select class="filter-select" aria-label="Filtrar formulação" onchange="formulationFilter=this.value;draw()"><option value="all">Todas as formulações</option>'+[...new Set(S.db.products.map(p=>p.formulationCode))].sort().map(c=>'<option value="'+esc(c)+'" '+(formulationFilter===c?'selected':'')+'>'+esc(c)+'</option>').join('')+'</select></div>'+
+    '<div class="card tablecard"><table class="table"><thead><tr><th>PRODUTO COMERCIAL</th><th>INGREDIENTES ATIVOS</th><th>FORMULAÇÃO</th><th>ESTADO FÍSICO</th><th>CONCENTRAÇÃO POR INGREDIENTE</th><th></th></tr></thead><tbody>'+
+    (items.map(p=>{
+      const ingredients=productIngredientList(p);
+      const concentrations=ingredients.map(item=>'<div class="product-concentration-item">'+esc(item.name)+': '+(item.concentration!==null&&item.concentration!==undefined&&String(item.concentration).trim()!==''?fmt(item.concentration)+' '+esc(item.concentrationUnit||''):'não informada')+'</div>').join('');
+      return '<tr><td><strong>'+esc(p.name)+'</strong><span class="subcell">Produto comercial</span></td><td>'+ingredients.map(item=>esc(item.name)).join('<br>')+'</td><td><span class="tag">'+esc(p.formulationCode)+'</span></td><td><span class="phys">● '+esc(p.form||physical(p.formulationCode))+'</span></td><td>'+ (concentrations||'—') +'</td><td><div class="table-actions"><button class="action" onclick="openProductModal('+js(p.id)+')">Editar</button><button class="action" onclick="deleteProduct('+js(p.id)+')">Excluir</button></div></td></tr>';
+    }).join('')||'<tr><td colspan="6"><div class="empty-state">'+(queryProducts?'Nenhum produto corresponde à busca.':'Nenhum produto cadastrado. Use “Cadastrar produto” para adicionar o primeiro.')+'</div></td></tr>')+
+    '</tbody></table></div>';
+}
 function parseCurveNumber(value,label){
   let text=String(value??'').trim().replace(/[\u00a0 ]/g,'');
   if(!text)throw new Error(`Informe ${label}.`);
@@ -1953,8 +2016,29 @@ function evaluationExpandedPage(sheet){
 }
 
 function conversionPage(){const solid=conv.state==='Sólido';return `<div class="title-row"><div><div class="eyebrow">CONVERSÃO</div><h1 class="title">Conversor de dose</h1><div class="subtitle">Converta a dose de ingrediente ativo em quantidade de produto comercial por hectare.</div></div></div><div class="card conversion-card"><div class="fields"><div class="field"><label for="conv-state">Estado físico</label><select id="conv-state" onchange="conv.state=this.value;conv.unit=this.value==='Líquido'?'g/L':'g/kg';conv.out=null;draw()">${options([['Líquido','Líquido'],['Sólido','Sólido']],conv.state)}</select></div><div class="field"><label for="conv-basis">Base da dose</label><select id="conv-basis" onchange="conv.basis=this.value;conv.out=null;draw()">${options([['ia','Ingrediente ativo (i.a.)'],['ea','Equivalente ácido (e.a.)']],conv.basis)}</select></div><div class="field"><label for="conv-ia">Dose do ${conv.basis==='ea'?'equivalente ácido':'ingrediente ativo'} (g/ha)</label><input id="conv-ia" inputmode="decimal" placeholder="Ex.: 360" value="${esc(conv.ia)}" oninput="conv.ia=sanitizeNumericInput(this);conv.out=null"></div><div class="field"><label for="conv-conc">Concentração do produto</label><input id="conv-conc" inputmode="decimal" placeholder="Ex.: ${solid?'800':'360'}" value="${esc(conv.conc)}" oninput="conv.conc=sanitizeNumericInput(this);conv.out=null"></div><div class="field"><label for="conv-unit">Unidade da concentração</label><select id="conv-unit" onchange="conv.unit=this.value;conv.out=null">${options((solid?[['g/kg','g/kg'],['% m/m','% m/m']]:[['g/L','g/L']]),conv.unit)}</select></div></div><button class="primary" onclick="convertDose()">Converter dose</button></div>${conv.out?`<div class="card conversion-result"><div class="eyebrow">RESULTADO</div><div class="conversion-number">${esc(conv.out.text)} ${esc(conv.out.unit)}</div><div class="conversion-caption">Quantidade de produto comercial por hectare.</div></div>`:''}`}
-function productModal(){const formulations=formOptions();return `<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal"><div class="modalhead"><h3>${edit.id?'Editar produto':'Cadastrar produto'}</h3><button class="close" onclick="closeModal()" aria-label="Fechar">×</button></div><div class="modaldesc">Informe os dados do produto comercial. A formulação identifica o estado físico automaticamente.</div><div class="modalgrid"><div class="field"><label for="edit-name">Nome comercial</label><input id="edit-name" value="${esc(edit.name)}" oninput="edit.name=this.value" placeholder="Ex.: Produto comercial"></div><div class="field"><label for="edit-ai">Ingrediente ativo</label><input id="edit-ai" value="${esc(edit.activeIngredient)}" oninput="edit.activeIngredient=this.value" placeholder="Nome do ingrediente ativo"></div><div class="field"><label for="edit-form">Formulação</label><select id="edit-form" onchange="edit.formulationCode=this.value;updateConcentrationUnit()">${options(formulations,edit.formulationCode)}</select></div><div class="field"><label for="edit-conc">Concentração (opcional)</label><input id="edit-conc" inputmode="decimal" value="${esc(edit.concentration??'')}" oninput="edit.concentration=sanitizeNumericInput(this)" placeholder="Ex.: 360"></div><div class="field"><label for="edit-unit">Unidade (opcional)</label><select id="edit-unit" onchange="edit.concentrationUnit=this.value">${options([['g/L','g/L'],['g/kg','g/kg'],['% m/m','% m/m']],edit.concentrationUnit||'g/L')}</select></div></div><div class="modalactions"><button class="secondary" onclick="closeModal()">Cancelar</button><button class="primary" onclick="saveProduct()">Salvar produto</button></div></div></div>`}
-function updateConcentrationUnit(){const unit=$('edit-unit');if(!unit)return;const solid=isSolid(edit.formulationCode);unit.value=solid?'g/kg':'g/L';edit.concentrationUnit=unit.value}
+function productModal(){
+  const formulations=formOptions(),ingredients=ensureProductIngredients();
+  const units=isSolid(edit.formulationCode)?[['g/kg','g/kg'],['% m/m','% m/m']]:[['g/L','g/L']];
+  const defaultUnit=productIngredientUnitDefault();
+  const rows=ingredients.map((item,index)=>'<div class="ingredient-row">'+
+    '<div class="field"><label for="edit-ai-'+index+'">Ingrediente ativo '+(index+1)+'</label><input id="edit-ai-'+index+'" value="'+esc(item.name)+'" oninput="setProductIngredient('+index+',0,this.value)" placeholder="Nome do ingrediente ativo"></div>'+
+    '<div class="field"><label for="edit-conc-'+index+'">Concentração</label><input id="edit-conc-'+index+'" inputmode="decimal" value="'+esc(item.concentration??'')+'" oninput="setProductIngredient('+index+',1,sanitizeNumericInput(this))" placeholder="Ex.: 360"></div>'+
+    '<div class="field"><label for="edit-unit-'+index+'">Unidade</label><select id="edit-unit-'+index+'" onchange="setProductIngredient('+index+',2,this.value)">'+options(units,item.concentrationUnit||defaultUnit)+'</select></div>'+
+    '<button class="ingredient-remove" type="button" onclick="removeProductIngredient('+index+')" aria-label="Remover ingrediente ativo" title="Remover ingrediente ativo" '+(ingredients.length===1?'disabled':'')+'>×</button>'+
+  '</div>').join('');
+  return '<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal wide">'+
+    '<div class="modalhead"><h3>'+(edit.id?'Editar produto':'Cadastrar produto')+'</h3><button class="close" onclick="closeModal()" aria-label="Fechar">×</button></div>'+
+    '<div class="modaldesc">Cadastre quantos ingredientes ativos o produto comercial possuir. Cada ingrediente tem sua própria concentração.</div>'+
+    '<div class="modalgrid"><div class="field"><label for="edit-name">Nome comercial</label><input id="edit-name" value="'+esc(edit.name)+'" oninput="edit.name=this.value" placeholder="Ex.: Produto comercial"></div>'+
+    '<div class="field"><label for="edit-form">Formulação</label><select id="edit-form" onchange="edit.formulationCode=this.value;updateConcentrationUnit()">'+options(formulations,edit.formulationCode)+'</select></div>'+
+    '<div class="ingredient-editor"><div class="ingredient-editor-title">Ingredientes ativos e concentrações</div><div class="ingredient-rows">'+rows+'</div><button class="unified-add-product ingredient-add" type="button" onclick="addProductIngredient()">＋ Adicionar ingrediente ativo</button></div></div>'+
+    '<div class="modalactions"><button class="secondary" onclick="closeModal()">Cancelar</button><button class="primary" onclick="saveProduct()">Salvar produto</button></div></div></div>';
+}
+function updateConcentrationUnit(){
+  const unit=productIngredientUnitDefault();
+  ensureProductIngredients().forEach(item=>{item.concentrationUnit=unit});
+  syncProductLegacyFields();
+}
 function saveCurveProtocolModalView(){return `<div class="overlay" onclick="if(event.target===this)closeSaveCurveProtocolModal()"><div class="modal"><div class="modalhead"><h3>Salvar protocolo de curva</h3><button class="close" onclick="closeSaveCurveProtocolModal()" aria-label="Fechar">×</button></div><div class="modaldesc">Dê um nome para reunir as curvas calculadas dos diferentes herbicidas.</div><div class="field"><label for="curve-protocol-name">Nome do protocolo</label><input id="curve-protocol-name" value="${esc(saveCurveProtocolName)}" placeholder="Ex.: Curva de controle — buva" oninput="saveCurveProtocolName=this.value" onkeydown="if(event.key==='Enter')confirmSaveCurveProtocol()"></div><div class="modaldesc">${curveRuns.length} curva(s) serão salvas neste protocolo.</div><div class="modalactions"><button class="secondary" onclick="closeSaveCurveProtocolModal()">Cancelar</button><button class="primary" onclick="confirmSaveCurveProtocol()">Salvar protocolo</button></div></div></div>`}
 function saveProtocolModalView(){return `<div class="overlay" onclick="if(event.target===this)closeSaveProtocolModal()"><div class="modal"><div class="modalhead"><h3>Salvar protocolo</h3><button class="close" onclick="closeSaveProtocolModal()" aria-label="Fechar">×</button></div><div class="modaldesc">Dê um nome para identificar este conjunto de tratamentos.</div><div class="field"><label for="protocol-name">Nome do protocolo</label><input id="protocol-name" value="${esc(saveProtocolName)}" placeholder="" oninput="saveProtocolName=this.value" onkeydown="if(event.key==='Enter')confirmSaveProtocol()"></div><div class="modalactions"><button class="secondary" onclick="closeSaveProtocolModal()">Cancelar</button><button class="primary" onclick="confirmSaveProtocol()">Salvar protocolo</button></div></div></div>`}
 function detailsModal(){const c=S.db.calculations.find(x=>x.id===detailId);if(!c)return '';return `<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal wide"><div class="modalhead"><h3>Detalhes do tratamento ${esc(c.treatment)}</h3><button class="close" onclick="closeModal()" aria-label="Fechar">×</button></div><div class="modaldesc">Volume de calda: ${fmt(c.sprayVolume)} L/ha · ${c.createdAt?new Date(c.createdAt).toLocaleString('pt-BR'):'Data não informada'}</div>${c.products.map(p=>`<div class="detail-block"><div class="detail-title">${esc(p.name)}</div><div class="detail-meta">${esc(p.activeIngredient||'')} ${p.activeIngredient?'· ':''}${esc(p.formulationCode)} · ${esc(p.form)}</div><div class="detail-amounts"><span>100 mL: <strong>${fmt(p.q100)} ${esc(p.unit)}</strong></span><span>2 L: <strong>${fmt(p.q2000)} ${esc(p.unit)}</strong></span></div></div>`).join('')}<div class="modalactions"><button class="secondary" onclick="closeModal()">Fechar</button><button class="primary" onclick="reuseCalculation(${js(c.id)})">Reutilizar tratamento</button></div></div></div>`}
