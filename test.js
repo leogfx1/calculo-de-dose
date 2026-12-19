@@ -86,6 +86,20 @@ const evaluationExpandedEnd = html.indexOf('function conversionPage()', evaluati
 assert(evaluationExpandedStart >= 0 && evaluationExpandedEnd > evaluationExpandedStart, 'A tela expandida da ficha de avaliação deve estar presente.');
 const evaluationExpandedMarkup = html.slice(evaluationExpandedStart, evaluationExpandedEnd);
 assert(evaluationExpandedMarkup.includes('onclick="closeEvaluationView()">Voltar à ficha</button>') && evaluationExpandedMarkup.includes('onclick="openEvaluationExportPreview(${js(sheet.id)})">Exportar para o Excel</button>') && evaluationExpandedMarkup.includes('onclick="saveCurrentEvaluation()">Salvar</button>'), 'O cabeçalho deve manter somente Voltar à ficha, Exportar para o Excel e Salvar.');
+
+const exportPreviewStart = html.indexOf('function evaluationExportPreviewView()');
+const exportPreviewEnd = html.indexOf('function confirmEvaluationExport()', exportPreviewStart);
+assert(exportPreviewStart >= 0 && exportPreviewEnd > exportPreviewStart, 'A janela de conferência da exportação deve estar presente.');
+const exportPreviewMarkup = html.slice(exportPreviewStart, exportPreviewEnd);
+assert(exportPreviewMarkup.includes('<h3>Conferir exportação para o Excel</h3>'), 'O título da janela deve ser Conferir exportação para o Excel.');
+assert(exportPreviewMarkup.includes('class="overlay"') && exportPreviewMarkup.includes('class="eval-export-table"'), 'A conferência deve aparecer como janela sobreposta e apresentar variáveis e épocas.');
+const openExportStart = html.indexOf('function openEvaluationExportPreview(id)');
+const openExportEnd = html.indexOf('function evaluationExportGroups(sheet)', openExportStart);
+const openExportMarkup = html.slice(openExportStart, openExportEnd);
+assert(openExportMarkup.includes("$('modal-root').innerHTML=evaluationExportPreviewView()") && !openExportMarkup.includes('draw()'), 'A janela deve abrir sobre a ficha atual sem reconstruir ou sair da tela.');
+assert(openExportMarkup.includes("$('modal-root').innerHTML=''"), 'Fechar a janela deve revelar novamente a ficha que estava aberta.');
+assert(html.includes("evaluationExportPreviewId=null;\n  $('modal-root').innerHTML='';\n  exportEvaluationR(id);"), 'Ao gerar o Excel, a janela deve fechar antes de iniciar a exportação.');
+
 assert(evaluationExpandedMarkup.includes('<div class="eval-foot-actions"><button class="secondary" onclick="draw()">Calcular</button><button class="secondary" onclick="clearEvaluationPeriod()">Limpar dados</button></div>'), 'O rodapé da ficha deve conter apenas Calcular e Limpar dados.');
 assert(!evaluationExpandedMarkup.includes('Salvar avaliação'), 'O botão Salvar avaliação duplicado deve ser removido do rodapé.');
 assert((evaluationExpandedMarkup.match(/onclick="saveCurrentEvaluation\(\)"/g) || []).length === 1, 'Deve existir apenas um botão manual para salvar a ficha.');

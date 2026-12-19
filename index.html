@@ -1556,7 +1556,7 @@ function evaluationSheetError(sheet){
 function showEvaluationError(message){
   $('modal-root').innerHTML='<div class="eval-error-overlay" onclick="if(event.target===this)closeEvaluationError()"><div class="eval-error-modal" role="alertdialog" aria-modal="true"><h3>Não foi possível continuar</h3><p>'+esc(message||'Verifique os dados informados.')+'</p><div class="modalactions"><button class="primary" onclick="closeEvaluationError()">Corrigir dados</button></div></div></div>';
 }
-function closeEvaluationError(){if(evaluationExportPreviewId){draw();return}if(evaluationCreateModal){draw();return}$('modal-root').innerHTML='';}
+function closeEvaluationError(){if(evaluationExportPreviewId){$('modal-root').innerHTML=evaluationExportPreviewView();return}if(evaluationCreateModal){draw();return}$('modal-root').innerHTML='';}
 function evaluationProgress(sheet,periodId,variableId){
   const treatments=sheet.treatments||[],total=treatments.length*Number(sheet.repetitions||0);
   let completed=0;
@@ -1735,8 +1735,14 @@ function evaluationProductDose(treatment){
     return (p.name||'Produto')+(dose?' · '+dose+' '+(p.doseUnit||''):'');
   }).join(' + ');
 }
-function openEvaluationExportPreview(id){evaluationExportPreviewId=id;draw()}
-function closeEvaluationExportPreview(){evaluationExportPreviewId=null;draw()}
+function openEvaluationExportPreview(id){
+  evaluationExportPreviewId=id;
+  $('modal-root').innerHTML=evaluationExportPreviewView();
+}
+function closeEvaluationExportPreview(){
+  evaluationExportPreviewId=null;
+  $('modal-root').innerHTML='';
+}
 function evaluationExportGroups(sheet){
   const groups=[];
   for(const variableId of Object.keys(sheet.data||{})){
@@ -1760,7 +1766,7 @@ function evaluationExportPreviewView(){
   const invalid=groups.reduce((sum,g)=>sum+g.invalid,0),missing=groups.reduce((sum,g)=>sum+g.missing,0);
   const canExport=groups.length>0&&!invalid&&!missing;
   const rows=groups.map(g=>'<tr><td>'+esc(g.variable)+'</td><td>'+esc(g.period)+'</td><td>'+g.filled+' / '+g.expected+'</td><td class="eval-export-status '+(g.invalid||g.missing?'bad':'ok')+'">'+(g.invalid?g.invalid+' inválido(s)':g.missing?g.missing+' pendente(s)':'Completo')+'</td></tr>').join('');
-  return '<div class="overlay" onclick="if(event.target===this)closeEvaluationExportPreview()"><div class="modal wide"><div class="modalhead"><h3>Conferir exportação para AgroR</h3><button class="close" onclick="closeEvaluationExportPreview()" aria-label="Fechar">×</button></div><div class="modaldesc">Confira as variáveis e épocas que serão incluídas no Excel. Cada aba será organizada no formato de dados do AgroR Shiny App.</div>'+
+  return '<div class="overlay" onclick="if(event.target===this)closeEvaluationExportPreview()"><div class="modal wide"><div class="modalhead"><h3>Conferir exportação para o Excel</h3><button class="close" onclick="closeEvaluationExportPreview()" aria-label="Fechar">×</button></div><div class="modaldesc">Confira as variáveis e épocas que serão incluídas no Excel. Cada aba será organizada no formato de dados do AgroR Shiny App.</div>'+
     (groups.length?'<table class="eval-export-table"><thead><tr><th>Variável</th><th>Época</th><th>Observações</th><th>Situação</th></tr></thead><tbody>'+rows+'</tbody></table>':'<div class="eval-empty-note">Ainda não há observações preenchidas para exportar.</div>')+
     (invalid||missing?'<div class="eval-empty-note" style="color:var(--red);margin-top:12px">Complete os campos pendentes e corrija os valores inválidos antes de exportar.</div>':'<div class="eval-empty-note" style="color:var(--green);margin-top:12px">Os dados preenchidos estão prontos para exportação.</div>')+
     '<div class="modalactions"><button class="secondary" onclick="closeEvaluationExportPreview()">Voltar</button><button class="primary" '+(!canExport?'disabled':'')+' onclick="confirmEvaluationExport()">Gerar Excel</button></div></div></div>';
@@ -1770,7 +1776,9 @@ function confirmEvaluationExport(){
   const sheet=(S.db.evaluationSheets||[]).find(s=>s.id===id)||{};
   const groups=evaluationExportGroups(sheet);
   if(!groups.length||groups.some(g=>g.invalid||g.missing)){showEvaluationError('Existem dados pendentes ou inválidos. Corrija a ficha antes de gerar o Excel.');return}
-  evaluationExportPreviewId=null;exportEvaluationR(id);
+  evaluationExportPreviewId=null;
+  $('modal-root').innerHTML='';
+  exportEvaluationR(id);
 }
 function evaluationsPage(){
   if(activeEvaluationId){const sheet=currentEvaluation();if(sheet)return evaluationExpandedPage(sheet);activeEvaluationId=null}
