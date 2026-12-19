@@ -98,7 +98,7 @@ const openExportEnd = html.indexOf('function evaluationExportGroups(sheet)', ope
 const openExportMarkup = html.slice(openExportStart, openExportEnd);
 assert(openExportMarkup.includes("$('modal-root').innerHTML=evaluationExportPreviewView()") && !openExportMarkup.includes('draw()'), 'A janela deve abrir sobre a ficha atual sem reconstruir ou sair da tela.');
 assert(openExportMarkup.includes("$('modal-root').innerHTML=''"), 'Fechar a janela deve revelar novamente a ficha que estava aberta.');
-assert(html.includes("evaluationExportPreviewId=null;\n  $('modal-root').innerHTML='';\n  exportEvaluationR(id);"), 'Ao gerar o Excel, a janela deve fechar antes de iniciar a exportação.');
+assert(/evaluationExportPreviewId=null;\s*\$\('modal-root'\)\.innerHTML='';\s*exportEvaluationR\(id\);/.test(html), 'Ao gerar o Excel, a janela deve fechar antes de iniciar a exportação.');
 
 assert(evaluationExpandedMarkup.includes('<div class="eval-foot-actions"><button class="secondary" onclick="draw()">Calcular</button><button class="secondary" onclick="clearEvaluationPeriod()">Limpar dados</button></div>'), 'O rodapé da ficha deve conter apenas Calcular e Limpar dados.');
 assert(!evaluationExpandedMarkup.includes('Salvar avaliação'), 'O botão Salvar avaliação duplicado deve ser removido do rodapé.');
