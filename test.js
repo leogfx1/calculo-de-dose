@@ -40,8 +40,8 @@ assert(curvePageMarkup.includes('class="unified-fields workflow-fields"') && cur
 assert(curvePageMarkup.indexOf('${recipientSelector()}') < curvePageMarkup.indexOf('<h2>Produtos do tratamento</h2>'), 'O recipiente deve ficar junto aos dados do tratamento, antes dos produtos.');
 assert(curvePageMarkup.includes('class="unified-product-row"'), 'Os produtos da curva devem usar o mesmo padrão de linhas da calculadora.');
 assert(curvePageMarkup.includes('class="unified-formula"') && curvePageMarkup.includes('class="unified-dose"'), 'As linhas da curva devem manter os campos de formulação e dose no padrão da calculadora.');
-assert(curvePageMarkup.indexOf('id="curve-product-rows"') < curvePageMarkup.indexOf('class="workflow-curve-parameters"'), 'Os parâmetros da curva devem aparecer abaixo do bloco de produtos.');
-const curveParametersMarkup = curvePageMarkup.slice(curvePageMarkup.indexOf('class="workflow-curve-parameters"'), curvePageMarkup.indexOf('class="workflow-submit-row"'));
+assert(curvePageMarkup.indexOf('id="curve-product-rows"') < curvePageMarkup.indexOf('class="curve-shared-area workflow-curve-parameters"'), 'Os parâmetros da curva devem aparecer abaixo do bloco de produtos.');
+const curveParametersMarkup = curvePageMarkup.slice(curvePageMarkup.indexOf('class="curve-shared-area workflow-curve-parameters"'), curvePageMarkup.indexOf('class="workflow-submit-row"'));
 assert(curveParametersMarkup.includes('id="curve-factors"') && !curveParametersMarkup.includes('id="curve-volume"'), 'A terceira etapa deve conter os fatores, sem duplicar o volume informado no primeiro bloco.');
 assert(curvePageMarkup.includes('class="workflow-submit-row"') && curvePageMarkup.includes('Calcular doses') && !curvePageMarkup.slice(curvePageMarkup.indexOf('class="workflow-submit-row"')).includes('${recipientSelector()}'), 'A ação de calcular deve aparecer depois dos parâmetros, sem deslocar o recipiente para o rodapé.');
 assert(curvePageMarkup.includes('<div id="curve-output-root">${curveResultsPanel()}</div>'), 'A seção de curvas calculadas deve continuar presente abaixo do formulário.');
