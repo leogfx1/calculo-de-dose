@@ -8,6 +8,12 @@ assert(coreSource.includes("typeof window !== 'undefined') window.WeedLabCore = 
 const mobileDb = c.read(JSON.stringify({ products: [], calculations: [], protocols: [], curveProtocols: [], sessionResults: [], evaluationSheets: [], theme: 'dark' }));
 assert.strictEqual(mobileDb.theme, 'dark', 'O núcleo deve ler dados locais em JSON no Android.');
 
+let mobileXlsxBuffer = null;
+const mobileTestTreatment = c.treatment('T1', '200', [{ name: 'Produto teste', formulationCode: 'SC', dose: '0,6' }]);
+await c.exportXlsx([mobileTestTreatment], async buffer => { mobileXlsxBuffer = buffer; }, '100');
+assert(mobileXlsxBuffer && (Buffer.isBuffer(mobileXlsxBuffer) || mobileXlsxBuffer instanceof Uint8Array), 'A exportação móvel deve entregar o XLSX em memória ao adaptador Android.');
+
+
 assert.throws(() => c.treatment('T1', '200L/ha', [{ name: 'Produto', formulationCode: 'SC', dose: '0,6' }]), /Valor numérico inválido/, 'O cálculo deve rejeitar letras no volume de calda.');
 assert.throws(() => c.treatment('T1', '200', [{ name: 'Produto', formulationCode: 'SC', dose: '0,6abc' }]), /Valor numérico inválido/, 'O cálculo deve rejeitar letras na dose comercial.');
 

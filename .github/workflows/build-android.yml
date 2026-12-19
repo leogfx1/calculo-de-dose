@@ -45,6 +45,9 @@ jobs:
       - name: Instalar dependências
         run: npm install --no-audit --no-fund
 
+      - name: Testar cálculos e exportações compartilhadas
+        run: npm test
+
       - name: Preparar interface móvel
         run: npm run android:prepare
 

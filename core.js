@@ -556,7 +556,8 @@ function convert(st, iaDose, concentration, basis = 'ia', unit = '') {
 
 // Lê dados.json ou um backup, no mesmo formato da versão em Python.
 function read(file) {
-  const source = fs && typeof file === 'string'
+  const isJsonText = typeof file === 'string' && /^[\\s]*[\\[{]/.test(file);
+  const source = fs && typeof file === 'string' && !isJsonText
     ? fs.readFileSync(file, 'utf8')
     : typeof file === 'string' ? file : JSON.stringify(file);
   const data = JSON.parse(source);
