@@ -84,6 +84,7 @@ assert(html.includes('function sanitizeNumericInput(input){'), 'A interface deve
 assert(calcPageMarkup.includes('F.volume=sanitizeNumericInput(this)') && calcPageMarkup.includes('sanitizeNumericInput(this);refreshLive()'), 'Volume de calda e doses dos produtos devem bloquear letras na calculadora.');
 assert(html.includes("setCurveField('volume',sanitizeNumericInput(this))") && html.includes('setCurveProductDose(') && html.includes('setCurveProductDose(${index},sanitizeNumericInput(this))'), 'Volume e dose de referência da curva também devem bloquear letras.');
 assert(html.includes('conv.ia=sanitizeNumericInput(this)') && html.includes('conv.conc=sanitizeNumericInput(this)'), 'Os valores do conversor devem bloquear letras.');
+assert(html.includes('function setConversionDirection(direction)') && html.includes("setConversionDirection('ia-to-pc')") && html.includes("setConversionDirection('pc-to-ia')"), 'O conversor deve permitir escolher as duas direções.');
 assert(html.includes("setProductIngredient('+index+',1,sanitizeNumericInput(this))"), 'A concentração individual de cada ingrediente deve bloquear letras.');
 assert(html.includes('function addProductIngredient()') && html.includes('function removeProductIngredient(index)'), 'O cadastro deve permitir adicionar e remover linhas de ingredientes ativos.');
 assert(html.includes('Cada ingrediente tem sua própria concentração.'), 'A interface deve explicar que cada ingrediente possui concentração própria.');
@@ -409,6 +410,15 @@ near(t2.products[0].q100, 0.3); near(t2.products[1].q100, 0.025);
 near(t3.products[1].q100, 0.0333333333333);
 
 // Conversão e leitura numérica com vírgula decimal.
+near(c.convert('Líquido', 400, 200).amount, 2);
+near(c.convert('Líquido', 2, 200, 'ia', 'g/L', 'pc-to-ia').amount, 400);
+near(c.convert('Líquido', '0,75', 480, 'ia', 'g/L', 'pc-to-ia').amount, 360);
+near(c.convert('Sólido', 35, 840).amount, 41.6666666667);
+near(c.convert('Sólido', 41.6666666667, 840, 'ia', 'g/kg', 'pc-to-ia').amount, 35);
+near(c.convert('Sólido', 35, 84, 'ia', '% m/m').amount, 41.6666666667);
+near(c.convert('Sólido', 41.6666666667, 84, 'ea', '% m/m', 'pc-to-ia').amount, 35);
+assert.throws(() => c.convert('Líquido', 1, 200, 'ia', 'g/L', 'invalid'), /direção da conversão/);
+
 near(c.convert('Líquido', 400, 200).amount, 2);
 near(c.convert('Sólido', 35, 840).amount, 41.6666666667);
 near(c.convert('Sólido', 35, 84, 'ia', '% m/m').amount, 41.6666666667);

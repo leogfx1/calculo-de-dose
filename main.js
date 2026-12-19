@@ -225,7 +225,7 @@ const actions = {
     return 'Produto salvo.';
   },
   convert(d, out) {
-    const r = core.convert(d.state, d.ia, d.conc, d.basis, d.unit);
+    const r = core.convert(d.state, d.ia, d.conc, d.basis, d.unit, d.direction || 'ia-to-pc');
     out.result = { text: core.fmt(r.amount), unit: r.unit };
   },
   async export(d) {

@@ -591,16 +591,36 @@ async function exportEvaluationR(sheet, file) {
   await writeWorkbook(workbook, file);
 }
 
-function convert(st, iaDose, concentration, basis = 'ia', unit = '') {
-  const ia = parseNumber(iaDose);
+function convert(st, doseValue, concentration, basis = 'ia', unit = '', direction = 'ia-to-pc') {
+  const dose = parseNumber(doseValue);
   const conc = parseNumber(concentration);
-  if (ia <= 0) throw new Error('Informe a dose do ingrediente ativo maior que zero.');
+  const toCommercial = direction === 'ia-to-pc';
+  if (!toCommercial && direction !== 'pc-to-ia')
+    throw new Error('Selecione a direção da conversão.');
+  if (dose <= 0) throw new Error(toCommercial
+    ? 'Informe a dose do ingrediente ativo maior que zero.'
+    : 'Informe a dose do produto comercial maior que zero.');
   if (conc <= 0) throw new Error('Informe uma concentração maior que zero.');
+
   if (st === L) {
-    if (!['', 'g/L'].includes(unit)) throw new Error('Para produtos líquidos, informe a concentração em g/L.');
-    return { amount: ia / conc, unit: 'L/ha' };
+    if (!['', 'g/L'].includes(unit))
+      throw new Error('Para produtos líquidos, informe a concentração em g/L.');
+    return {
+      amount: toCommercial ? dose / conc : dose * conc,
+      unit: toCommercial ? 'L/ha' : 'g/ha',
+    };
   }
-  if (st === S) return { amount: ia / (unit === '% m/m' ? conc * 10 : conc) * 1000, unit: 'g/ha' };
+  if (st === S) {
+    if (!['', 'g/kg', '% m/m'].includes(unit))
+      throw new Error('Para produtos sólidos, informe a concentração em g/kg ou % m/m.');
+    const concentrationGPerKg = unit === '% m/m' ? conc * 10 : conc;
+    return {
+      amount: toCommercial
+        ? dose / concentrationGPerKg * 1000
+        : dose * concentrationGPerKg / 1000,
+      unit: 'g/ha',
+    };
+  }
   throw new Error('Selecione o estado físico do produto.');
 }
 
