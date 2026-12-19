@@ -52,6 +52,7 @@ html[data-theme="dark"] .topbtn,html[data-theme="dark"] .secondary,html[data-the
 .unified-dose{position:relative}.unified-dose input{padding-right:50px!important}.unified-dose-unit{position:absolute;right:9px;top:50%;transform:translateY(-50%);font-size:8px;color:var(--muted2);font-weight:650;pointer-events:none}
 .unified-remove{height:29px;width:23px;border:0;background:transparent;color:var(--muted2);font-size:17px;border-radius:6px}.unified-remove:hover{background:var(--red-soft);color:var(--red)}
 .unified-form-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
+.unified-form-footer-actions,.curve-form-footer-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}
 .unified-add-product{height:27px;border:0;background:transparent;color:var(--blue);font:700 9px "Segoe UI Variable","Segoe UI",Arial,sans-serif;padding:0 4px}.unified-add-product:disabled{opacity:.35;cursor:not-allowed}
 .unified-submit{height:35px;padding:0 14px;font-size:10px}.unified-hint{font-size:9px;color:var(--muted2)}
 .unified-live{padding:15px 17px;min-width:0}
@@ -193,6 +194,7 @@ html[data-theme="dark"] .protocol-folder{background:var(--blue-soft)}
 .curve-preset{height:29px;padding:0 9px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--blue);font:650 10px "Segoe UI Variable","Segoe UI",Arial,sans-serif;white-space:nowrap}
 .curve-preset:hover{background:var(--blue-soft)}
 .curve-form-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:17px}
+.curve-form-footer-actions{margin-left:auto}
 .curve-summary{padding:19px 18px;display:flex;flex-direction:column;gap:12px}
 .curve-summary h2{font-size:15px;margin:0;font-weight:740}
 .curve-summary-text{font-size:11px;color:var(--muted);line-height:1.55}
@@ -274,7 +276,7 @@ html[data-theme="dark"] .curve-result-body{background:var(--surface-2)}
 .curve-heading{align-items:center}
 .curve-table{min-width:540px}
 @media(max-width:1180px){.unified-list-labels,.unified-treatment{grid-template-columns:58px minmax(160px,1fr) minmax(125px,155px) 22px}}
-@media(max-width:760px){.recipient-control{align-self:flex-start}.curve-heading{align-items:flex-start;flex-direction:column}}
+@media(max-width:760px){.recipient-control{align-self:auto}.unified-form-footer,.curve-form-footer{align-items:flex-start;flex-direction:column}.unified-form-footer-actions,.curve-form-footer-actions{width:100%;justify-content:flex-start}.curve-heading{align-items:flex-start;flex-direction:column}}
 
 
 /* Compatibilidade com o encaixe de janelas do Windows em telas divididas. */
@@ -659,7 +661,7 @@ function calcPage(){
     <button class="unified-remove" onclick="removeProductRow(${i})" title="Remover produto" ${F.products.length===1?'style="visibility:hidden"':''}>×</button>
   </div>`).join('');
   return `<div class="unified-calc">
-    <div class="unified-heading"><div><div class="eyebrow">CALCULADORA</div><h1 class="title">Calcular dose</h1><div class="subtitle">Adicione tratamentos ao mesmo protocolo. Cada tratamento pode ter de um a três produtos.</div></div>${recipientSelector()}</div>
+    <div class="unified-heading"><div><div class="eyebrow">CALCULADORA</div><h1 class="title">Calcular dose</h1><div class="subtitle">Adicione tratamentos ao mesmo protocolo. Cada tratamento pode ter de um a três produtos.</div></div></div>
     <div class="unified-top">
       <section class="card unified-form">
         <div class="unified-cardhead"><h2>Novo tratamento</h2><span class="unified-count">${F.products.length} ${F.products.length===1?'produto':'produtos'}</span></div>
@@ -676,7 +678,7 @@ function calcPage(){
         </div>
         <datalist id="registered-products">${sortedCatalogProducts().map(x=>`<option value="${esc(x.name)}"></option>`).join('')}</datalist>
         <div class="unified-product-rows" id="unified-product-rows">${rows}</div>
-        <div class="unified-form-footer"><button class="unified-add-product" onclick="addProductRow()" ${F.products.length>=3?'disabled':''}>＋ Adicionar outro produto</button><div style="display:flex;align-items:center;gap:10px"><span class="unified-hint">Cálculo atualizado automaticamente.</span><button class="primary unified-submit" onclick="addTreatment()">＋ Adicionar tratamento</button></div></div>
+        <div class="unified-form-footer"><button class="unified-add-product" onclick="addProductRow()" ${F.products.length>=3?'disabled':''}>＋ Adicionar outro produto</button><div class="unified-form-footer-actions"><span class="unified-hint">Cálculo atualizado automaticamente.</span>${recipientSelector()}<button class="primary unified-submit" onclick="addTreatment()">＋ Adicionar tratamento</button></div></div>
       </section>
       
     </div>
@@ -905,7 +907,7 @@ function curvePage(){
     </div>`;
   }).join('');
   return `<div class="curve-page">
-    <div class="curve-heading"><div><div class="eyebrow">ENSAIO DE DOSE-RESPOSTA</div><h1 class="title">Curva dose-resposta</h1><div class="subtitle">Cadastre um ou mais produtos, aplique a mesma sequência de fatores a todos e gere as curvas de cada herbicida.</div></div>${recipientSelector()}</div>
+    <div class="curve-heading"><div><div class="eyebrow">ENSAIO DE DOSE-RESPOSTA</div><h1 class="title">Curva dose-resposta</h1><div class="subtitle">Cadastre um ou mais produtos, aplique a mesma sequência de fatores a todos e gere as curvas de cada herbicida.</div></div></div>
     <div class="curve-top">
       <section class="card curve-form">
         <div class="curve-card-head"><h2>Dados dos produtos</h2><span class="unified-count">${curve.products.length} de 3 produtos</span></div>
@@ -920,7 +922,7 @@ function curvePage(){
           </div>
           <div class="curve-factor-tools"><button class="curve-preset" onclick="setCurvePreset('0; 0,25; 0,5; 1; 2; 4; 8')">Restaurar sequência padrão</button></div>
         </div>
-        <div class="curve-form-footer"><span class="unified-hint">Cada produto terá sua própria dose de referência.</span><button class="primary" onclick="calculateDoseCurve()">Calcular doses</button></div>
+        <div class="curve-form-footer"><span class="unified-hint">Cada produto terá sua própria dose de referência.</span><div class="curve-form-footer-actions">${recipientSelector()}<button class="primary" onclick="calculateDoseCurve()">Calcular doses</button></div></div>
       </section>
       
     </div>
