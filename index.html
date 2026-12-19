@@ -341,9 +341,7 @@ html[data-theme="dark"] .curve-preset{background:var(--surface-2);border-color:v
 .curve-result-card{overflow:hidden}
 .curve-result-card-head{display:flex;align-items:center;gap:10px;padding:12px 15px;min-height:57px}
 .curve-result-toggle{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:0;border:0;background:transparent;text-align:left;color:var(--text)}
-.curve-result-product-icon{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--blue-soft);color:var(--blue)}
-.curve-result-product-icon.solid{background:var(--amber-soft);color:var(--amber)}
-.curve-result-product-icon svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.curve-result-treatment-tag{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--blue-soft);color:var(--blue);font-size:11px;font-weight:800;letter-spacing:-.15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .curve-result-product-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
 .curve-result-product-name{font-size:13px;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .curve-result-product-meta{font-size:10px;color:var(--muted2);font-weight:550}
@@ -1243,8 +1241,8 @@ function curveResultCard(record,expanded,mode='current'){
   return `<section class="card curve-result-card ${expanded?'is-open':''}">
     <div class="curve-result-card-head">
       <button class="curve-result-toggle" onclick="${toggle}" aria-expanded="${expanded?'true':'false'}">
-        <span class="curve-result-product-icon ${solid?'solid':''}"><svg viewBox="0 0 24 24"><path d="M8 3h8M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9"/></svg></span>
-        <span class="curve-result-product-copy"><span class="curve-result-product-name">${esc(product.name||'Produto sem nome')}</span><span class="curve-result-product-meta">${record.treatment?esc(record.treatment)+' · ':''}${esc(product.formulationCode||'')} · ${solid?'Sólido':'Líquido'} · ${(record.results||[]).length} níveis</span></span>
+        <span class="curve-result-treatment-tag" aria-label="Tratamento ${esc(record.treatment||'sem identificação')}">${esc(record.treatment||'—')}</span>
+        <span class="curve-result-product-copy"><span class="curve-result-product-name">${esc(product.name||'Produto sem nome')}</span><span class="curve-result-product-meta">${esc(product.formulationCode||'')} · ${solid?'Sólido':'Líquido'} · ${(record.results||[]).length} níveis</span></span>
         <span class="curve-result-summary"><span class="curve-result-summary-item"><span class="curve-result-summary-label">Dose 1×</span><span class="curve-result-summary-value">${fmt(product.referenceDose||0)} ${esc(product.doseUnit||'')}</span></span><span class="curve-result-summary-item"><span class="curve-result-summary-label">Volume de calda</span><span class="curve-result-summary-value">${fmt(product.sprayVolume||0)} L/ha</span></span></span>
         <span class="curve-result-chevron ${expanded?'expanded':''}"><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></span>
       </button>

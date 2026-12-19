@@ -264,6 +264,18 @@ assert(html.includes('function evaluationExpandedPage(sheet)'), 'A ficha deve of
 assert(html.includes('openEvaluationCreate(${id})'), 'Protocolos de aplicação salvos devem permitir criar uma ficha vinculada.');
 assert(html.includes("openEvaluationCreate(${id},'curve')"), 'Protocolos de curva salvos também devem oferecer criação de ficha.');
 assert(html.includes('function addCurveProductRow()'), 'A curva deve permitir adicionar outros produtos.');
+
+const curveCardStart = html.indexOf("function curveResultCard(record,expanded,mode='current')");
+const curveCardEnd = html.indexOf("\\nfunction curveResultsPanel()", curveCardStart);
+assert(curveCardStart >= 0 && curveCardEnd > curveCardStart, 'O componente compartilhado dos cartões de curva deve existir.');
+const curveCardMarkup = html.slice(curveCardStart, curveCardEnd);
+assert(curveCardMarkup.includes('class="curve-result-treatment-tag"') && curveCardMarkup.includes('${esc(record.treatment||\'—\')}'), 'O marcador do cartão de curva deve mostrar a identificação do tratamento, como T1.');
+assert(!curveCardMarkup.includes('curve-result-product-icon') && !curveCardMarkup.includes('M8 3h8M10 3v6'), 'O ícone de frasco deve ser removido dos cartões de curva.');
+assert(curveCardMarkup.includes("${esc(product.formulationCode||'')}") && curveCardMarkup.includes("${(record.results||[]).length} níveis"), 'A linha secundária deve manter formulação, estado físico e número de níveis.');
+assert(!curveCardMarkup.includes("record.treatment?esc(record.treatment)"), 'A identificação do tratamento não deve aparecer novamente na linha secundária.');
+assert(html.includes("curveResultCard({...c,container:c.container||protocol.container||'100'},expandedSavedCurveId===c.id,'saved')"), 'Os cartões de curvas dos protocolos salvos devem reutilizar o mesmo componente visual.');
+assert(html.includes('.curve-result-treatment-tag{width:34px;height:34px;') && !html.includes('.curve-result-product-icon{width:34px;'), 'O marcador da identificação deve manter o tamanho e alinhamento do antigo ícone.');
+
 assert(html.includes('<h2>Parâmetros da curva</h2>') && html.includes('id="curve-factor-picker"'), 'O seletor visual de fatores deve permanecer na terceira etapa da curva.');
 assert(html.includes('onclick="registerProductForCurve()">＋ Cadastrar produto</button>') && html.includes('function registerProductForCurve()'), 'A tela da curva deve oferecer cadastro direto de produto.');
 assert(html.includes('function openCurveProductModal(index)'), 'O cadastro pela curva deve reaproveitar a janela de cadastro de produtos.');
