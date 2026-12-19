@@ -266,7 +266,7 @@ assert(html.includes("openEvaluationCreate(${id},'curve')"), 'Protocolos de curv
 assert(html.includes('function addCurveProductRow()'), 'A curva deve permitir adicionar outros produtos.');
 
 const curveCardStart = html.indexOf("function curveResultCard(record,expanded,mode='current')");
-const curveCardEnd = html.indexOf("\\nfunction curveResultsPanel()", curveCardStart);
+const curveCardEnd = html.indexOf("function curveResultsPanel()", curveCardStart);
 assert(curveCardStart >= 0 && curveCardEnd > curveCardStart, 'O componente compartilhado dos cartões de curva deve existir.');
 const curveCardMarkup = html.slice(curveCardStart, curveCardEnd);
 assert(curveCardMarkup.includes('class="curve-result-treatment-tag"') && curveCardMarkup.includes('${esc(record.treatment||\'—\')}'), 'O marcador do cartão de curva deve mostrar a identificação do tratamento, como T1.');
