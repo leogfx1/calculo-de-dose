@@ -1,6 +1,9 @@
 const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path'), vm = require('vm'), c = require('./core');
 const ExcelJS = require('exceljs-community');
 assert.strictEqual(c.assertUniqueTreatmentName('T2', [{ treatment: 'T1' }]), true, 'A identificação de um novo tratamento deve ser aceita.');
+assert.throws(() => c.treatment('T1', '200L/ha', [{ name: 'Produto', formulationCode: 'SC', dose: '0,6' }]), /Valor numérico inválido/, 'O cálculo deve rejeitar letras no volume de calda.');
+assert.throws(() => c.treatment('T1', '200', [{ name: 'Produto', formulationCode: 'SC', dose: '0,6abc' }]), /Valor numérico inválido/, 'O cálculo deve rejeitar letras na dose comercial.');
+
 assert.throws(() => c.assertUniqueTreatmentName('T1', [{ treatment: 'T1' }]), /já foi adicionado/, 'Não deve permitir repetir uma identificação de tratamento.');
 assert.throws(() => c.assertUniqueTreatmentName(' t1 ', [{ treatment: 'T1' }]), /já foi adicionado/, 'A comparação de identificações deve ignorar espaços e maiúsculas/minúsculas.');
 
@@ -34,6 +37,22 @@ assert((calcPageMarkup.match(/class="workflow-step-number"/g)||[]).length===2, '
 assert(html.includes("let F={treatment:'',volume:''"), 'O volume da calculadora deve iniciar vazio.');
 assert(html.includes("volume:'',factors:'0; 0,25; 0,5; 1; 2; 4; 8'"), 'O volume da curva deve iniciar vazio.');
 assert(calcPageMarkup.includes('id="volume" inputmode="decimal" value="${esc(F.volume)}" placeholder="Ex.: 200"'), 'O campo de volume da calculadora deve mostrar exemplo no placeholder, não um valor pré-preenchido.');
+
+assert(html.includes('function sanitizeNumericInput(input){'), 'A interface deve sanitizar campos numéricos durante a digitação e colagem.');
+assert(calcPageMarkup.includes('F.volume=sanitizeNumericInput(this)') && calcPageMarkup.includes('sanitizeNumericInput(this);refreshLive()'), 'Volume de calda e doses dos produtos devem bloquear letras na calculadora.');
+assert(curvePageMarkup.includes("setCurveField('volume',sanitizeNumericInput(this))") && curvePageMarkup.includes('setCurveProductDose(') && curvePageMarkup.includes('sanitizeNumericInput(this)'), 'Volume e dose de referência da curva também devem bloquear letras.');
+assert(html.includes('conv.ia=sanitizeNumericInput(this)') && html.includes('conv.conc=sanitizeNumericInput(this)'), 'Os valores do conversor devem bloquear letras.');
+assert(html.includes('edit.concentration=sanitizeNumericInput(this)'), 'A concentração do produto deve bloquear letras.');
+const sanitizerStart = html.indexOf('function sanitizeNumericInput(input){');
+const sanitizerEnd = html.indexOf('\n}', sanitizerStart) + 2;
+const sanitizerContext = {};
+vm.runInNewContext(html.slice(sanitizerStart, sanitizerEnd) + '\nthis.sanitizeNumericInput=sanitizeNumericInput;', sanitizerContext);
+const makeNumericField = value => ({value});
+assert.strictEqual(sanitizerContext.sanitizeNumericInput(makeNumericField('12abc,5')), '12,5', 'Letras digitadas junto aos números devem ser removidas.');
+assert.strictEqual(sanitizerContext.sanitizeNumericInput(makeNumericField('1.234,5')), '1234,5', 'O último separador deve ser preservado como decimal.');
+assert.strictEqual(sanitizerContext.sanitizeNumericInput(makeNumericField('0,6')), '0,6', 'A vírgula decimal deve continuar funcionando.');
+assert.strictEqual(sanitizerContext.sanitizeNumericInput(makeNumericField('50 g/ha')), '50', 'Letras e unidades coladas no campo devem ser removidas.');
+
 assert(html.includes("recipientSelector('calc')") && html.includes("recipientSelector('curve')"), 'Calculadora e curva devem ter seletores de recipiente independentes.');
 assert(html.includes("const locked=isCurve?(curveRuns.length>0):(S?.db?.sessionResults||[]).length>0;") && html.includes('recipient-locked'), 'O recipiente deve ficar fixo depois que o primeiro item do protocolo for adicionado.');
 assert(html.includes('class="recipient-select"') && html.includes('.recipient-select{height:29px'), 'O seletor de recipiente deve ser compacto.');
