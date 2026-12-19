@@ -99,6 +99,25 @@ html[data-theme="dark"] .topbtn,html[data-theme="dark"] .secondary,html[data-the
 .workflow-curve-parameters .curve-shared-fields{grid-template-columns:minmax(0,1fr)}
 .workflow-curve-parameters .curve-factor-input{max-width:100%}
 .workflow-curve-parameters .curve-factor-tools{justify-content:flex-start;margin:9px 0 0}
+.curve-factor-picker{display:flex;flex-direction:column;gap:10px;min-width:0}
+.curve-factor-picker-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.curve-factor-picker-label{font-size:10px;font-weight:700;color:var(--text)}
+.curve-factor-count{font-size:10px;color:var(--muted2);white-space:nowrap}
+.curve-factor-chip-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.curve-factor-chip{height:36px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--text);font:650 11px "Segoe UI Variable","Segoe UI",Arial,sans-serif;white-space:nowrap;transition:background .12s,border-color .12s,color .12s}
+.curve-factor-chip:hover{border-color:#b7cfee;background:var(--blue-soft)}
+.curve-factor-chip.selected{background:var(--blue-soft);border-color:#bdd5f5;color:var(--blue-strong,var(--blue))}
+.curve-factor-chip-check{width:15px;height:15px;border:1px solid var(--line-strong,var(--muted2));border-radius:4px;display:grid;place-items:center;font-size:10px;line-height:1;color:transparent;background:var(--surface)}
+.curve-factor-chip.selected .curve-factor-chip-check{background:var(--blue);border-color:var(--blue);color:#fff}
+.curve-factor-custom-button{height:36px;padding:0 13px;border:1px solid var(--blue);border-radius:10px;background:transparent;color:var(--blue);font:700 11px "Segoe UI Variable","Segoe UI",Arial,sans-serif;white-space:nowrap}
+.curve-factor-custom-button:hover{background:var(--blue-soft)}
+.curve-factor-custom-entry{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;padding:10px 12px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px}
+.curve-factor-custom-entry .field{width:min(220px,100%);gap:5px}
+.curve-factor-custom-entry .field label{font-size:10px}
+.curve-factor-custom-entry .field input{height:34px;font-size:11px}
+.curve-factor-custom-entry .primary,.curve-factor-custom-entry .secondary{height:34px}
+.curve-factor-help{font-size:10px;line-height:1.45;color:var(--muted2)}
+@media(max-width:760px){.curve-factor-picker-head{align-items:flex-start;flex-direction:column}.curve-factor-chip-row{gap:7px}.curve-factor-chip{height:34px;padding:0 10px}.curve-factor-custom-entry{align-items:stretch}.curve-factor-custom-entry .field{width:100%}.curve-factor-custom-entry button{width:100%}}
 .workflow-step .unified-products-head{margin-bottom:9px}
 .workflow-step .unified-product-rows{max-height:220px}
 .workflow-step .unified-add-product{height:30px;padding:0 6px;font-size:10px}
@@ -658,6 +677,17 @@ let curveModalTargetIndex=null;
 let conv={state:'Líquido',basis:'ia',unit:'g/L',ia:'',conc:'',out:null};
 const blankCurveProduct=()=>({name:'',formulationCode:'',referenceDose:''});
 let curve={treatment:'',products:[blankCurveProduct()],volume:'',factors:'0; 0,25; 0,5; 1; 2; 4; 8'};
+const curvePresetFactors=[
+  {value:0,label:'0× Testemunha',short:'0×'},
+  {value:0.25,label:'0,25×',short:'0,25×'},
+  {value:0.5,label:'0,5×',short:'0,5×'},
+  {value:1,label:'1× Referência',short:'1×'},
+  {value:2,label:'2×',short:'2×'},
+  {value:4,label:'4×',short:'4×'},
+  {value:8,label:'8×',short:'8×'}
+];
+let customCurveFactorOpen=false,customCurveFactorValue='';
+
 let curveRuns=[],expandedCurveRunId=null,saveCurveProtocolModal=false,saveCurveProtocolName='',historyTab='application',expandedCurveProtocolId=null,expandedSavedCurveId=null;
 let calcContainer='100',curveContainer='100';
 const labels={home:'Início',calc:'Cálculo de doses',curve:'Curva dose-resposta',evaluations:'Ficha de avaliação',conversion:'Conversor de dose',products:'Produtos cadastrados',history:'Protocolos salvos'};
@@ -1055,18 +1085,84 @@ function removeCurveProductRow(index){
   curve.products.splice(index,1);draw();
 }
 function setCurveField(key,value){
-  if(!['volume','factors'].includes(key))return;
-  curve[key]=value;
-  if(key==='factors'){
-    renderCurveOutput();
-    const count=$('curve-factor-count');
-    if(count)count.textContent=String(curve.factors||'').split(';').filter(x=>x.trim()).length+' níveis configurados';
-  }
+  if(key!=='volume')return;
+  curve.volume=value;
 }
-function setCurvePreset(value){
-  curve.factors=value;
-  const input=$('curve-factors');if(input)input.value=value;
-  renderCurveOutput();renderCurveSummary();
+function curveFactorNumber(value){
+  try{return parseCurveNumber(value,'o fator')}catch{return NaN}
+}
+function selectedCurveFactors(){
+  return String(curve.factors||'').split(';').map(x=>x.trim()).filter(Boolean)
+    .map(curveFactorNumber).filter(Number.isFinite);
+}
+function curveFactorKey(value){return Number(Number(value).toPrecision(12))}
+function formatCurveFactor(value){return Number(value).toLocaleString('pt-BR',{maximumFractionDigits:8})}
+function serializeCurveFactors(values){
+  return values.slice().sort((a,b)=>a-b).map(formatCurveFactor).join('; ');
+}
+function curveFactorPickerMarkup(){
+  const selected=selectedCurveFactors();
+  const active=value=>selected.some(item=>curveFactorKey(item)===curveFactorKey(value));
+  const presetChips=curvePresetFactors.map(item=>{
+    const isSelected=active(item.value);
+    return '<button type="button" class="curve-factor-chip'+(isSelected?' selected':'')+'" aria-pressed="'+(isSelected?'true':'false')+'" aria-label="'+esc(item.label)+'" onclick="toggleCurveFactor('+item.value+')"><span class="curve-factor-chip-check" aria-hidden="true">✓</span><span>'+esc(item.label)+'</span></button>';
+  }).join('');
+  const custom=selected.filter(value=>!curvePresetFactors.some(item=>curveFactorKey(item.value)===curveFactorKey(value)));
+  const customChips=custom.map(value=>'<button type="button" class="curve-factor-chip selected" aria-pressed="true" aria-label="Remover fator personalizado '+esc(formatCurveFactor(value))+' vezes" onclick="toggleCurveFactor('+value+')"><span class="curve-factor-chip-check" aria-hidden="true">✓</span><span>'+esc(formatCurveFactor(value))+'×</span><span aria-hidden="true">×</span></button>').join('');
+  const customEntry=customCurveFactorOpen
+    ? '<div class="curve-factor-custom-entry"><div class="field"><label for="curve-custom-factor">Fator personalizado (×)</label><input id="curve-custom-factor" inputmode="decimal" value="'+esc(customCurveFactorValue)+'" placeholder="Ex.: 1,5" oninput="customCurveFactorValue=sanitizeNumericInput(this)" onkeydown="if(event.key===\'Enter\')addCustomCurveFactor()"></div><button type="button" class="primary" onclick="addCustomCurveFactor()">Adicionar fator</button><button type="button" class="secondary" onclick="closeCustomCurveFactor()">Cancelar</button></div>'
+    : '';
+  return '<div class="curve-factor-picker">'+
+    '<div class="curve-factor-picker-head"><span class="curve-factor-picker-label">Selecione os fatores que deseja avaliar</span><span id="curve-factor-count" class="curve-factor-count">'+selected.length+' níveis selecionados</span></div>'+
+    '<div class="curve-factor-chip-row">'+presetChips+customChips+'<button type="button" class="curve-factor-custom-button" onclick="openCustomCurveFactor()">＋ Personalizar</button></div>'+
+    customEntry+
+    '<div class="curve-factor-help"><strong>0×</strong> representa a testemunha; <strong>1×</strong> é a dose de referência. Clique nos fatores para selecionar ou retirar da curva.</div>'+
+  '</div>';
+}
+function renderCurveFactorPicker(){
+  const root=$('curve-factor-picker');
+  if(root)root.innerHTML=curveFactorPickerMarkup();
+  renderCurveSummary();
+}
+function updateCurveFactors(values){
+  const unique=[];
+  values.forEach(value=>{
+    const number=Number(value);
+    if(Number.isFinite(number)&&number>=0&&!unique.some(item=>curveFactorKey(item)===curveFactorKey(number)))unique.push(number);
+  });
+  curve.factors=serializeCurveFactors(unique);
+  renderCurveFactorPicker();
+}
+function toggleCurveFactor(value){
+  const number=Number(value);
+  if(!Number.isFinite(number)||number<0)return;
+  const selected=selectedCurveFactors();
+  const exists=selected.some(item=>curveFactorKey(item)===curveFactorKey(number));
+  updateCurveFactors(exists?selected.filter(item=>curveFactorKey(item)!==curveFactorKey(number)):[...selected,number]);
+}
+function openCustomCurveFactor(){
+  customCurveFactorOpen=true;
+  renderCurveFactorPicker();
+  $('curve-custom-factor')?.focus();
+}
+function closeCustomCurveFactor(){
+  customCurveFactorOpen=false;
+  customCurveFactorValue='';
+  renderCurveFactorPicker();
+}
+function addCustomCurveFactor(){
+  let value;
+  try{value=parseCurveNumber(customCurveFactorValue,'o fator personalizado')}
+  catch(error){toast(error.message);$('curve-custom-factor')?.focus();return}
+  if(value<0){toast('O fator personalizado não pode ser negativo.');$('curve-custom-factor')?.focus();return}
+  const selected=selectedCurveFactors();
+  if(selected.some(item=>curveFactorKey(item)===curveFactorKey(value))){toast('Esse fator já está selecionado.');$('curve-custom-factor')?.focus();return}
+  customCurveFactorOpen=false;
+  customCurveFactorValue='';
+  updateCurveFactors([...selected,value]);
+}
+function resetCurveFactors(){
+  updateCurveFactors(curvePresetFactors.map(item=>item.value));
 }
 function curveSummaryMarkup(){
   const products=curve.products||[];
@@ -1215,10 +1311,7 @@ function curvePage(){
           <div class="workflow-step-copy"><h2>Parâmetros da curva</h2><p>Defina os fatores que serão multiplicados pela dose de referência de cada produto.</p></div>
         </div>
         <div class="curve-shared-area workflow-curve-parameters">
-          <div class="curve-shared-fields">
-            <div class="field"><label for="curve-factors">Sequência de fatores</label><input id="curve-factors" class="curve-factor-input" value="${esc(curve.factors)}" placeholder="Ex.: 0; 0,25; 0,5; 1; 2; 4; 8" oninput="this.value=this.value.replace(/[^0-9,.;\\s]/g,'');setCurveField('factors',this.value)"><div class="curve-help"><span id="curve-factor-count">${String(curve.factors||'').split(';').filter(x=>x.trim()).length} níveis configurados</span> · Separe por ponto e vírgula. <strong>0</strong> = testemunha; <strong>1</strong> = dose de referência.</div></div>
-          </div>
-          <div class="curve-factor-tools"><button class="curve-preset" onclick="setCurvePreset('0; 0,25; 0,5; 1; 2; 4; 8')">Restaurar padrão</button></div>
+          <div id="curve-factor-picker">${curveFactorPickerMarkup()}</div>
         </div>
       </section>
       <div class="workflow-action-row">

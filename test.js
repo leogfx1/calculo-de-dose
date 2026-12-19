@@ -90,12 +90,19 @@ assert(curvePageMarkup.includes('class="unified-product-row"'), 'Os produtos da 
 assert(curvePageMarkup.includes('class="unified-formula"') && curvePageMarkup.includes('class="unified-dose"'), 'As linhas da curva devem manter os campos de formulação e dose no padrão da calculadora.');
 assert(curvePageMarkup.indexOf('id="curve-product-rows"') < curvePageMarkup.indexOf('class="curve-shared-area workflow-curve-parameters"'), 'Os parâmetros da curva devem aparecer abaixo do bloco de produtos.');
 const curveParametersMarkup = curvePageMarkup.slice(curvePageMarkup.indexOf('class="curve-shared-area workflow-curve-parameters"'), curvePageMarkup.indexOf('class="workflow-submit-row"'));
-assert(curveParametersMarkup.includes('id="curve-factors"') && !curveParametersMarkup.includes('id="curve-volume"'), 'A terceira etapa deve conter os fatores, sem duplicar o volume informado no primeiro bloco.');
+assert(curveParametersMarkup.includes('id="curve-factor-picker"') && !curveParametersMarkup.includes('id="curve-factors"') && !curveParametersMarkup.includes('id="curve-volume"'), 'A terceira etapa deve exibir o seletor visual de fatores, sem campo de texto separado por ponto e vírgula.');
 const curveThirdStepEnd=curvePageMarkup.indexOf('</section>',curvePageMarkup.indexOf('class="workflow-step-parameters"'));
 const curveActionStart=curvePageMarkup.indexOf('class="workflow-action-row"',curveThirdStepEnd);
 assert(curveThirdStepEnd>=0&&curveActionStart>curveThirdStepEnd, 'O botão da DRC deve ficar em uma linha separada, imediatamente abaixo da caixa 3.');
 assert(curvePageMarkup.indexOf('onclick="calculateDoseCurve()"') < curvePageMarkup.indexOf('Os resultados aparecerão em “Curvas calculadas” abaixo.'), 'O texto auxiliar da curva deve aparecer abaixo do botão.');
 assert(curvePageMarkup.includes('onclick="calculateDoseCurve()"') && curvePageMarkup.includes('＋ Adicionar tratamento à lista'), 'O botão da DRC deve ter o mesmo texto da calculadora de dose.');
+
+assert(html.includes('const curvePresetFactors=[') && ['0× Testemunha','0,25×','0,5×','1× Referência','2×','4×','8×'].every(label=>html.includes(label)), 'A seleção deve exibir os sete fatores predefinidos com identificações claras para testemunha e referência.');
+assert(html.includes('function toggleCurveFactor(value){') && html.includes('aria-pressed="'+(isSelected?'true':'false')+'"'), 'Os fatores devem poder ser ativados e desativados individualmente com estado acessível.');
+assert(html.includes('function openCustomCurveFactor(){') && html.includes('function addCustomCurveFactor(){') && html.includes('placeholder="Ex.: 1,5"'), 'O usuário deve poder adicionar um fator personalizado sem digitar uma sequência com ponto e vírgula.');
+assert(html.includes('function serializeCurveFactors(values){') && html.includes("join('; ')") && html.includes("String(curve.factors||'').split(';')"), 'Os fatores selecionados devem continuar compatíveis com o formato interno usado pelos cálculos.');
+assert(html.includes('function resetCurveFactors(){'), 'Deve existir uma ação para restaurar os fatores predefinidos.');
+
 assert(curvePageMarkup.includes('<div id="curve-output-root">${curveResultsPanel()}</div>'), 'A seção de curvas calculadas deve continuar presente abaixo do formulário.');
 assert(html.includes("const treatment=String(curve.treatment||'').trim();") && html.includes('return {id:makeCurveId(),treatment,product'), 'A identificação preenchida deve acompanhar os resultados calculados.');
 assert(html.includes('record.treatment?esc(record.treatment)'), 'Os resultados devem identificar o tratamento informado.');
@@ -257,7 +264,7 @@ assert(html.includes('function evaluationExpandedPage(sheet)'), 'A ficha deve of
 assert(html.includes('openEvaluationCreate(${id})'), 'Protocolos de aplicação salvos devem permitir criar uma ficha vinculada.');
 assert(html.includes("openEvaluationCreate(${id},'curve')"), 'Protocolos de curva salvos também devem oferecer criação de ficha.');
 assert(html.includes('function addCurveProductRow()'), 'A curva deve permitir adicionar outros produtos.');
-assert(html.includes('<h2>Parâmetros da curva</h2>') && html.includes('id="curve-factors"'), 'A sequência de fatores deve permanecer na terceira etapa da curva.');
+assert(html.includes('<h2>Parâmetros da curva</h2>') && html.includes('id="curve-factor-picker"'), 'O seletor visual de fatores deve permanecer na terceira etapa da curva.');
 assert(html.includes('onclick="registerProductForCurve()">＋ Cadastrar produto</button>') && html.includes('function registerProductForCurve()'), 'A tela da curva deve oferecer cadastro direto de produto.');
 assert(html.includes('function openCurveProductModal(index)'), 'O cadastro pela curva deve reaproveitar a janela de cadastro de produtos.');
 assert(html.includes('curve.products[curveTarget]={...curve.products[curveTarget],id:saved.id'), 'Ao salvar pela curva, o produto recém-cadastrado deve ser selecionado no bloco correspondente.');
