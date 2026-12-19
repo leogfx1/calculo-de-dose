@@ -1087,7 +1087,7 @@ function productPage(){
     (items.map(p=>{
       const ingredients=productIngredientList(p);
       const concentrations=ingredients.map(item=>'<div class="product-concentration-item">'+esc(item.name)+': '+(item.concentration!==null&&item.concentration!==undefined&&String(item.concentration).trim()!==''?fmt(item.concentration)+' '+esc(item.concentrationUnit||''):'não informada')+'</div>').join('');
-      return '<tr><td><strong>'+esc(p.name)+'</strong><span class="subcell">Produto comercial</span></td><td>'+ingredients.map(item=>esc(item.name)).join('<br>')+'</td><td><span class="tag">'+esc(p.formulationCode)+'</span></td><td><span class="phys">● '+esc(p.form||physical(p.formulationCode))+'</span></td><td>'+ (concentrations||'—') +'</td><td><div class="table-actions"><button class="action" onclick="openProductModal('+js(p.id)+')">Editar</button><button class="action" onclick="deleteProduct('+js(p.id)+')">Excluir</button></div></td></tr>';
+      return '<tr><td><strong>'+esc(p.name)+'</strong></td><td>'+ingredients.map(item=>esc(item.name)).join('<br>')+'</td><td><span class="tag">'+esc(p.formulationCode)+'</span></td><td><span class="phys">● '+esc(p.form||physical(p.formulationCode))+'</span></td><td>'+ (concentrations||'—') +'</td><td><div class="table-actions"><button class="action" onclick="openProductModal('+js(p.id)+')">Editar</button><button class="action" onclick="deleteProduct('+js(p.id)+')">Excluir</button></div></td></tr>';
     }).join('')||'<tr><td colspan="6"><div class="empty-state">'+(queryProducts?'Nenhum produto corresponde à busca.':'Nenhum produto cadastrado. Use “Cadastrar produto” para adicionar o primeiro.')+'</div></td></tr>')+
     '</tbody></table></div>';
 }

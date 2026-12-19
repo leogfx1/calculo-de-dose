@@ -43,6 +43,14 @@ await c.exportXlsx([mobileTestTreatment], async buffer => { mobileXlsxBuffer = b
 assert(mobileXlsxBuffer && (Buffer.isBuffer(mobileXlsxBuffer) || mobileXlsxBuffer instanceof Uint8Array), 'A exportação móvel deve entregar o XLSX em memória ao adaptador Android.');
 
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+const productPageStart = html.indexOf('function productPage(){');
+const productPageEnd = html.indexOf('\nfunction parseCurveNumber(', productPageStart);
+assert(productPageStart >= 0 && productPageEnd > productPageStart, 'A página de produtos deve estar presente.');
+const productPageMarkup = html.slice(productPageStart, productPageEnd);
+assert(productPageMarkup.includes('<th>PRODUTO COMERCIAL</th>'), 'O cabeçalho da coluna de produto comercial deve permanecer.');
+assert(!productPageMarkup.includes('<span class="subcell">Produto comercial</span>'), 'O texto redundante abaixo do nome do produto deve ser removido.');
+assert(productPageMarkup.includes("'<td><strong>'+esc(p.name)+'</strong></td>'"), 'A célula deve exibir apenas o nome comercial, sem uma segunda linha.');
+
 const inlineScripts = [...html.matchAll(new RegExp('<script>([\\s\\S]*?)<\\/script>', 'g'))];
 assert(inlineScripts.length > 0, 'A interface deve conter seu script principal.');
 inlineScripts.forEach((match, i) => new vm.Script(match[1], { filename: `index.html inline script ${i + 1}` }));
