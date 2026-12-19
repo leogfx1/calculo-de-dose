@@ -355,7 +355,7 @@ assert.strictEqual(catalogUi.curve.products[0].id, 'new-product-id', 'O produto 
 assert.strictEqual(catalogUi.curve.products[0].name, 'Produto digitado');
 assert.strictEqual(catalogUi.curve.products[0].formulationCode, 'SC');
 assert.strictEqual(catalogUi.lastSavedProduct.activeIngredients.length, 4, 'A interface deve enviar todos os ingredientes ativos cadastrados.');
-assert.deepStrictEqual(catalogUi.lastSavedProduct.activeIngredients.map(item => item.concentration), ['200', '150', '100', '50'], 'A interface deve enviar a concentração correta de cada ingrediente ativo.');
+assert.strictEqual(JSON.stringify(catalogUi.lastSavedProduct.activeIngredients.map(item => item.concentration)), JSON.stringify(['200', '150', '100', '50']), 'A interface deve enviar a concentração correta de cada ingrediente ativo.');
 assert.strictEqual(catalogUi.lastSavedProduct.activeIngredient, 'Ingrediente A + Ingrediente B + Ingrediente C + Ingrediente D', 'A interface deve gerar o campo legado com todos os ingredientes.');
 assert(html.includes('function pasteEvaluationBlock(event,startRow,startColumn)'), 'A ficha deve permitir colar blocos de dados copiados do Excel.');
 assert(html.includes('function evaluationGridKeydown(event,row,column)'), 'A ficha deve permitir navegação por teclado entre células.');
