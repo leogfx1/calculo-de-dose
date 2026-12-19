@@ -18,6 +18,9 @@ assert(calcPageMarkup.indexOf("${recipientSelector('calc')}") < calcPageMarkup.i
 assert(calcPageMarkup.includes('id="treatment"') && calcPageMarkup.includes('id="volume"') && html.includes('class="recipient-control workflow-recipient"'), 'A primeira etapa deve reunir identificação, volume e recipiente.');
 assert(!calcPageMarkup.slice(calcPageMarkup.indexOf('class="unified-form-footer"')).includes("${recipientSelector('calc')}"), 'O seletor de recipiente não deve ficar isolado no rodapé da calculadora.');
 assert(calcPageMarkup.includes('onclick="addTreatment()"') && calcPageMarkup.includes('Tratamentos adicionados'), 'A ação atual de adicionar tratamento e a lista do protocolo devem continuar funcionando.');
+const calcSecondStepEnd=calcPageMarkup.indexOf('</section>',calcPageMarkup.indexOf('<h2>Produtos do tratamento</h2>'));
+const calcActionStart=calcPageMarkup.indexOf('class="workflow-action-row"',calcSecondStepEnd);
+assert(calcSecondStepEnd>=0&&calcActionStart>calcSecondStepEnd, 'O botão da calculadora deve ficar em uma linha separada, imediatamente abaixo da caixa 2.');
 assert((calcPageMarkup.match(/class="workflow-step-number"/g)||[]).length===2, 'A calculadora deve ter duas etapas numeradas.');
 
 
@@ -62,7 +65,10 @@ assert(curvePageMarkup.includes('class="unified-formula"') && curvePageMarkup.in
 assert(curvePageMarkup.indexOf('id="curve-product-rows"') < curvePageMarkup.indexOf('class="curve-shared-area workflow-curve-parameters"'), 'Os parâmetros da curva devem aparecer abaixo do bloco de produtos.');
 const curveParametersMarkup = curvePageMarkup.slice(curvePageMarkup.indexOf('class="curve-shared-area workflow-curve-parameters"'), curvePageMarkup.indexOf('class="workflow-submit-row"'));
 assert(curveParametersMarkup.includes('id="curve-factors"') && !curveParametersMarkup.includes('id="curve-volume"'), 'A terceira etapa deve conter os fatores, sem duplicar o volume informado no primeiro bloco.');
-assert(curvePageMarkup.includes('class="workflow-submit-row"') && curvePageMarkup.includes('Adicionar tratamento à lista') && !curvePageMarkup.slice(curvePageMarkup.indexOf('class="workflow-submit-row"')).includes("${recipientSelector('curve')}"), 'A ação de calcular deve aparecer depois dos parâmetros, sem deslocar o recipiente para o rodapé.');
+const curveThirdStepEnd=curvePageMarkup.indexOf('</section>',curvePageMarkup.indexOf('class="workflow-step-parameters"'));
+const curveActionStart=curvePageMarkup.indexOf('class="workflow-action-row"',curveThirdStepEnd);
+assert(curveThirdStepEnd>=0&&curveActionStart>curveThirdStepEnd, 'O botão da DRC deve ficar em uma linha separada, imediatamente abaixo da caixa 3.');
+assert(curvePageMarkup.includes('onclick="calculateDoseCurve()"') && curvePageMarkup.includes('＋ Adicionar tratamento à lista'), 'O botão da DRC deve ter o mesmo texto da calculadora de dose.');
 assert(curvePageMarkup.includes('<div id="curve-output-root">${curveResultsPanel()}</div>'), 'A seção de curvas calculadas deve continuar presente abaixo do formulário.');
 assert(html.includes("const treatment=String(curve.treatment||'').trim();") && html.includes('return {id:makeCurveId(),treatment,product'), 'A identificação preenchida deve acompanhar os resultados calculados.');
 assert(html.includes('record.treatment?esc(record.treatment)'), 'Os resultados devem identificar o tratamento informado.');

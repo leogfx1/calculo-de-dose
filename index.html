@@ -88,6 +88,8 @@ html[data-theme="dark"] .topbtn,html[data-theme="dark"] .secondary,html[data-the
 .workflow-product-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:9px}
 .workflow-submit-row{display:flex;align-items:center;justify-content:flex-end;gap:14px;margin-top:2px;padding:0 2px}
 .workflow-submit-row .unified-submit{min-width:150px}
+.workflow-action-row{display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:0 2px;margin-top:0}
+.workflow-action-row .unified-submit{min-width:210px}
 .workflow-curve-parameters{margin-top:0;padding-top:0;border-top:0}
 .workflow-curve-parameters .curve-shared-fields{grid-template-columns:minmax(0,1fr)}
 .workflow-curve-parameters .curve-factor-input{max-width:100%}
@@ -107,6 +109,8 @@ html[data-theme="dark"] .topbtn,html[data-theme="dark"] .secondary,html[data-the
   .workflow-product-footer,.workflow-submit-row{align-items:flex-start;flex-direction:column}
   .workflow-submit-row{gap:9px}
   .workflow-submit-row .unified-submit{width:100%}
+  .workflow-action-row{align-items:stretch;flex-direction:column;gap:8px}
+  .workflow-action-row .unified-submit{width:100%}
 }
 
 .unified-form{padding:15px 17px 13px;min-width:0}
@@ -898,9 +902,12 @@ function calcPage(){
         <div class="unified-product-rows" id="unified-product-rows">${rows}</div>
         <div class="unified-form-footer">
           <button class="unified-add-product" onclick="addProductRow()" ${F.products.length>=3?'disabled':''}>＋ Adicionar outro produto</button>
-          <div class="unified-form-footer-actions"><span class="unified-hint">O tratamento será incluído na lista abaixo.</span><button class="primary unified-submit" onclick="addTreatment()">＋ Adicionar tratamento à lista</button></div>
         </div>
       </section>
+      <div class="workflow-action-row">
+        <span class="unified-hint">O tratamento será incluído na lista abaixo.</span>
+        <button class="primary unified-submit" onclick="addTreatment()">＋ Adicionar tratamento à lista</button>
+      </div>
     </div>
     <section class="card unified-list">
       <div class="unified-list-head"><div class="unified-list-title">Tratamentos adicionados <small id="unified-session-count">${S.db.sessionResults.length} no protocolo</small></div>
@@ -1182,11 +1189,11 @@ function curvePage(){
           </div>
           <div class="curve-factor-tools"><button class="curve-preset" onclick="setCurvePreset('0; 0,25; 0,5; 1; 2; 4; 8')">Restaurar padrão</button></div>
         </div>
-        <div class="workflow-submit-row">
-          <span class="unified-hint">Os resultados aparecerão em “Curvas calculadas” abaixo.</span>
-          <button class="primary unified-submit" onclick="calculateDoseCurve()">＋ Adicionar tratamento à lista</button>
-        </div>
       </section>
+      <div class="workflow-action-row">
+        <span class="unified-hint">Os resultados aparecerão em “Curvas calculadas” abaixo.</span>
+        <button class="primary unified-submit" onclick="calculateDoseCurve()">＋ Adicionar tratamento à lista</button>
+      </div>
     </div>
     <div id="curve-output-root">${curveResultsPanel()}</div>
     <button class="calc-help-fab" type="button" onclick="openCalculationHelp('curve')" aria-label="Como é calculada a curva?" title="Entenda os cálculos"><span>?</span></button>
