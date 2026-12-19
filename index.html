@@ -383,7 +383,8 @@ const blank=()=>({name:'',formulationCode:'',dose:''});
 let S=null,page='home',edit={},modalTargetIndex=null,detailId=null,queryHistory='',queryProducts='',querySession='',formulationFilter='all',expandedProtocolId=null,saveProtocolModal=false,saveProtocolName='';
 let F={treatment:'',volume:'200',products:[blank()]};
 let conv={state:'Líquido',basis:'ia',unit:'g/L',ia:'',conc:'',out:null};
-let curve={productName:'',formulationCode:'',referenceDose:'',volume:'200',factors:'0; 0,25; 0,5; 1; 2; 4; 8',results:[],computedProduct:null};
+const blankCurveProduct=()=>({name:'',formulationCode:'',referenceDose:''});
+let curve={products:[blankCurveProduct()],volume:'200',factors:'0; 0,25; 0,5; 1; 2; 4; 8'};
 let curveRuns=[],expandedCurveRunId=null,saveCurveProtocolModal=false,saveCurveProtocolName='',historyTab='application',expandedCurveProtocolId=null,expandedSavedCurveId=null;
 let selectedContainer='100';
 const labels={home:'Início',calc:'Calculadoras',curve:'Curva dose-resposta',evaluations:'Ficha de avaliação',conversion:'Conversor de dose',products:'Produtos cadastrados',history:'Protocolos salvos'};
@@ -661,65 +662,123 @@ function parseCurveNumber(value,label){
   if(!Number.isFinite(number))throw new Error(`Valor inválido em ${label}.`);
   return number;
 }
-function setCurveProductName(value){
-  const previous=curve.productId||'';
-  curve.productName=value;
+function setCurveProductName(index,value){
+  const product=curve.products[index];if(!product)return;
+  const previousId=product.id||'';
+  product.name=value;
   const found=S.db.products.find(p=>p.name.trim().toLowerCase()===String(value).trim().toLowerCase());
-  if(found){curve.productId=found.id;curve.productName=found.name;curve.formulationCode=S.aliases[found.formulationCode]==='WG'?'WG':found.formulationCode;}
-  else{curve.productId='';if(previous)curve.formulationCode='';}
-  updateCurveProductUI();curve.results=[];curve.computedProduct=null;renderCurveOutput();
+  if(found){
+    product.id=found.id;product.name=found.name;
+    product.formulationCode=S.aliases[found.formulationCode]==='WG'?'WG':found.formulationCode;
+    product.activeIngredient=found.activeIngredient||'';
+  }else{
+    product.id='';product.activeIngredient='';
+    if(previousId)product.formulationCode='';
+  }
+  updateCurveProductRowUI(index);renderCurveSummary();
 }
-function setCurveFormulation(value){curve.formulationCode=value;curve.results=[];curve.computedProduct=null;updateCurveProductUI();renderCurveOutput()}
-function updateCurveProductUI(){
-  const select=$('curve-formulation'),badge=$('curve-physical'),doseLabel=$('curve-reference-label'),doseUnit=$('curve-reference-unit');
-  const solid=isSolid(curve.formulationCode);
-  if(select)select.value=curve.formulationCode||'';
-  if(badge){badge.textContent=curve.formulationCode?(solid?'SÓLIDO':'LÍQUIDO'):'Selecione';badge.className='curve-state'+(solid?' solid':'')+(curve.formulationCode?'':' pending');}
-  if(doseLabel)doseLabel.textContent=`Dose comercial de referência (1×) · ${solid?'g/ha':'L/ha'}`;
-  if(doseUnit)doseUnit.textContent=solid?'g/ha':'L/ha';
+function setCurveFormulation(index,value){
+  const product=curve.products[index];if(!product)return;
+  product.formulationCode=value;renderCurveSummary();updateCurveProductRowUI(index);
+}
+function setCurveProductDose(index,value){
+  const product=curve.products[index];if(!product)return;
+  product.referenceDose=value;renderCurveSummary();
+}
+function updateCurveProductRowUI(index){
+  const product=curve.products[index];if(!product)return;
+  const solid=isSolid(product.formulationCode);
+  const select=$('curve-formulation-'+index),badge=$('curve-physical-'+index);
+  const label=$('curve-reference-label-'+index),unit=$('curve-reference-unit-'+index),dose=$('curve-reference-'+index);
+  if(select)select.value=product.formulationCode||'';
+  if(badge){badge.textContent=product.formulationCode?(solid?'SÓLIDO':'LÍQUIDO'):'Selecione';badge.className='curve-state'+(solid?' solid':'')+(product.formulationCode?'':' pending');}
+  if(label)label.textContent='Dose de referência (1×) · '+(solid?'g/ha':'L/ha');
+  if(unit)unit.textContent=solid?'g/ha':'L/ha';
+  if(dose)dose.placeholder=solid?'Ex.: 50':'Ex.: 0,6';
+}
+function addCurveProductRow(){
+  if(curve.products.length>=3){toast('A curva permite até três produtos por conjunto.');return}
+  curve.products.push(blankCurveProduct());draw();
+}
+function removeCurveProductRow(index){
+  if(curve.products.length<=1)return;
+  curve.products.splice(index,1);draw();
 }
 function setCurveField(key,value){
-  curve[key]=value;curve.results=[];curve.computedProduct=null;renderCurveOutput();
-  const dose=$('curve-summary-dose'),volume=$('curve-summary-volume');
-  if(dose)dose.innerHTML=`${curve.referenceDose?esc(curve.referenceDose):'—'} <span style="font-size:10px;color:var(--muted)">${isSolid(curve.formulationCode)?'g/ha':'L/ha'}</span>`;
-  if(volume)volume.innerHTML=`${esc(curve.volume||'—')} <span style="font-size:10px;color:var(--muted)">L/ha</span>`;
+  if(!['volume','factors'].includes(key))return;
+  curve[key]=value;renderCurveOutput();renderCurveSummary();
+  const count=$('curve-factor-count');
+  if(count)count.textContent=String(curve.factors||'').split(';').filter(x=>x.trim()).length+' níveis configurados';
 }
-function setCurvePreset(value){curve.factors=value;$('curve-factors').value=value;curve.results=[];curve.computedProduct=null;renderCurveOutput()}
+function setCurvePreset(value){
+  curve.factors=value;
+  const input=$('curve-factors');if(input)input.value=value;
+  renderCurveOutput();renderCurveSummary();
+}
+function curveSummaryMarkup(){
+  const products=curve.products||[];
+  const productItems=products.map((p,i)=>{
+    const unit=isSolid(p.formulationCode)?'g/ha':'L/ha';
+    const name=String(p.name||'Produto '+(i+1)).trim();
+    const dose=String(p.referenceDose||'').trim();
+    return '<div class="curve-summary-product"><strong>'+esc(name||('Produto '+(i+1)))+'</strong><span>'+(dose?esc(dose)+' '+unit:'Dose 1× não informada')+'</span></div>';
+  }).join('');
+  const factorCount=String(curve.factors||'').split(';').filter(x=>x.trim()).length;
+  return '<div class="curve-summary-box"><strong>Produtos ('+products.length+')</strong><div class="curve-summary-products">'+productItems+'</div></div>'+
+    '<div class="curve-summary-stats"><div class="curve-stat"><div class="curve-stat-label">NÍVEIS POR PRODUTO</div><div class="curve-stat-value">'+factorCount+'</div></div><div class="curve-stat"><div class="curve-stat-label">VOLUME DE CALDA</div><div class="curve-stat-value">'+esc(curve.volume||'—')+' <span style="font-size:10px;color:var(--muted)">L/ha</span></div></div></div>'+
+    '<div class="curve-summary-box"><strong>Parâmetros compartilhados</strong><p>Todos os produtos usam a mesma sequência de fatores e o mesmo volume de calda.</p><p>A dose de referência e a formulação são definidas separadamente para cada produto.</p></div>';
+}
+function renderCurveSummary(){
+  const output=$('curve-summary-content');
+  if(output)output.innerHTML=curveSummaryMarkup();
+}
 function makeCurveId(){return 'curve-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8)}
 function calculateDoseCurve(){
   try{
-    const productName=String(curve.productName||'').trim();
-    if(!productName)throw new Error('Informe ou selecione o produto comercial.');
-    const form=String(curve.formulationCode||'').trim();
-    if(!form)throw new Error('Selecione a formulação do produto.');
-    const physicalState=physical(form);
-    if(!physicalState)throw new Error('Não foi possível identificar se a formulação é líquida ou sólida.');
-    const referenceDose=parseCurveNumber(curve.referenceDose,'a dose de referência');
     const sprayVolume=parseCurveNumber(curve.volume,'o volume de calda');
-    if(referenceDose<=0)throw new Error('A dose de referência deve ser maior que zero.');
     if(sprayVolume<=0)throw new Error('O volume de calda deve ser maior que zero.');
     const raw=String(curve.factors||'').split(';').map(x=>x.trim()).filter(Boolean);
     if(raw.length<2)throw new Error('Informe pelo menos dois fatores, separados por ponto e vírgula.');
-    const factors=raw.map((x,i)=>parseCurveNumber(x,`o fator ${i+1}`));
+    const factors=raw.map((x,i)=>parseCurveNumber(x,'o fator '+(i+1)));
     if(factors.some(x=>x<0))throw new Error('Os fatores da curva não podem ser negativos.');
     const unique=new Set(factors.map(x=>Number(x.toPrecision(12))));
     if(unique.size!==factors.length)throw new Error('Há fatores repetidos na sequência.');
     factors.sort((a,b)=>a-b);
-    const solid=physicalState==='Sólido',productUnit=solid?'g':'mL',doseUnit=solid?'g/ha':'L/ha';
-    const results=factors.map(factor=>{
-      const dose=referenceDose*factor;
-      const q100=dose*(solid?0.1:100)/sprayVolume;
-      const q2000=dose*(solid?2:2000)/sprayVolume;
-      return {factor,dose,q100,q2000,unit:productUnit,doseUnit,control:factor===0};
+    if(!Array.isArray(curve.products)||!curve.products.length)throw new Error('Adicione pelo menos um produto.');
+    const prepared=curve.products.map((entry,index)=>{
+      const productName=String(entry.name||'').trim();
+      if(!productName)throw new Error('Informe o produto comercial do Produto '+(index+1)+'.');
+      const form=String(entry.formulationCode||'').trim();
+      if(!form)throw new Error('Selecione a formulação de '+productName+'.');
+      const physicalState=physical(form);
+      if(!physicalState)throw new Error('Não foi possível identificar o estado físico de '+productName+'.');
+      const referenceDose=parseCurveNumber(entry.referenceDose,'a dose de referência de '+productName);
+      if(referenceDose<=0)throw new Error('A dose de referência de '+productName+' deve ser maior que zero.');
+      return {...entry,name:productName,formulationCode:form,physicalState,referenceDose};
     });
-    const product={name:productName,formulationCode:form,physicalState,referenceDose,sprayVolume,doseUnit,unit:productUnit};
-    const record={id:makeCurveId(),product,factors:raw.map(x=>parseCurveNumber(x,'fator')),results,createdAt:new Date().toISOString()};
-    curveRuns.unshift(record);expandedCurveRunId=record.id;
+    if(prepared.length>3)throw new Error('Adicione no máximo três produtos por conjunto de curvas.');
+    const records=prepared.map(entry=>{
+      const solid=entry.physicalState==='Sólido',productUnit=solid?'g':'mL',doseUnit=solid?'g/ha':'L/ha';
+      const results=factors.map(factor=>{
+        const dose=entry.referenceDose*factor;
+        const q100=dose*(solid?0.1:100)/sprayVolume;
+        const q2000=dose*(solid?2:2000)/sprayVolume;
+        return {factor,dose,q100,q2000,unit:productUnit,doseUnit,control:factor===0};
+      });
+      const product={
+        name:entry.name,activeIngredient:entry.activeIngredient||'',
+        formulationCode:entry.formulationCode,physicalState:entry.physicalState,
+        referenceDose:entry.referenceDose,sprayVolume,doseUnit,unit:productUnit
+      };
+      return {id:makeCurveId(),product,factors:factors.slice(),results,createdAt:new Date().toISOString()};
+    });
+    curveRuns=[...records,...curveRuns];
+    expandedCurveRunId=records[0]?.id||null;
     const nextVolume=curve.volume,nextFactors=curve.factors;
-    curve={productName:'',formulationCode:'',referenceDose:'',volume:nextVolume,factors:nextFactors,results:[],computedProduct:null};
+    curve={products:[blankCurveProduct()],volume:nextVolume,factors:nextFactors};
     draw();
-    toast(`${results.length} níveis calculados para ${productName}. Adicione outro herbicida ou salve o protocolo de curva.`);
-  }catch(error){toast(error.message||'Não foi possível calcular a curva.');}
+    toast(records.length+' curva(s) calculada(s), com '+factors.length+' níveis por produto. Os resultados foram adicionados à lista.');
+  }catch(error){toast(error.message||'Não foi possível calcular as curvas.');}
 }
 function curveResultCard(record,expanded,mode='current'){
   const product=record.product||record.computedProduct||{};
