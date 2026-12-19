@@ -1,7 +1,7 @@
 // Cálculos do WeedLab (porte fiel de calculo_dose_core.py).
 const isNodeRuntime = typeof process !== 'undefined' && !!process.versions?.node;
 const fs = isNodeRuntime ? require('fs') : null;
-const crypto = isNodeRuntime ? require('crypto') : null;
+const nodeCrypto = isNodeRuntime ? require('crypto') : null;
 const ExcelJS = isNodeRuntime ? require('exceljs-community') : globalThis.ExcelJS;
 if (!ExcelJS) throw new Error('A biblioteca ExcelJS não foi carregada.');
 
@@ -16,7 +16,7 @@ const blocked = {
   PS:'PS indica semente revestida, não uma formulação para cálculo de calda.' };
 const str = v => String(v ?? '').trim();
 const makeId = () => {
-  if (crypto?.randomUUID) return crypto.randomUUID().replace(/-/g, '');
+  if (nodeCrypto?.randomUUID) return nodeCrypto.randomUUID().replace(/-/g, '');
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID().replace(/-/g, '');
   return 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'.replace(/[x]/g, () => Math.floor(Math.random() * 16).toString(16));
 };
