@@ -49,7 +49,7 @@ assert(productPageStart >= 0 && productPageEnd > productPageStart, 'A página de
 const productPageMarkup = html.slice(productPageStart, productPageEnd);
 assert(productPageMarkup.includes('<th>PRODUTO COMERCIAL</th>'), 'O cabeçalho da coluna de produto comercial deve permanecer.');
 assert(!productPageMarkup.includes('<span class="subcell">Produto comercial</span>'), 'O texto redundante abaixo do nome do produto deve ser removido.');
-assert(productPageMarkup.includes("'<td><strong>'+esc(p.name)+'</strong></td>'"), 'A célula deve exibir apenas o nome comercial, sem uma segunda linha.');
+assert(productPageMarkup.includes("'<td><strong>'+esc(p.name)+'</strong></td><td>'"), 'A célula deve exibir apenas o nome comercial, sem uma segunda linha.');
 
 const inlineScripts = [...html.matchAll(new RegExp('<script>([\\s\\S]*?)<\\/script>', 'g'))];
 assert(inlineScripts.length > 0, 'A interface deve conter seu script principal.');
