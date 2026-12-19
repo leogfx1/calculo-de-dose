@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const vm = require('vm');
 const esbuild = require('esbuild');
 
 const root = path.resolve(__dirname, '..');
@@ -13,7 +14,14 @@ async function main() {
   fs.rmSync(webDir, { recursive: true, force: true });
   fs.mkdirSync(webDir, { recursive: true });
   copyFile('index.html', path.join(webDir, 'index.html'));
-  copyFile('core.js', path.join(webDir, 'core.js'));
+
+  // Keep the shared core's top-level const/let declarations out of the
+  // HTML application's global lexical scope (which also declares names
+  // such as S and fmt). The public API remains available on window.
+  const coreSource = fs.readFileSync(path.join(root, 'core.js'), 'utf8');
+  const isolatedCore = '(function () {\n' + coreSource + '\n})();\n';
+  fs.writeFileSync(path.join(webDir, 'core.js'), isolatedCore, 'utf8');
+
   fs.cpSync(path.join(root, 'assets'), path.join(webDir, 'assets'), { recursive: true });
 
   const excelBundle = path.join(root, 'node_modules', 'exceljs-community', 'dist', 'exceljs.min.js');
@@ -35,6 +43,12 @@ async function main() {
   const bridgeScripts = '<script src="./exceljs.min.js"></script>\n<script src="./core.js"></script>\n<script src="./mobile-runtime.js"></script>\n<script>\nconst $=id=>document.getElementById(id);';
   if (!html.includes(appScript)) throw new Error('Ponto de inserção dos scripts Android não encontrado.');
   html = html.replace(appScript, bridgeScripts);
+
+  // Catch duplicate top-level declarations between the shared core and UI
+  // before packaging; this was previously hidden by the successful APK build.
+  const inlineAppScript = html.match(/<script>\s*([\s\S]*?)<\/script>/i)?.[1];
+  if (!inlineAppScript) throw new Error('Script principal da interface não encontrado.');
+  new vm.Script(isolatedCore + '\n' + inlineAppScript, { filename: 'weedlab-android-app.js' });
 
   const viewportOld = '<meta name="viewport" content="width=device-width, initial-scale=1">';
   const viewportNew = '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">';
@@ -74,7 +88,7 @@ button,input,select{touch-action:manipulation}
 `;
   html = html.replace('</style>', androidCss + '\\n</style>');
   fs.writeFileSync(path.join(webDir, 'index.html'), html, 'utf8');
-  console.log('Preparação Android concluída: www/ criado e runtime móvel compilado.');
+  console.log('Preparação Android concluída: www/ criado, runtime móvel compilado e scripts validados.');
 }
 main().catch(error => {
   console.error(error);
