@@ -81,6 +81,7 @@ assert(html.includes('<div class="sidebar-footer">') && html.includes('class="th
 assert(html.includes('.sidebar-footer{margin-top:auto;') && html.includes('id="theme-label"'), 'O controle de tema deve ficar ancorado à parte inferior da barra lateral e manter a atualização do rótulo.');
 assert(html.includes('<div class="brandmark"><span class="brandmark-letter" aria-hidden="true">W</span></div>'), 'A marca lateral deve usar o W do ícone exibido na barra superior do WeedLab.');
 assert(html.includes('.brandmark-letter{font:850 21px/1'), 'O W da marca deve preservar o bloco azul original e ter proporção adequada.');
+assert(html.includes('.windowbar{height:34px;flex:none;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:center;'), 'O conjunto do ícone e do nome WeedLab deve ficar centralizado na barra superior.');
 assert(html.includes('Quantidade (mL) = dose (L/ha) × recipiente (mL) ÷ volume de calda (L/ha)'), 'A ajuda da calculadora deve explicar o cálculo para produtos líquidos.');
 assert(html.includes('Quantidade (g) = dose (g/ha) × recipiente (L) ÷ volume de calda (L/ha)'), 'A ajuda da calculadora deve explicar o cálculo para produtos sólidos.');
 assert(html.includes('Dose calculada = dose de referência × fator'), 'A ajuda da curva deve explicar como os fatores geram cada dose.');
