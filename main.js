@@ -163,10 +163,10 @@ const actions = {
     const sheet = db.evaluationSheets.find(item => item.id === d.id);
     if (!sheet) throw new Error('Ficha de avaliação não encontrada.');
     const base = String(sheet.title || 'Ficha_de_avaliacao').replace(/[\\/:*?"<>|]/g, '_');
-    const target = askSave(base + '_Dados_R.xlsx', xlsx);
+    const target = askSave(base + '_AgroR.xlsx', xlsx);
     if (target) {
       await core.exportEvaluationR(sheet, target);
-      return 'Planilha para análise no R salva.';
+      return 'Planilha compatível com o AgroR Shiny App salva. Escolha a aba da variável e época que deseja analisar.';
     }
   },
 

@@ -884,7 +884,7 @@ function refreshEvaluationFactorControls(){
 function setEvaluationFactorName(index,value){evaluationCreate.factors[index].name=value;refreshEvaluationFactorControls()}
 function setEvaluationFactorLevels(index,value){evaluationCreate.factors[index].levelsText=value;evaluationCreate.factorAssignments=[];refreshEvaluationFactorControls()}
 function addEvaluationFactor(){
-  if(evaluationCreate.factors.length>=5)return;
+  if(evaluationCreate.factors.length>=3)return;
   const index=evaluationCreate.factors.length;
   evaluationCreate.factors.push({name:'Fator '+String.fromCharCode(65+index),levelsText:''});evaluationCreate.factorAssignments=[];draw();
 }
@@ -927,7 +927,7 @@ function evaluationFactorialConfiguration(){
   const countSummary=levelsValid?combinationCount+' combinações possíveis'+(protocol?' · '+treatments.length+' tratamentos no protocolo':' · '+combinationCount+' tratamentos serão criados'):'informe pelo menos dois níveis por fator';
   const protocolWarning=protocol&&levelsValid&&treatments.length!==combinationCount?'<div class="eval-empty-note">O protocolo vinculado possui '+treatments.length+' tratamentos, mas os fatores geram '+combinationCount+' combinações. Não é possível fazer a associação automática com quantidades diferentes.</div>':'';
   const tooMany=factors.length>=2&&factors.every(f=>f.name&&f.levels.length>=2)&&!combinationCount?'<div class="eval-empty-note">O fatorial excede o limite de 100 tratamentos. Reduza o número de níveis.</div>':'';
-  return '<div class="field full"><div class="shortcut-heading"><div><div class="sectiontitle">Configuração fatorial</div><div class="sectionhint">Informe os fatores e os níveis que compõem cada tratamento.</div></div><button class="evaluation-create-link" onclick="addEvaluationFactor()" '+(evaluationCreate.factors.length>=5?'disabled':'')+'>＋ Adicionar fator</button></div>'+
+  return '<div class="field full"><div class="shortcut-heading"><div><div class="sectiontitle">Configuração fatorial</div><div class="sectionhint">Informe de dois a três fatores e seus níveis. O AgroR Shiny App permite até três fatores.</div></div><button class="evaluation-create-link" onclick="addEvaluationFactor()" '+(evaluationCreate.factors.length>=3?'disabled':'')+'>＋ Adicionar fator</button></div>'+
     '<div class="modalgrid">'+evaluationCreate.factors.map((factor,i)=>'<div class="card" style="padding:10px"><div class="field"><label>Nome do fator '+(i+1)+'</label><input value="'+esc(factor.name)+'" placeholder="Ex.: Herbicida" onchange="setEvaluationFactorName('+i+',this.value)"></div><div class="field" style="margin-top:8px"><label>Níveis (separados por ponto e vírgula)</label><input value="'+esc(factor.levelsText)+'" placeholder="Ex.: A1; A2; A3" onchange="setEvaluationFactorLevels('+i+',this.value)"></div>'+(evaluationCreate.factors.length>2?'<button class="action" onclick="removeEvaluationFactor('+i+')">Remover fator</button>':'')+'</div>').join('')+'</div>'+
     '<div class="shortcut-heading"><div><div class="sectiontitle">Combinação por tratamento</div><div class="sectionhint" id="eval-factor-summary">'+countSummary+'</div></div><button id="eval-factor-auto-btn" class="evaluation-create-link" onclick="assignEvaluationFactorCombinations()" '+(!levelsValid?'disabled':'')+'>'+buttonLabel+'</button></div>'+
     (levelsValid?'<div class="eval-preview-list"><table class="table" style="min-width:100%"><thead><tr><th>Tratamento</th>'+factors.map(f=>'<th>'+esc(f.name)+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="eval-empty-note">Informe o nome e pelo menos dois níveis para cada fator. Depois, gere as combinações automaticamente.</div>')+
@@ -1078,7 +1078,7 @@ function evaluationsPage(){
     <div class="evaluation-list">${sheets.map(sheet=>`<section class="card evaluation-card">
       <div class="evaluation-card-icon"><svg viewBox="0 0 24 24"><path d="M8 4h8M8 8h8M8 12h8M8 16h5M5 2h14a2 2 0 0 1 2 2v16l-9-3-9 3V4a2 2 0 0 1 2-2z"/></svg></div>
       <div class="evaluation-card-copy"><div class="evaluation-card-title">${esc(sheet.title)}</div><div class="evaluation-card-meta">${esc(sheet.species||'Espécie não informada')} · ${esc(sheet.crop||'Cultura não informada')} · ${sheet.repetitions} repetições · ${(sheet.treatments||[]).length} tratamentos${sheet.factorial?' · Fatorial '+sheet.factorial.factors.map(f=>f.levels.length).join(' × '):''}</div>${sheet.protocolId?'<div class="evaluation-card-link">Vinculada ao protocolo: '+esc(sheet.protocolName)+'</div>':'<div class="evaluation-card-meta">Ficha sem protocolo vinculado</div>'}</div>
-      <div class="evaluation-card-actions"><button class="secondary" onclick="openEvaluation(${js(sheet.id)})">Abrir avaliação</button><button class="secondary" onclick="exportEvaluationR(${js(sheet.id)})">Excel para R</button><button class="secondary" onclick="deleteEvaluationSheet(${js(sheet.id)})">Excluir</button></div>
+      <div class="evaluation-card-actions"><button class="secondary" onclick="openEvaluation(${js(sheet.id)})">Abrir avaliação</button><button class="secondary" onclick="exportEvaluationR(${js(sheet.id)})">Excel para AgroR</button><button class="secondary" onclick="deleteEvaluationSheet(${js(sheet.id)})">Excluir</button></div>
     </section>`).join('')||'<section class="card"><div class="empty-state">Nenhuma ficha de avaliação foi criada ainda. Use “Nova ficha” ou crie uma ficha a partir de um protocolo salvo.</div></section>'}</div>`;
 }
 function evaluationExpandedPage(sheet){
@@ -1107,7 +1107,7 @@ function evaluationExpandedPage(sheet){
   return `<div class="eval-fullscreen">
     <div class="eval-full-header">
       <div class="eval-full-title"><div class="eval-full-title-icon"><svg viewBox="0 0 24 24"><path d="M8 4h8M8 8h8M8 12h8M8 16h5M5 2h14a2 2 0 0 1 2 2v16l-9-3-9 3V4a2 2 0 0 1 2-2z"/></svg></div><div><h1>Ficha de avaliação › ${esc(sheet.title)}</h1><div class="eval-full-sub">${esc(sheet.species||'Espécie não informada')} · ${esc(sheet.crop||'Cultura não informada')} · ${esc(sheet.design)} · ${sheet.repetitions} repetições · ${sheet.treatments.length} tratamentos${sheet.factorial?' · Fatorial '+sheet.factorial.factors.map(f=>f.levels.length).join(' × '):''}${sheet.protocolId?' · Protocolo: '+esc(sheet.protocolName):''}</div></div></div>
-      <div class="eval-full-actions"><button class="secondary" onclick="activeEvaluationId=null;draw()">Voltar à ficha</button><button class="secondary" onclick="exportEvaluationR(${js(sheet.id)})">Excel para R</button><button class="primary" onclick="saveCurrentEvaluation()">Salvar</button></div>
+      <div class="eval-full-actions"><button class="secondary" onclick="activeEvaluationId=null;draw()">Voltar à ficha</button><button class="secondary" onclick="exportEvaluationR(${js(sheet.id)})">Excel para AgroR</button><button class="primary" onclick="saveCurrentEvaluation()">Salvar</button></div>
     </div>
     <div class="eval-controls">
       <div class="field"><label for="eval-active-variable">Variável</label><select id="eval-active-variable" onchange="setEvaluationVariable(this.value)">${variableGroups}</select></div>
