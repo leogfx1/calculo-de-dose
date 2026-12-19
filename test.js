@@ -28,7 +28,10 @@ assert(html.includes("recipientSelector('calc')") && html.includes("recipientSel
 assert(html.includes("const locked=isCurve?(curveRuns.length>0):(S?.db?.sessionResults||[]).length>0;") && html.includes('recipient-locked'), 'O recipiente deve ficar fixo depois que o primeiro item do protocolo for adicionado.');
 assert(html.includes('class="recipient-select"') && html.includes('.recipient-select{height:29px'), 'O seletor de recipiente deve ser compacto.');
 assert(calcPageMarkup.includes('Adicionar tratamento à lista'), 'O botão da calculadora deve explicar que adiciona o tratamento à lista.');
-assert(html.includes('Calcular e adicionar curvas'), 'O botão da curva deve explicar que gera e adiciona as curvas.');
+assert(html.includes('＋ Adicionar tratamento à lista'), 'O botão da DRC deve usar o mesmo texto da calculadora de dose.');
+assert(html.includes('.workflow-step:not(.workflow-step-parameters) .workflow-step-number{width:25px;height:25px;border-radius:7px;font-size:10px}'), 'Somente os marcadores 01 e 02 devem ser reduzidos.');
+assert(html.includes('.workflow-step-copy h2{font-size:14px;line-height:1.25;margin:1px 0 4px;font-weight:760}') && html.includes('.workflow-step-copy p{font-size:10px;line-height:1.45;color:var(--muted);margin:0}'), 'Os títulos e descrições das etapas devem manter a tipografia original.');
+assert(html.includes('.workflow-step .unified-submit{height:39px;padding:0 14px;font-size:12px}') && html.includes('.unified-hint{font-size:11px;color:var(--muted2)}'), 'O botão e o texto auxiliar devem manter tamanho legível.');
 assert(html.includes('.unified-list{flex:1 1 auto;min-height:300px') && html.includes('.unified-treatment{min-height:36px'), 'A lista de tratamentos deve ter prioridade visual e linhas mais legíveis.');
 assert(html.includes('.workflow-step-parameters .workflow-curve-parameters{margin:0;padding:0;border:0;display:grid'), 'A seção de parâmetros da curva deve ocupar menos espaço.');
 
@@ -59,7 +62,7 @@ assert(curvePageMarkup.includes('class="unified-formula"') && curvePageMarkup.in
 assert(curvePageMarkup.indexOf('id="curve-product-rows"') < curvePageMarkup.indexOf('class="curve-shared-area workflow-curve-parameters"'), 'Os parâmetros da curva devem aparecer abaixo do bloco de produtos.');
 const curveParametersMarkup = curvePageMarkup.slice(curvePageMarkup.indexOf('class="curve-shared-area workflow-curve-parameters"'), curvePageMarkup.indexOf('class="workflow-submit-row"'));
 assert(curveParametersMarkup.includes('id="curve-factors"') && !curveParametersMarkup.includes('id="curve-volume"'), 'A terceira etapa deve conter os fatores, sem duplicar o volume informado no primeiro bloco.');
-assert(curvePageMarkup.includes('class="workflow-submit-row"') && curvePageMarkup.includes('Calcular e adicionar curvas') && !curvePageMarkup.slice(curvePageMarkup.indexOf('class="workflow-submit-row"')).includes("${recipientSelector('curve')}"), 'A ação de calcular deve aparecer depois dos parâmetros, sem deslocar o recipiente para o rodapé.');
+assert(curvePageMarkup.includes('class="workflow-submit-row"') && curvePageMarkup.includes('Adicionar tratamento à lista') && !curvePageMarkup.slice(curvePageMarkup.indexOf('class="workflow-submit-row"')).includes("${recipientSelector('curve')}"), 'A ação de calcular deve aparecer depois dos parâmetros, sem deslocar o recipiente para o rodapé.');
 assert(curvePageMarkup.includes('<div id="curve-output-root">${curveResultsPanel()}</div>'), 'A seção de curvas calculadas deve continuar presente abaixo do formulário.');
 assert(html.includes("const treatment=String(curve.treatment||'').trim();") && html.includes('return {id:makeCurveId(),treatment,product'), 'A identificação preenchida deve acompanhar os resultados calculados.');
 assert(html.includes('record.treatment?esc(record.treatment)'), 'Os resultados devem identificar o tratamento informado.');
