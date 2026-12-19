@@ -84,7 +84,7 @@ assert(html.includes('openEvaluationCreate(${id})'), 'Protocolos de aplicação 
 assert(html.includes("openEvaluationCreate(${id},'curve')"), 'Protocolos de curva salvos também devem oferecer criação de ficha.');
 assert(html.includes('function addCurveProductRow()'), 'A curva deve permitir adicionar outros produtos.');
 assert(html.includes('Parâmetros da curva <span>(compartilhados)</span>'), 'A sequência de fatores deve ser compartilhada entre produtos.');
-assert(html.includes('function curveProtocolEvaluationTreatments(protocol)'), 'A interface deve preparar cada nível de curva como um tratamento.');
+assert(html.includes('function evaluationCurveTreatments(protocol)'), 'A interface deve preparar cada nível de curva como um tratamento.');
 assert(html.includes('this.value=this.value.replace(/[^0-9.,]/g'), 'Os campos numéricos da curva devem filtrar letras.');
 assert(html.includes('Ficha de avaliação'), 'A ficha deve estar identificada na interface.');
 assert(html.indexOf("curve:'Curva dose-resposta'") < html.indexOf("evaluations:'Ficha de avaliação'"), 'A ficha deve ficar logo abaixo da curva no menu.');
