@@ -6,7 +6,7 @@ const inlineScripts = [...html.matchAll(new RegExp('<script>([\\s\\S]*?)<\\/scri
 assert(inlineScripts.length > 0, 'A interface deve conter seu script principal.');
 inlineScripts.forEach((match, i) => new vm.Script(match[1], { filename: `index.html inline script ${i + 1}` }));
 const curvePageStart = html.indexOf('function curvePage()');
-const curvePageEnd = html.indexOf('\\nconst evaluationVariables', curvePageStart);
+const curvePageEnd = html.indexOf('\nconst evaluationVariables', curvePageStart);
 assert(curvePageStart >= 0 && curvePageEnd > curvePageStart, 'A tela da curva dose-resposta deve estar presente.');
 const curvePageMarkup = html.slice(curvePageStart, curvePageEnd);
 assert(curvePageMarkup.includes('class="unified-product-row"'), 'Os produtos da curva devem usar o mesmo padrão de linhas da calculadora.');
