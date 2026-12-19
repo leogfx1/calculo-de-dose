@@ -1439,8 +1439,8 @@ function evaluationCreateView(){
     curveProtocols.map(p=>'<option value="'+esc(p.id)+'" '+(selected?.sourceType==='curve'&&selected.id===p.id?'selected':'')+'>'+esc(p.name)+'</option>').join('');
   const protocolSelection=
     '<div class="field full eval-protocol-intro"><label>Vincular protocolo (opcional)</label><small>Selecione um dos protocolos abaixo. A escolha de um deles desmarca automaticamente o outro.</small></div>'+
-    '<div class="field"><label for="eval-application-protocol">Protocolo de aplicação</label><select id="eval-application-protocol" onchange="setEvaluationProtocolChoice(\\'application\\',this.value)">'+applicationOptions+'</select><small>Importa os tratamentos, produtos e doses do protocolo de aplicação.</small></div>'+
-    '<div class="field"><label for="eval-curve-protocol">Protocolo de curva dose-resposta</label><select id="eval-curve-protocol" onchange="setEvaluationProtocolChoice(\\'curve\\',this.value)">'+curveOptions+'</select><small>Importa os níveis calculados da curva como tratamentos, incluindo o nível 0× quando presente.</small></div>';
+    '<div class="field"><label for="eval-application-protocol">Protocolo de aplicação</label><select id="eval-application-protocol" onchange="setEvaluationProtocolChoice(\'application\',this.value)">'+applicationOptions+'</select><small>Importa os tratamentos, produtos e doses do protocolo de aplicação.</small></div>'+
+    '<div class="field"><label for="eval-curve-protocol">Protocolo de curva dose-resposta</label><select id="eval-curve-protocol" onchange="setEvaluationProtocolChoice(\'curve\',this.value)">'+curveOptions+'</select><small>Importa os níveis calculados da curva como tratamentos, incluindo o nível 0× quando presente.</small></div>';
   const treatmentPreview=preview.map(t=>'<div class="eval-preview-item"><strong>'+esc(t.treatment||'Tratamento')+'</strong><span>'+esc(evaluationProductDose(t)||'Sem produto cadastrado')+'</span></div>').join('');
   const sourceLabel=selected?.sourceType==='curve'?'Protocolo de curva dose-resposta':'Protocolo de aplicação';
   const sourceDetail=selected?.sourceType==='curve'

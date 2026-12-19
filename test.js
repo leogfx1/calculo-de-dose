@@ -142,7 +142,7 @@ assert.strictEqual(factorUi.evaluationCreate.curveProtocolId, '');
 factorUi.setEvaluationProtocolType('none');
 assert.strictEqual(factorUi.evaluationCreate.protocolType, 'none', 'A origem manual deve ficar separada dos dois tipos de protocolo.');
 assert(html.includes('Vincular protocolo (opcional)') && html.includes('for="eval-application-protocol"') && html.includes('for="eval-curve-protocol"'), 'Os protocolos devem ficar em seletores separados com seus rótulos acima, como na calculadora.');
-assert(html.includes('setEvaluationProtocolChoice(\\'application\\',this.value)') && html.includes('setEvaluationProtocolChoice(\\'curve\\',this.value)'), 'Cada seletor deve atualizar o vínculo de protocolo correspondente.');
+assert(html.includes("setEvaluationProtocolChoice(\\'application\\',this.value)") && html.includes("setEvaluationProtocolChoice(\\'curve\\',this.value)"), 'Cada seletor deve atualizar o vínculo de protocolo correspondente.');
 assert(!html.includes('eval-source-type') && !html.includes('Origem dos tratamentos'), 'Não deve existir um seletor extra de origem antes dos dois protocolos.');
 factorUi.openEvaluationCreate('p1');
 assert.strictEqual(factorUi.evaluationCreate.title, 'Protocolo herbicidas', 'Ao iniciar a ficha diretamente de um protocolo, o nome também deve ser preenchido.');
