@@ -94,8 +94,8 @@ assert(html.includes('function evaluationExpandedPage(sheet)'), 'A ficha deve of
 assert(html.includes('openEvaluationCreate(${id})'), 'Protocolos de aplicação salvos devem permitir criar uma ficha vinculada.');
 assert(html.includes("openEvaluationCreate(${id},'curve')"), 'Protocolos de curva salvos também devem oferecer criação de ficha.');
 assert(html.includes('function addCurveProductRow()'), 'A curva deve permitir adicionar outros produtos.');
-assert(html.includes('Parâmetros da curva <span>(compartilhados)</span>'), 'A sequência de fatores deve ser compartilhada entre produtos.');
-assert(html.includes('onclick="openCurveProductModal(${index})">＋ Cadastrar produto</button>'), 'Cada produto na curva deve oferecer cadastro direto.');
+assert(html.includes('>Compartilhados</span>') && html.includes('id="curve-factors"'), 'A sequência de fatores deve ser compartilhada entre produtos.');
+assert(html.includes('onclick="registerProductForCurve()">＋ Cadastrar produto</button>') && html.includes('function registerProductForCurve()'), 'A tela da curva deve oferecer cadastro direto de produto.');
 assert(html.includes('function openCurveProductModal(index)'), 'O cadastro pela curva deve reaproveitar a janela de cadastro de produtos.');
 assert(html.includes('curve.products[curveTarget]={...curve.products[curveTarget],id:saved.id'), 'Ao salvar pela curva, o produto recém-cadastrado deve ser selecionado no bloco correspondente.');
 const catalogStart = html.indexOf('function openProductModal(');
