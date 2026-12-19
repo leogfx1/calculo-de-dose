@@ -1217,10 +1217,7 @@ function evaluationNumber(value){
   const n=Number(text);return Number.isFinite(n)?n:null;
 }
 function sanitizeEvaluationInput(value){
-  let text=String(value??'').replace(/[^0-9,.]/g,'');
-  const first=text.search(/[,.]/);
-  if(first>=0)text=text.slice(0,first+1)+text.slice(first+1).replace(/[,.]/g,'');
-  return text;
+  return String(value??'').replace(/[^0-9,.]/g,'');
 }
 function evaluationLimit(variableId){
   return ['control','germination','normalseedlings','abnormalseedlings'].includes(variableId)?100:null;
@@ -1228,7 +1225,7 @@ function evaluationLimit(variableId){
 function evaluationCellError(value,variableId){
   const raw=String(value??'').trim();
   if(!raw)return '';
-  if(!/^[0-9]+([,.][0-9]*)?$/.test(raw)||/[,.]$/.test(raw))
+  if(!/^(?:[0-9]+(?:[,.][0-9]+)?|[,.][0-9]+)$/.test(raw))
     return 'Use somente números, com no máximo um separador decimal e ao menos um algarismo depois dele.';
   const number=evaluationNumber(raw);
   if(number===null||!Number.isFinite(number))return 'Informe um número válido.';
@@ -1303,7 +1300,7 @@ function pasteEvaluationBlock(event,startRow,startColumn){
   const raw=event.clipboardData?.getData('text')||'';
   if(!raw)return;
   const lines=raw.replace(/\r/g,'').split('\n');
-  if(lines.length&&lines[lines.length-1]==='')lines.pop();
+  while(lines.length&&lines[lines.length-1]==='')lines.pop();
   const matrix=lines.map(line=>line.split('\t'));
   const variableId=sheet.activeVariable||'control';
   const overflow=startRow+matrix.length>sheet.treatments.length||matrix.some(line=>startColumn+line.length>Number(sheet.repetitions));
@@ -1319,8 +1316,8 @@ function pasteEvaluationBlock(event,startRow,startColumn){
   matrix.forEach((line,row)=>line.forEach((value,column)=>{
     const treatmentIndex=startRow+row,repetitionIndex=startColumn+column;
     const treatment=sheet.treatments[treatmentIndex];
-    if(treatment&&repetitionIndex<Number(sheet.repetitions)&&String(value??'').trim()!=='')
-      evaluationValues(sheet,activeEvaluationPeriodId,treatment.id)[repetitionIndex]=String(value).trim();
+    if(treatment&&repetitionIndex<Number(sheet.repetitions))
+      evaluationValues(sheet,activeEvaluationPeriodId,treatment.id)[repetitionIndex]=String(value??'').trim();
   }));
   draw();
   refreshEvaluationProgress();
