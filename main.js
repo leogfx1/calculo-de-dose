@@ -87,11 +87,13 @@ const actions = {
       const count = Number(d.treatmentCount || 7);
       if (!Number.isInteger(count) || count < 1 || count > 100)
         throw new Error('O número de tratamentos deve estar entre 1 e 100.');
+      const includeWitness = d.includeWitness === true && d.structure !== 'factorial';
       treatments = Array.from({ length: count }, (_, i) => ({
         id: core.makeId(),
-        treatment: `T${i + 1}`,
+        treatment: includeWitness && i === 0 ? 'Testemunha' : `T${includeWitness ? i : i + 1}`,
         products: [],
         manual: true,
+        ...(includeWitness && i === 0 ? { witness: true } : {}),
       }));
     }
     if (!treatments.length) throw new Error('O protocolo não possui tratamentos para importar.');

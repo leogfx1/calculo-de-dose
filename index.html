@@ -1429,10 +1429,11 @@ function evaluationCreateView(){
 async function createEvaluationSheet(){
   try{
     const payload={...evaluationCreate};
+    const protocol=getEvaluationProtocol();
     if(payload.structure==='factorial'){
       const factors=evaluationDraftFactors(),combinationCount=evaluationFactorCombinationCount(factors),combinations=evaluationFactorCombinations(factors);
       if(!combinationCount)throw new Error('Informe pelo menos dois fatores válidos e mantenha o fatorial em até 100 tratamentos.');
-      const treatments=evaluationDraftTreatments(),protocol=getEvaluationProtocol();
+      const treatments=evaluationDraftTreatments();
       if(protocol&&treatments.length!==combinationCount)throw new Error('O protocolo possui '+treatments.length+' tratamentos, mas o fatorial gera '+combinationCount+' combinações.');
       if(!protocol)payload.treatmentCount=combinationCount;
       const assignments=treatments.map((_,i)=>getEvaluationFactorAssignment(i,factors,treatments.length));
@@ -1442,6 +1443,11 @@ async function createEvaluationSheet(){
       if(new Set(assignedKeys).size!==expectedKeys.length||expectedKeys.some(key=>!assignedKeys.includes(key)))throw new Error('As associações não representam todas as combinações fatoriais. Gere novamente as combinações automáticas ou revise os níveis.');
       payload.factors=factors;
       payload.factorAssignments=assignments;
+    }else if(!protocol&&evaluationCreate.protocolType!=='curve'){
+      const count=Math.max(1,Math.min(100,Number(payload.treatmentCount)||7));
+      payload.includeWitness=api.confirm(
+        'Nenhum protocolo de aplicação está vinculado e não foi definida uma testemunha. Deseja incluir “Testemunha” na ficha? Ela ocupará uma das '+count+' posições informadas. Escolha Cancelar para continuar sem testemunha.'
+      );
     }
     const r=await api.run('createEvaluation',payload);
     if(r.error){toast(r.error);return}

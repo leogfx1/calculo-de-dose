@@ -150,6 +150,12 @@ assert.strictEqual(factorUi.evaluationCreate.protocolId, 'p1');
 const mainSource = fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8');
 assert(mainSource.includes('As combinações fatoriais devem estar todas presentes uma única vez.'), 'O backend deve rejeitar combinações fatoriais repetidas ou incompletas.');
 assert(mainSource.includes('core.curveProtocolEvaluationTreatments(protocol)'), 'O backend deve importar os níveis de protocolos de curva como tratamentos.');
+assert(mainSource.includes("const includeWitness = d.includeWitness === true && d.structure !== 'factorial';"), 'A testemunha automática deve ser aplicada apenas a fichas individuais sem protocolo.');
+assert(mainSource.includes("treatment: includeWitness && i === 0 ? 'Testemunha'"), 'A testemunha deve ocupar uma das posições de tratamento sem aumentar a contagem configurada.');
+assert(html.includes("Nenhum protocolo de aplicação está vinculado e não foi definida uma testemunha."), 'A ficha individual sem protocolo deve perguntar se o usuário deseja incluir uma testemunha.');
+assert(html.includes("payload.includeWitness=api.confirm("), 'A decisão do usuário deve ser enviada ao backend na criação da ficha.');
+assert(html.includes("evaluationCreate.protocolType!=='curve'"), 'O aviso de testemunha não deve aparecer para fluxos de curva dose-resposta.');
+assert(html.includes("else if(!protocol&&evaluationCreate.protocolType!=='curve')"), 'O aviso deve ocorrer somente sem protocolo de aplicação vinculado e fora do fatorial.');
 
 assert(html.includes('function evaluationExpandedPage(sheet)'), 'A ficha deve oferecer modo expandido.');
 assert(html.includes('openEvaluationCreate(${id})'), 'Protocolos de aplicação salvos devem permitir criar uma ficha vinculada.');
