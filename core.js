@@ -1,6 +1,9 @@
 // Cálculos do WeedLab (porte fiel de calculo_dose_core.py).
-const fs = require('fs'), crypto = require('crypto');
-const ExcelJS = require('exceljs-community');
+const isNodeRuntime = typeof process !== 'undefined' && !!process.versions?.node;
+const fs = isNodeRuntime ? require('fs') : null;
+const crypto = isNodeRuntime ? require('crypto') : null;
+const ExcelJS = isNodeRuntime ? require('exceljs-community') : globalThis.ExcelJS;
+if (!ExcelJS) throw new Error('A biblioteca ExcelJS não foi carregada.');
 
 const L = 'Líquido', S = 'Sólido';
 const formulations = [['CS','Suspensão de cápsulas',L],['EC','Concentrado emulsionável',L],['EW','Emulsão óleo em água',L],['ME','Microemulsão',L],['OD','Dispersão oleosa',L],['SC','Suspensão concentrada',L],['SE','Suspoemulsão',L],['SL','Concentrado solúvel',L],['ZC','Formulação mista CS + SC',L],['GR','Granulado',S],['SG','Granulado solúvel em água',S],['SP','Pó solúvel em água',S],['WG','Granulado dispersível em água',S],['WP','Pó molhável',S]];
@@ -12,7 +15,11 @@ const blocked = {
   KP:'KP é uma embalagem combinada sólido/sólido. Cadastre cada componente separadamente.',
   PS:'PS indica semente revestida, não uma formulação para cálculo de calda.' };
 const str = v => String(v ?? '').trim();
-const makeId = () => crypto.randomUUID().replace(/-/g, '');
+const makeId = () => {
+  if (crypto?.randomUUID) return crypto.randomUUID().replace(/-/g, '');
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID().replace(/-/g, '');
+  return 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'.replace(/[x]/g, () => Math.floor(Math.random() * 16).toString(16));
+};
 const now = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 19);
 
 function parseNumber(value) {
@@ -25,6 +32,20 @@ function parseNumber(value) {
   return Number(t);
 }
 const fmt = v => Number(v).toFixed(8).replace(/\.?0+$/, '').replace(/^-0$/, '0').replace('.', ',');
+
+async function writeWorkbook(workbook, destination) {
+  if (fs && typeof destination === 'string') {
+    await workbook.xlsx.writeFile(destination);
+    return null;
+  }
+  const buffer = await workbook.xlsx.writeBuffer();
+  if (typeof destination === 'function') {
+    await destination(buffer);
+    return null;
+  }
+  return buffer;
+}
+
 
 function state(code, manual = '') {
   const raw = str(code).toUpperCase();
@@ -270,7 +291,7 @@ async function writeReportWorkbook(file, sheetName, headers, rows, widths, optio
       if (format) sheet.getCell(index + 2, 3).numFmt = format;
     });
   }
-  await workbook.xlsx.writeFile(file);
+  await writeWorkbook(workbook, file);
 }
 
 async function exportXlsx(calcs, file, recipient = '100') {
@@ -370,7 +391,7 @@ async function writeRawWorkbook(file, dataHeaders, dataRows, metadataRows) {
   metadataRows.forEach(row => metaSheet.addRow(row.map(value =>
     typeof value === 'string' ? safeReportText(value) : value
   )));
-  await workbook.xlsx.writeFile(file);
+  await writeWorkbook(workbook, file);
 }
 
 const evaluationPercentageVariables = new Set(['control', 'germination', 'normalseedlings', 'abnormalseedlings']);
@@ -517,7 +538,7 @@ async function exportEvaluationR(sheet, file) {
 
   if (!exportedSheets)
     throw new Error('A ficha ainda não possui observações preenchidas para exportar.');
-  await workbook.xlsx.writeFile(file);
+  await writeWorkbook(workbook, file);
 }
 
 function convert(st, iaDose, concentration, basis = 'ia', unit = '') {
@@ -535,7 +556,10 @@ function convert(st, iaDose, concentration, basis = 'ia', unit = '') {
 
 // Lê dados.json ou um backup, no mesmo formato da versão em Python.
 function read(file) {
-  const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const source = fs && typeof file === 'string'
+    ? fs.readFileSync(file, 'utf8')
+    : typeof file === 'string' ? file : JSON.stringify(file);
+  const data = JSON.parse(source);
   if (!data || typeof data !== 'object' || Array.isArray(data) || ['products', 'calculations', 'sessionResults', 'protocols', 'curveProtocols', 'evaluationSheets'].some(k => k in data && !Array.isArray(data[k])))
     throw new Error('Arquivo de backup inválido.');
   const hadProtocols = Object.prototype.hasOwnProperty.call(data, 'protocols');
@@ -577,4 +601,6 @@ function read(file) {
   return normalized;
 }
 
-module.exports = { formulations, aliases, makeId, now, parseNumber, fmt, state, validateEvaluationData, validateProduct, assertUniqueTreatmentName, treatment, createProtocol, createCurveProtocol, curveProtocolEvaluationTreatments, convert, exportXlsx, exportCurveXlsx, exportEvaluationR, read };
+const WeedLabCore = { formulations, aliases, makeId, now, parseNumber, fmt, state, validateEvaluationData, validateProduct, assertUniqueTreatmentName, treatment, createProtocol, createCurveProtocol, curveProtocolEvaluationTreatments, convert, exportXlsx, exportCurveXlsx, exportEvaluationR, read };
+if (typeof module !== 'undefined' && module.exports) module.exports = WeedLabCore;
+if (typeof window !== 'undefined') window.WeedLabCore = WeedLabCore;

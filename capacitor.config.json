@@ -1,0 +1,8 @@
+{
+  "appId": "br.weedlab.app",
+  "appName": "WeedLab",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}

@@ -1,0 +1,81 @@
+name: Build WeedLab Android (Tablet)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'core.js'
+      - 'main.js'
+      - 'mobile-runtime-entry.js'
+      - 'scripts/**'
+      - 'assets/**'
+      - 'package.json'
+      - 'capacitor.config.json'
+      - '.github/workflows/build-android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+
+      - name: Instalar dependências
+        run: npm install --no-audit --no-fund
+
+      - name: Preparar interface móvel
+        run: npm run android:prepare
+
+      - name: Criar plataforma Android
+        run: npx cap add android
+
+      - name: Sincronizar plugins e interface
+        run: npx cap sync android
+
+      - name: Compilar APK de instalação
+        working-directory: android
+        run: ./gradlew assembleDebug
+
+      - name: Validar APK
+        run: |
+          test -s android/app/build/outputs/apk/debug/app-debug.apk
+          ls -lh android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publicar APK como artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: WeedLab-Android-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publicar release Android
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="weedlab-android-build-${{ github.run_number }}-${{ github.run_attempt }}"
+          gh release create "$tag" "android/app/build/outputs/apk/debug/app-debug.apk" \
+            --title "WeedLab Android - compilação ${{ github.run_number }}" \
+            --notes "WeedLab para tablets Android. APK de instalação direta, assinado com a chave de debug do build. Para futuras versões de distribuição contínua, será necessário configurar uma chave de assinatura estável."

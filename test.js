@@ -1,6 +1,13 @@
 const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path'), vm = require('vm'), c = require('./core');
 const ExcelJS = require('exceljs-community');
 assert.strictEqual(c.assertUniqueTreatmentName('T2', [{ treatment: 'T1' }]), true, 'A identificação de um novo tratamento deve ser aceita.');
+
+const coreSource = fs.readFileSync(path.join(__dirname, 'core.js'), 'utf8');
+assert(coreSource.includes('function writeWorkbook(workbook, destination)') && coreSource.includes('workbook.xlsx.writeBuffer()'), 'O núcleo compartilhado deve permitir gerar XLSX em memória para o Android.');
+assert(coreSource.includes("typeof window !== 'undefined') window.WeedLabCore = WeedLabCore"), 'O núcleo de cálculos deve ficar disponível no navegador móvel.');
+const mobileDb = c.read(JSON.stringify({ products: [], calculations: [], protocols: [], curveProtocols: [], sessionResults: [], evaluationSheets: [], theme: 'dark' }));
+assert.strictEqual(mobileDb.theme, 'dark', 'O núcleo deve ler dados locais em JSON no Android.');
+
 assert.throws(() => c.treatment('T1', '200L/ha', [{ name: 'Produto', formulationCode: 'SC', dose: '0,6' }]), /Valor numérico inválido/, 'O cálculo deve rejeitar letras no volume de calda.');
 assert.throws(() => c.treatment('T1', '200', [{ name: 'Produto', formulationCode: 'SC', dose: '0,6abc' }]), /Valor numérico inválido/, 'O cálculo deve rejeitar letras na dose comercial.');
 
