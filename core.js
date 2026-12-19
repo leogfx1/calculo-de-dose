@@ -55,20 +55,70 @@ function state(code, manual = '') {
 }
 
 function validateProduct(r, others) {
-  const name = str(r.name), activeIngredient = str(r.activeIngredient), rawCode = str(r.formulationCode).toUpperCase(), code = aliases[rawCode] === 'WG' ? 'WG' : rawCode;
+  const name = str(r.name), rawCode = str(r.formulationCode).toUpperCase(), code = aliases[rawCode] === 'WG' ? 'WG' : rawCode;
   if (!name) throw new Error('Informe o nome comercial do produto.');
-  if (!activeIngredient) throw new Error('Informe o ingrediente ativo.');
   if (!code) throw new Error('Selecione a formulação.');
   if (blocked[code]) throw new Error(blocked[code]);
   const st = state(code, str(r.physicalState ?? r.form));
   if (!st) throw new Error('Não foi possível identificar o estado físico dessa formulação.');
   if (others.some(p => str(p.name).toLowerCase() === name.toLowerCase())) throw new Error('Este produto já está cadastrado.');
-  let concentration = null;
-  if (str(r.concentration) !== '') {
-    concentration = parseNumber(r.concentration);
-    if (concentration <= 0) throw new Error('A concentração deve ser maior que zero.');
+
+  // Cada ingrediente ativo pode ter sua própria concentração. O formato antigo
+  // (activeIngredient/concentration) continua aceito para preservar cadastros e backups.
+  const sourceIngredients = Array.isArray(r.activeIngredients) && r.activeIngredients.length
+    ? r.activeIngredients
+    : [{ name: r.activeIngredient, concentration: r.concentration, concentrationUnit: r.concentrationUnit }];
+  const activeIngredients = sourceIngredients.map((item, index) => {
+    const ingredientName = str(item?.name ?? item?.activeIngredient);
+    const rawConcentration = item?.concentration ?? (index === 0 ? r.concentration : null);
+    if (!ingredientName && str(rawConcentration) === '') return null;
+    if (!ingredientName) throw new Error('Informe o nome de cada ingrediente ativo que possui concentração.');
+    let concentration = null;
+    if (str(rawConcentration) !== '') {
+      concentration = parseNumber(rawConcentration);
+      if (concentration <= 0) throw new Error('A concentração de cada ingrediente ativo deve ser maior que zero.');
+    }
+    const fallbackUnit = index === 0 ? r.concentrationUnit : (st === S ? 'g/kg' : 'g/L');
+    return {
+      name: ingredientName,
+      concentration,
+      concentrationUnit: str(item?.concentrationUnit || fallbackUnit),
+    };
+  }).filter(Boolean);
+  if (!activeIngredients.length) throw new Error('Informe pelo menos um ingrediente ativo.');
+  const activeIngredient = activeIngredients.map(item => item.name).join(' + ');
+  const concentration = activeIngredients[0].concentration;
+  const concentrationUnit = activeIngredients[0].concentrationUnit;
+  return {
+    id: r.id || makeId(), name, activeIngredient, activeIngredients,
+    formulationCode: code, form: st, physicalState: st,
+    concentration, concentrationUnit,
+  };
+}
+
+function normalizeProductIngredients(product) {
+  const saved = Array.isArray(product.activeIngredients) ? product.activeIngredients : [];
+  const named = saved.filter(item => str(item?.name ?? item?.activeIngredient));
+  const source = named.length ? named : (str(product.activeIngredient) ? [{
+    name: product.activeIngredient,
+    concentration: product.concentration,
+    concentrationUnit: product.concentrationUnit,
+  }] : []);
+  product.activeIngredients = source.map((item, index) => ({
+    name: str(item.name ?? item.activeIngredient),
+    concentration: str(item.concentration ?? (index === 0 ? product.concentration : '')) === ''
+      ? null : (item.concentration ?? product.concentration),
+    concentrationUnit: str(item.concentrationUnit || (index === 0 ? product.concentrationUnit : '')),
+  }));
+  if (product.activeIngredients.length) {
+    product.activeIngredient = product.activeIngredients.map(item => item.name).join(' + ');
+    product.concentration = product.activeIngredients[0].concentration;
+    product.concentrationUnit = product.activeIngredients[0].concentrationUnit;
+  } else {
+    product.activeIngredient = str(product.activeIngredient);
+    product.concentration = product.concentration ?? null;
+    product.concentrationUnit = str(product.concentrationUnit);
   }
-  return { id: r.id || makeId(), name, activeIngredient, formulationCode: code, form: st, physicalState: st, concentration, concentrationUnit: str(r.concentrationUnit) };
 }
 
 function assertUniqueTreatmentName(label, treatments) {
@@ -585,6 +635,7 @@ function read(file) {
     if (aliases[code] === 'WG') product.formulationCode = 'WG';
     const physical = state(product.formulationCode, product.physicalState || product.form);
     if (physical) { product.form = physical; product.physicalState = physical; }
+    normalizeProductIngredients(product);
   });
   normalizeRecords(normalized.calculations);
   normalizeRecords(normalized.sessionResults);
