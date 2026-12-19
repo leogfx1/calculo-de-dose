@@ -50,6 +50,17 @@ function validateProduct(r, others) {
   return { id: r.id || makeId(), name, activeIngredient, formulationCode: code, form: st, physicalState: st, concentration, concentrationUnit: str(r.concentrationUnit) };
 }
 
+function assertUniqueTreatmentName(label, treatments) {
+  const name = str(label);
+  if (!name) throw new Error('Informe a identificação do tratamento (ex.: T1).');
+  const key = name.toLocaleLowerCase('pt-BR');
+  const duplicate = (Array.isArray(treatments) ? treatments : []).some(item =>
+    str(item?.treatment).toLocaleLowerCase('pt-BR') === key
+  );
+  if (duplicate) throw new Error(`O tratamento "${name}" já foi adicionado a este protocolo. Escolha outro nome.`);
+  return true;
+}
+
 function treatment(label, sprayVolume, inputs) {
   label = str(label);
   if (!label) throw new Error('Informe a identificação do tratamento (ex.: T1).');
@@ -564,4 +575,4 @@ function read(file) {
   return normalized;
 }
 
-module.exports = { formulations, aliases, makeId, now, parseNumber, fmt, state, validateEvaluationData, validateProduct, treatment, createProtocol, createCurveProtocol, curveProtocolEvaluationTreatments, convert, exportXlsx, exportCurveXlsx, exportEvaluationR, read };
+module.exports = { formulations, aliases, makeId, now, parseNumber, fmt, state, validateEvaluationData, validateProduct, assertUniqueTreatmentName, treatment, createProtocol, createCurveProtocol, curveProtocolEvaluationTreatments, convert, exportXlsx, exportCurveXlsx, exportEvaluationR, read };

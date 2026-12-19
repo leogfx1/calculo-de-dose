@@ -29,6 +29,12 @@ const actions = {
         throw new Error('O recipiente já foi definido neste protocolo. Salve ou limpe a lista para começar outro protocolo com um recipiente diferente.');
     }
     const treatment = core.treatment(d.treatment, d.volume, d.products);
+    try {
+      core.assertUniqueTreatmentName(treatment.treatment, db.sessionResults);
+    } catch (error) {
+      error.code = 'DUPLICATE_TREATMENT';
+      throw error;
+    }
     treatment.container = container;
     db.sessionResults.push(treatment);
     return 'Tratamento adicionado à lista.';
@@ -264,6 +270,16 @@ ipcMain.handle('run', async (_e, action, data = {}) => {
     fs.renameSync(file + '.tmp', file);
     return { ...out, db, formulations: core.formulations, aliases: core.aliases };
   } catch (e) {
+    if (e.code === 'DUPLICATE_TREATMENT') {
+      dialog.showMessageBoxSync(win, {
+        type: 'warning',
+        title: 'Tratamento duplicado',
+        message: e.message,
+        buttons: ['OK'],
+        defaultId: 0,
+      });
+      return { cancelled: true, db, formulations: core.formulations, aliases: core.aliases };
+    }
     return { error: e.message };
   }
 });

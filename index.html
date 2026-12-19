@@ -666,7 +666,7 @@ const options=(opts,current)=>opts.map(([v,t])=>`<option value="${esc(v)}" ${Str
 const amount=(value,unit,label)=>`<div class="amount"><div class="amount-label">${label}</div><span class="amount-value">${value}</span><span class="amount-unit">${unit}</span></div>`;
 const amountGrid=p=>`<div class="amount-grid">${amount(fmt(p.q100),p.unit,'RECIPIENTE DE 100 mL')}${amount(fmt(p.q2000),p.unit,'RECIPIENTE DE 2 L')}</div>`;
 function toast(message){$('toast').textContent=message||'';clearTimeout(toast.timer);if(message)toast.timer=setTimeout(()=>$('toast').textContent='',4500)}
-async function run(action,data={}){try{const r=await api.run(action,data);if(r.error){toast(r.error);return null}S=r;if(r.msg)toast(r.msg);syncTheme();draw();return r}catch(e){toast(e.message||'Não foi possível concluir a ação.');return null}}
+async function run(action,data={}){try{const r=await api.run(action,data);if(r.cancelled){S=r;syncTheme();draw();return r}if(r.error){toast(r.error);return null}S=r;if(r.msg)toast(r.msg);syncTheme();draw();return r}catch(e){toast(e.message||'Não foi possível concluir a ação.');return null}}
 function syncTheme(){const theme=S?.db?.theme==='dark'?'dark':'light';document.documentElement.dataset.theme=theme;$('theme-label').textContent=theme==='dark'?'Tema claro':'Tema escuro'}
 async function toggleTheme(){const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';const r=await api.run('theme',{theme});if(r.error){toast(r.error);return}S=r;syncTheme();draw()}
 async function restoreBackup(){if(!api.confirm('Os dados atuais serão substituídos pelo conteúdo do backup. Deseja continuar?'))return;await run('restore')}
@@ -761,7 +761,7 @@ async function saveProduct(){
 }
 async function addTreatment(){
   const r=await run('add',{...F,container:calcContainer,products:F.products.slice()});
-  if(r){F={treatment:'',volume:F.volume,products:[blank()]};querySession='';draw()}
+  if(r&&!r.cancelled){F={treatment:'',volume:F.volume,products:[blank()]};querySession='';draw()}
 }
 async function convertDose(){const r=await api.run('convert',conv);if(r.error){toast(r.error);return}S=r;conv.out=r.result;draw()}
 async function reuseCalculation(id){

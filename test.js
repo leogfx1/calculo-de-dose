@@ -1,5 +1,9 @@
 const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path'), vm = require('vm'), c = require('./core');
 const ExcelJS = require('exceljs-community');
+assert.strictEqual(c.assertUniqueTreatmentName('T2', [{ treatment: 'T1' }]), true, 'A identificação de um novo tratamento deve ser aceita.');
+assert.throws(() => c.assertUniqueTreatmentName('T1', [{ treatment: 'T1' }]), /já foi adicionado/, 'Não deve permitir repetir uma identificação de tratamento.');
+assert.throws(() => c.assertUniqueTreatmentName(' t1 ', [{ treatment: 'T1' }]), /já foi adicionado/, 'A comparação de identificações deve ignorar espaços e maiúsculas/minúsculas.');
+
 async function main() {
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 const inlineScripts = [...html.matchAll(new RegExp('<script>([\\s\\S]*?)<\\/script>', 'g'))];
