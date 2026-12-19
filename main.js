@@ -47,10 +47,22 @@ const actions = {
     const repetitions = Number(d.repetitions);
     if (!Number.isInteger(repetitions) || repetitions < 1 || repetitions > 30)
       throw new Error('O número de repetições deve estar entre 1 e 30.');
-    const protocol = d.protocolId ? db.protocols.find(p => p.id === d.protocolId) : null;
-    if (d.protocolId && !protocol) throw new Error('O protocolo selecionado não foi encontrado.');
+    const protocolType = d.protocolType === 'curve' ? 'curve' : 'application';
+    const protocol = protocolType === 'curve'
+      ? (d.curveProtocolId ? db.curveProtocols.find(p => p.id === d.curveProtocolId) : null)
+      : (d.protocolId ? db.protocols.find(p => p.id === d.protocolId) : null);
+    if (protocolType === 'curve' && d.curveProtocolId && !protocol)
+      throw new Error('O protocolo de curva selecionado não foi encontrado.');
+    if (protocolType === 'application' && d.protocolId && !protocol)
+      throw new Error('O protocolo de aplicação selecionado não foi encontrado.');
     let treatments;
-    if (protocol) {
+    if (protocol && protocolType === 'curve') {
+      treatments = core.curveProtocolEvaluationTreatments(protocol).map(t => ({
+        ...t,
+        id: core.makeId(),
+        products: copy(t.products || []),
+      }));
+    } else if (protocol) {
       treatments = copy(protocol.treatments || []).map((t, i) => ({
         ...t,
         id: core.makeId(),
@@ -117,7 +129,9 @@ const actions = {
       structure: factorial ? 'factorial' : 'individual',
       factorial,
       repetitions,
-      protocolId: protocol ? protocol.id : null,
+      protocolId: protocol && protocolType === 'application' ? protocol.id : null,
+      curveProtocolId: protocol && protocolType === 'curve' ? protocol.id : null,
+      protocolType: protocol ? protocolType : null,
       protocolName: protocol ? protocol.name : '',
       protocolLinkedAt: protocol ? linkedAt : null,
       treatments,
@@ -134,7 +148,9 @@ const actions = {
     db.evaluationSheets.unshift(sheet);
     out.evaluationSheet = sheet;
     return protocol
-      ? `Ficha criada e vinculada ao protocolo "${protocol.name}".`
+      ? (protocolType === 'curve'
+        ? `Ficha criada e vinculada ao protocolo de curva "${protocol.name}".`
+        : `Ficha criada e vinculada ao protocolo "${protocol.name}".`)
       : 'Ficha de avaliação criada.';
   },
   saveEvaluation(d) {
