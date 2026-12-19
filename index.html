@@ -72,6 +72,43 @@ html[data-theme="dark"] .topbtn,html[data-theme="dark"] .secondary,html[data-the
 .unified-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex:none}
 .unified-heading .title{font-size:25px}.unified-heading .subtitle{font-size:11px;margin-top:6px}
 .unified-top{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:stretch;flex:none}
+
+.workflow-stack{display:flex;flex-direction:column;gap:13px}
+.workflow-step{padding:16px 18px 17px;min-width:0}
+.workflow-step-heading{display:flex;align-items:flex-start;gap:11px;margin:0 0 15px}
+.workflow-step-number{width:32px;height:32px;flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;background:var(--blue);color:#fff;font-size:13px;font-weight:800;letter-spacing:.2px}
+.workflow-step-copy{min-width:0;flex:1}
+.workflow-step-copy h2{font-size:14px;line-height:1.25;margin:1px 0 4px;font-weight:760}
+.workflow-step-copy p{font-size:10px;line-height:1.45;color:var(--muted);margin:0}
+.workflow-fields{grid-template-columns:minmax(180px,1.1fr) minmax(150px,.9fr) minmax(205px,1fr);align-items:end;margin:0}
+.workflow-recipient{display:flex;flex-direction:column;align-items:stretch;gap:6px;width:100%;min-width:0}
+.workflow-recipient .recipient-control-label{font-size:9px;color:var(--text);font-weight:700}
+.workflow-recipient .recipient-options{display:flex;width:100%;min-width:0}
+.workflow-recipient .recipient-option{flex:1;min-width:0}
+.workflow-product-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:9px}
+.workflow-submit-row{display:flex;align-items:center;justify-content:flex-end;gap:14px;margin-top:2px;padding:0 2px}
+.workflow-submit-row .unified-submit{min-width:150px}
+.workflow-curve-parameters{margin-top:0;padding-top:0;border-top:0}
+.workflow-curve-parameters .curve-shared-fields{grid-template-columns:minmax(0,1fr)}
+.workflow-curve-parameters .curve-factor-input{max-width:100%}
+.workflow-curve-parameters .curve-factor-tools{justify-content:flex-start;margin:9px 0 0}
+.workflow-step .unified-products-head{margin-bottom:9px}
+.workflow-step .unified-product-rows{max-height:220px}
+.workflow-step .unified-add-product{height:30px;padding:0 6px;font-size:10px}
+.workflow-step .unified-register-product{height:30px;font-size:10px}
+@media(max-width:980px){
+  .workflow-fields{grid-template-columns:minmax(150px,1fr) minmax(135px,.9fr)}
+  .workflow-recipient{grid-column:1/-1;max-width:260px}
+}
+@media(max-width:760px){
+  .workflow-step{padding:14px 13px}
+  .workflow-fields{grid-template-columns:1fr}
+  .workflow-recipient{grid-column:auto;max-width:none}
+  .workflow-product-footer,.workflow-submit-row{align-items:flex-start;flex-direction:column}
+  .workflow-submit-row{gap:9px}
+  .workflow-submit-row .unified-submit{width:100%}
+}
+
 .unified-form{padding:15px 17px 13px;min-width:0}
 .unified-cardhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px;gap:10px}
 .unified-cardhead h2{font-size:13px;margin:0;font-weight:740}
@@ -497,7 +534,7 @@ const icons={curve:'<svg viewBox="0 0 24 24"><path d="M3 19V5M3 19h18M6 15l4-4 4
 const fmt=v=>Number(v).toLocaleString('pt-BR',{maximumFractionDigits:8});
 const selectedQuantityKey=()=>selectedContainer==='100'?'q100':'q2000';
 const selectedRecipientLabel=()=>selectedContainer==='100'?'100 mL':'2 L';
-function recipientSelector(){return `<div class="recipient-control" role="group" aria-label="Selecionar recipiente"><span class="recipient-control-label">Recipiente</span><div class="recipient-options"><button class="recipient-option ${selectedContainer==='100'?'active':''}" aria-pressed="${selectedContainer==='100'}" onclick="setSelectedContainer('100')">100 mL</button><button class="recipient-option ${selectedContainer==='2000'?'active':''}" aria-pressed="${selectedContainer==='2000'}" onclick="setSelectedContainer('2000')">2 L</button></div></div>`}
+function recipientSelector(){return `<div class="recipient-control workflow-recipient" role="group" aria-label="Selecionar recipiente de preparo"><span class="recipient-control-label">Recipiente de preparo</span><div class="recipient-options"><button class="recipient-option ${selectedContainer==='100'?'active':''}" aria-pressed="${selectedContainer==='100'}" onclick="setSelectedContainer('100')">100 mL</button><button class="recipient-option ${selectedContainer==='2000'?'active':''}" aria-pressed="${selectedContainer==='2000'}" onclick="setSelectedContainer('2000')">2 L</button></div></div>`}
 function setSelectedContainer(value){if(!['100','2000'].includes(value))return;selectedContainer=value;draw()}
 const formOptions=()=>[['','Selecione'],...S.formulations.map(f=>[f[0],`${f[0]} · ${f[2]}`]),...Object.keys(S.aliases).filter(a=>S.aliases[a]!=='WG').map(a=>[a,`${a} · equivalente a ${S.aliases[a]}`])];
 const physical=code=>{const c=S.aliases[code]||code;return S.formulations.find(f=>f[0]===c)?.[2]||''};
@@ -706,13 +743,24 @@ function calcPage(){
     <button class="unified-remove" onclick="removeProductRow(${i})" title="Remover produto" ${F.products.length===1?'style="visibility:hidden"':''}>×</button>
   </div>`).join('');
   return `<div class="unified-calc">
-    <div class="unified-heading"><div><div class="eyebrow">CALCULADORA</div><h1 class="title">Calcular dose</h1><div class="subtitle">Adicione tratamentos ao mesmo protocolo. Cada tratamento pode ter de um a três produtos.</div></div></div>
-    <div class="unified-top">
-      <section class="card unified-form">
-        <div class="unified-cardhead"><h2>Novo tratamento</h2><span class="unified-count">${F.products.length} ${F.products.length===1?'produto':'produtos'}</span></div>
-        <div class="unified-fields">
+    <div class="unified-heading"><div><div class="eyebrow">CALCULADORA</div><h1 class="title">Calcular dose</h1><div class="subtitle">Preencha os dados do tratamento, informe os produtos e adicione o resultado ao protocolo.</div></div></div>
+    <div class="unified-top workflow-stack">
+      <section class="card unified-form workflow-step">
+        <div class="workflow-step-heading">
+          <span class="workflow-step-number">01</span>
+          <div class="workflow-step-copy"><h2>Dados do tratamento</h2><p>Identifique o tratamento e informe as condições de preparo da calda.</p></div>
+        </div>
+        <div class="unified-fields workflow-fields">
           <div class="field"><label for="treatment">Identificação do tratamento</label><input id="treatment" value="${esc(F.treatment)}" placeholder="Ex.: T1" oninput="F.treatment=this.value"></div>
           <div class="field"><label for="volume">Volume de calda (L/ha)</label><input id="volume" inputmode="decimal" value="${esc(F.volume)}" placeholder="Ex.: 200" oninput="F.volume=this.value;refreshLive()"></div>
+          ${recipientSelector()}
+        </div>
+      </section>
+      <section class="card unified-form workflow-step">
+        <div class="workflow-step-heading">
+          <span class="workflow-step-number">02</span>
+          <div class="workflow-step-copy"><h2>Produtos do tratamento</h2><p>Selecione ou cadastre os produtos e informe a dose recomendada por hectare.</p></div>
+          <span class="unified-count">${F.products.length} ${F.products.length===1?'produto':'produtos'}</span>
         </div>
         <div class="unified-products-head">
           <strong>Produtos deste tratamento</strong>
@@ -723,9 +771,11 @@ function calcPage(){
         </div>
         <datalist id="registered-products">${sortedCatalogProducts().map(x=>`<option value="${esc(x.name)}"></option>`).join('')}</datalist>
         <div class="unified-product-rows" id="unified-product-rows">${rows}</div>
-        <div class="unified-form-footer"><button class="unified-add-product" onclick="addProductRow()" ${F.products.length>=3?'disabled':''}>＋ Adicionar outro produto</button><div class="unified-form-footer-actions"><span class="unified-hint">Cálculo atualizado automaticamente.</span>${recipientSelector()}<button class="primary unified-submit" onclick="addTreatment()">＋ Adicionar tratamento</button></div></div>
+        <div class="unified-form-footer">
+          <button class="unified-add-product" onclick="addProductRow()" ${F.products.length>=3?'disabled':''}>＋ Adicionar outro produto</button>
+          <div class="unified-form-footer-actions"><span class="unified-hint">Até três produtos por tratamento.</span><button class="primary unified-submit" onclick="addTreatment()">＋ Adicionar tratamento</button></div>
+        </div>
       </section>
-      
     </div>
     <section class="card unified-list">
       <div class="unified-list-head"><div class="unified-list-title">Tratamentos adicionados <small id="unified-session-count">${S.db.sessionResults.length} no protocolo</small></div>
@@ -962,13 +1012,24 @@ function curvePage(){
     </div>`;
   }).join('');
   return `<div class="curve-page">
-    <div class="curve-heading"><div><div class="eyebrow">ENSAIO DE DOSE-RESPOSTA</div><h1 class="title">Curva dose-resposta</h1><div class="subtitle">Adicione produtos ao mesmo tratamento. Cada produto terá sua própria dose de referência e usará os parâmetros compartilhados da curva.</div></div></div>
-    <div class="curve-top">
-      <section class="card unified-form curve-form">
-        <div class="unified-cardhead"><h2>Novo tratamento</h2><span class="unified-count">${curve.products.length} ${curve.products.length===1?'produto':'produtos'}</span></div>
-        <div class="unified-fields">
+    <div class="curve-heading"><div><div class="eyebrow">ENSAIO DE DOSE-RESPOSTA</div><h1 class="title">Curva dose-resposta</h1><div class="subtitle">Preencha os dados do tratamento, informe os produtos e defina os fatores da curva.</div></div></div>
+    <div class="curve-top workflow-stack">
+      <section class="card unified-form curve-form workflow-step">
+        <div class="workflow-step-heading">
+          <span class="workflow-step-number">01</span>
+          <div class="workflow-step-copy"><h2>Dados do tratamento</h2><p>Identifique o tratamento e informe as condições de preparo da calda.</p></div>
+        </div>
+        <div class="unified-fields workflow-fields">
           <div class="field"><label for="curve-treatment">Identificação do tratamento</label><input id="curve-treatment" value="${esc(curve.treatment||'')}" placeholder="Ex.: T1" oninput="curve.treatment=this.value"></div>
           <div class="field"><label for="curve-volume">Volume de calda (L/ha)</label><input id="curve-volume" inputmode="decimal" value="${esc(curve.volume)}" placeholder="Ex.: 200" oninput="this.value=this.value.replace(/[^0-9.,]/g,'');setCurveField('volume',this.value)"></div>
+          ${recipientSelector()}
+        </div>
+      </section>
+      <section class="card unified-form curve-form workflow-step">
+        <div class="workflow-step-heading">
+          <span class="workflow-step-number">02</span>
+          <div class="workflow-step-copy"><h2>Produtos do tratamento</h2><p>Selecione os produtos e informe a dose de referência (1×) de cada um.</p></div>
+          <span class="unified-count">${curve.products.length} ${curve.products.length===1?'produto':'produtos'}</span>
         </div>
         <div class="unified-products-head">
           <strong>Produtos deste tratamento</strong>
@@ -979,16 +1040,25 @@ function curvePage(){
         </div>
         <datalist id="curve-product-options">${productOptions}</datalist>
         <div class="unified-product-rows" id="curve-product-rows">${productRows}</div>
-        <div class="curve-shared-area">
-          <div class="curve-shared-head"><h2>Parâmetros da curva <span>(compartilhados)</span></h2></div>
+        <div class="workflow-product-footer">
+          <button class="unified-add-product" onclick="addCurveProductRow()" ${curve.products.length>=3?'disabled':''}>＋ Adicionar outro produto</button>
+          <span class="unified-hint">Cada produto terá sua própria dose de referência.</span>
+        </div>
+      </section>
+      <section class="card unified-form curve-form workflow-step">
+        <div class="workflow-step-heading">
+          <span class="workflow-step-number">03</span>
+          <div class="workflow-step-copy"><h2>Parâmetros da curva</h2><p>Defina os fatores que serão multiplicados pela dose de referência de cada produto.</p></div>
+        </div>
+        <div class="curve-shared-area workflow-curve-parameters">
           <div class="curve-shared-fields">
-            <div class="field"><label for="curve-factors">Fatores (múltiplos da dose de referência)</label><input id="curve-factors" class="curve-factor-input" value="${esc(curve.factors)}" placeholder="Ex.: 0; 0,25; 0,5; 1; 2; 4; 8" oninput="this.value=this.value.replace(/[^0-9,.;\\s]/g,'');setCurveField('factors',this.value)"><div class="curve-help"><span id="curve-factor-count">${String(curve.factors||'').split(';').filter(x=>x.trim()).length} níveis configurados</span> · Separe por ponto e vírgula. Use <strong>0</strong> para a testemunha e <strong>1</strong> para a dose de referência.</div></div>
+            <div class="field"><label for="curve-factors">Sequência de fatores</label><input id="curve-factors" class="curve-factor-input" value="${esc(curve.factors)}" placeholder="Ex.: 0; 0,25; 0,5; 1; 2; 4; 8" oninput="this.value=this.value.replace(/[^0-9,.;\\s]/g,'');setCurveField('factors',this.value)"><div class="curve-help"><span id="curve-factor-count">${String(curve.factors||'').split(';').filter(x=>x.trim()).length} níveis configurados</span> · Separe por ponto e vírgula. Use <strong>0</strong> para a testemunha e <strong>1</strong> para a dose de referência.</div></div>
           </div>
           <div class="curve-factor-tools"><button class="curve-preset" onclick="setCurvePreset('0; 0,25; 0,5; 1; 2; 4; 8')">Restaurar sequência padrão</button></div>
         </div>
-        <div class="unified-form-footer">
-          <button class="unified-add-product" onclick="addCurveProductRow()" ${curve.products.length>=3?'disabled':''}>＋ Adicionar outro produto</button>
-          <div class="unified-form-footer-actions"><span class="unified-hint">A sequência será aplicada a todos os produtos.</span>${recipientSelector()}<button class="primary unified-submit" onclick="calculateDoseCurve()">＋ Calcular doses</button></div>
+        <div class="workflow-submit-row">
+          <span class="unified-hint">A mesma sequência será aplicada a todos os produtos.</span>
+          <button class="primary unified-submit" onclick="calculateDoseCurve()">＋ Calcular doses</button>
         </div>
       </section>
     </div>
