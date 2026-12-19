@@ -58,7 +58,7 @@ assert(html.includes("const locked=isCurve?(curveRuns.length>0):(S?.db?.sessionR
 assert(html.includes('class="recipient-select"') && html.includes('.recipient-select{height:29px'), 'O seletor de recipiente deve ser compacto.');
 assert(calcPageMarkup.includes('Adicionar tratamento à lista'), 'O botão da calculadora deve explicar que adiciona o tratamento à lista.');
 assert(html.includes('＋ Adicionar tratamento à lista'), 'O botão da DRC deve usar o mesmo texto da calculadora de dose.');
-assert(html.includes('.workflow-step:not(.workflow-step-parameters) .workflow-step-number{width:25px;height:25px;border-radius:7px;font-size:10px}'), 'Somente os marcadores 01 e 02 devem ser reduzidos.');
+assert(html.includes('.workflow-step .workflow-step-number{width:25px;height:25px;border-radius:7px;font-size:10px}') && !html.includes('.workflow-step:not(.workflow-step-parameters) .workflow-step-number'), 'Os marcadores de todas as etapas, incluindo 03, devem ter exatamente as mesmas dimensões.');
 assert(html.includes('.workflow-step-copy h2{font-size:14px;line-height:1.25;margin:1px 0 4px;font-weight:760}') && html.includes('.workflow-step-copy p{font-size:10px;line-height:1.45;color:var(--muted);margin:0}'), 'Os títulos e descrições das etapas devem manter a tipografia original.');
 assert(html.includes('.workflow-step .unified-submit{height:39px;padding:0 14px;font-size:12px}') && html.includes('.unified-hint{font-size:11px;color:var(--muted2)}'), 'O botão e o texto auxiliar devem manter tamanho legível.');
 assert(html.includes('.unified-list{flex:1 1 auto;min-height:300px') && html.includes('.unified-treatment{min-height:36px'), 'A lista de tratamentos deve ter prioridade visual e linhas mais legíveis.');
