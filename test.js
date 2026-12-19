@@ -83,6 +83,10 @@ assert(html.includes('record.treatment?esc(record.treatment)'), 'Os resultados d
 assert(html.includes('function registerProductForCurve()'), 'O cadastro de produto pela tela da curva deve continuar disponível.');
 assert((html.match(/class="calc-help-fab"/g) || []).length === 2, 'A calculadora e a curva devem ter um botão de ajuda discreto.');
 assert(html.includes(`onclick="openCalculationHelp('calc')"`) && html.includes(`onclick="openCalculationHelp('curve')"`), 'Cada botão deve abrir a explicação correspondente à sua tela.');
+
+assert(html.includes('.unified-calc{position:relative}') && html.includes('.unified-calc .calc-help-fab{position:absolute;top:0;right:0;bottom:auto;z-index:5;width:34px;height:34px}'), 'O botão de ajuda da calculadora normal deve permanecer no topo direito do formulário.');
+assert(html.includes('.curve-page{position:relative;display:flex;flex-direction:column;gap:12px}') && html.includes('.curve-page .calc-help-fab{position:absolute;top:0;right:0;bottom:auto;z-index:5;width:34px;height:34px}'), 'O botão de ajuda da curva deve ocupar a mesma posição superior da calculadora normal.');
+
 assert(html.includes('function calculationHelpView()') && html.includes('aria-modal="true"'), 'A ajuda deve abrir em uma janela acessível.');
 assert(html.includes('class="evaluation-card-main"') && html.includes('onclick="openEvaluation(${js(sheet.id)})"'), 'O conteúdo principal do cartão deve abrir a ficha ao ser clicado.');
 assert(!html.includes('>Abrir avaliação</button>'), 'O botão separado Abrir avaliação deve ser removido dos cartões.');
