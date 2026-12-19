@@ -43,6 +43,14 @@ await c.exportXlsx([mobileTestTreatment], async buffer => { mobileXlsxBuffer = b
 assert(mobileXlsxBuffer && (Buffer.isBuffer(mobileXlsxBuffer) || mobileXlsxBuffer instanceof Uint8Array), 'A exportação móvel deve entregar o XLSX em memória ao adaptador Android.');
 
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+const conversionStart = html.indexOf('function conversionPage(){');
+const conversionEnd = html.indexOf('\nfunction productModal(){', conversionStart);
+assert(conversionStart >= 0 && conversionEnd > conversionStart, 'A tela do conversor deve estar presente.');
+const conversionMarkup = html.slice(conversionStart, conversionEnd);
+assert(conversionMarkup.includes("setConversionDirection('ia-to-pc')") && conversionMarkup.includes("setConversionDirection('pc-to-ia')"), 'As duas direções devem estar disponíveis na tela do conversor.');
+assert(conversionMarkup.includes("Dose do produto comercial"), 'No sentido inverso, o campo de entrada deve pedir a dose do produto comercial.');
+assert(conversionMarkup.includes("RESULTADO · ${resultLabel}"), 'O resultado deve identificar qual grandeza está sendo exibida.');
+
 const productPageStart = html.indexOf('function productPage(){');
 const productPageEnd = html.indexOf('\nfunction parseCurveNumber(', productPageStart);
 assert(productPageStart >= 0 && productPageEnd > productPageStart, 'A página de produtos deve estar presente.');

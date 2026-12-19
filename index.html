@@ -2032,27 +2032,27 @@ function conversionPage(){
   const resultCaption=forward
     ?'Quantidade de produto comercial necessária por hectare.'
     :'Dose correspondente de '+baseName+' por hectare.';
-  return \`<div class="title-row"><div><div class="eyebrow">CONVERSÃO</div><h1 class="title">Conversor de dose</h1><div class="subtitle">Converta nos dois sentidos: ingrediente ativo para produto comercial ou produto comercial para ingrediente ativo.</div></div></div>
+  return `<div class="title-row"><div><div class="eyebrow">CONVERSÃO</div><h1 class="title">Conversor de dose</h1><div class="subtitle">Converta nos dois sentidos: ingrediente ativo para produto comercial ou produto comercial para ingrediente ativo.</div></div></div>
   <div class="card conversion-card">
     <div class="conversion-direction-block">
       <div class="field"><label>Direção da conversão</label>
         <div class="seg conversion-direction">
-          <button type="button" class="\${forward?'selected':''}" onclick="setConversionDirection('ia-to-pc')">i.a. → p.c.</button>
-          <button type="button" class="\${!forward?'selected':''}" onclick="setConversionDirection('pc-to-ia')">p.c. → i.a.</button>
+          <button type="button" class="${forward?'selected':''}" onclick="setConversionDirection('ia-to-pc')">i.a. → p.c.</button>
+          <button type="button" class="${!forward?'selected':''}" onclick="setConversionDirection('pc-to-ia')">p.c. → i.a.</button>
         </div>
       </div>
     </div>
     <div class="fields">
-      <div class="field"><label for="conv-state">Estado físico</label><select id="conv-state" onchange="conv.state=this.value;conv.unit=this.value==='Líquido'?'g/L':'g/kg';conv.out=null;draw()">\${options([['Líquido','Líquido'],['Sólido','Sólido']],conv.state)}</select></div>
-      <div class="field"><label for="conv-basis">Base da concentração</label><select id="conv-basis" onchange="conv.basis=this.value;conv.out=null;draw()">\${options([['ia','Ingrediente ativo (i.a.)'],['ea','Equivalente ácido (e.a.)']],conv.basis)}</select></div>
-      <div class="field"><label for="conv-ia">\${doseLabel}</label><input id="conv-ia" inputmode="decimal" placeholder="\${dosePlaceholder}" value="\${esc(conv.ia)}" oninput="conv.ia=sanitizeNumericInput(this);conv.out=null"></div>
-      <div class="field"><label for="conv-conc">\${concentrationLabel}</label><input id="conv-conc" inputmode="decimal" placeholder="Ex.: \${solid?'800':'360'}" value="\${esc(conv.conc)}" oninput="conv.conc=sanitizeNumericInput(this);conv.out=null"></div>
-      <div class="field"><label for="conv-unit">Unidade da concentração</label><select id="conv-unit" onchange="conv.unit=this.value;conv.out=null">\${options((solid?[['g/kg','g/kg'],['% m/m','% m/m']]:[['g/L','g/L']]),conv.unit)}</select></div>
+      <div class="field"><label for="conv-state">Estado físico</label><select id="conv-state" onchange="conv.state=this.value;conv.unit=this.value==='Líquido'?'g/L':'g/kg';conv.out=null;draw()">${options([['Líquido','Líquido'],['Sólido','Sólido']],conv.state)}</select></div>
+      <div class="field"><label for="conv-basis">Base da concentração</label><select id="conv-basis" onchange="conv.basis=this.value;conv.out=null;draw()">${options([['ia','Ingrediente ativo (i.a.)'],['ea','Equivalente ácido (e.a.)']],conv.basis)}</select></div>
+      <div class="field"><label for="conv-ia">${doseLabel}</label><input id="conv-ia" inputmode="decimal" placeholder="${dosePlaceholder}" value="${esc(conv.ia)}" oninput="conv.ia=sanitizeNumericInput(this);conv.out=null"></div>
+      <div class="field"><label for="conv-conc">${concentrationLabel}</label><input id="conv-conc" inputmode="decimal" placeholder="Ex.: ${solid?'800':'360'}" value="${esc(conv.conc)}" oninput="conv.conc=sanitizeNumericInput(this);conv.out=null"></div>
+      <div class="field"><label for="conv-unit">Unidade da concentração</label><select id="conv-unit" onchange="conv.unit=this.value;conv.out=null">${options((solid?[['g/kg','g/kg'],['% m/m','% m/m']]:[['g/L','g/L']]),conv.unit)}</select></div>
     </div>
     <button class="primary" onclick="convertDose()">Converter dose</button>
   </div>
-  \${conv.out?\`<div class="card conversion-result"><div class="eyebrow">RESULTADO · \${resultLabel}</div><div class="conversion-number">\${esc(conv.out.text)} \${esc(conv.out.unit)}</div><div class="conversion-caption">\${resultCaption}</div></div>\`:''}
-  \`;
+  ${conv.out?`<div class="card conversion-result"><div class="eyebrow">RESULTADO · ${resultLabel}</div><div class="conversion-number">${esc(conv.out.text)} ${esc(conv.out.unit)}</div><div class="conversion-caption">${resultCaption}</div></div>`:''}
+  `;
 }
 function productModal(){
   const formulations=formOptions(),ingredients=ensureProductIngredients();
