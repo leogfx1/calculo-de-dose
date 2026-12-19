@@ -10,11 +10,23 @@ const calcPageEnd = html.indexOf('function savedCurveProtocolMarkup', calcPageSt
 assert(calcPageStart >= 0 && calcPageEnd > calcPageStart, 'A tela da calculadora deve estar presente.');
 const calcPageMarkup = html.slice(calcPageStart, calcPageEnd);
 assert(calcPageMarkup.includes('<h2>Dados do tratamento</h2>') && calcPageMarkup.includes('<h2>Produtos do tratamento</h2>'), 'A calculadora deve apresentar as duas etapas na ordem do fluxo.');
-assert(calcPageMarkup.indexOf('${recipientSelector()}') < calcPageMarkup.indexOf('<h2>Produtos do tratamento</h2>'), 'O recipiente deve estar junto ao volume e à identificação do tratamento.');
+assert(calcPageMarkup.indexOf("${recipientSelector('calc')}") < calcPageMarkup.indexOf('<h2>Produtos do tratamento</h2>'), 'O recipiente deve estar junto ao volume e à identificação do tratamento.');
 assert(calcPageMarkup.includes('id="treatment"') && calcPageMarkup.includes('id="volume"') && html.includes('class="recipient-control workflow-recipient"'), 'A primeira etapa deve reunir identificação, volume e recipiente.');
-assert(!calcPageMarkup.slice(calcPageMarkup.indexOf('class="unified-form-footer"')).includes('${recipientSelector()}'), 'O seletor de recipiente não deve ficar isolado no rodapé da calculadora.');
+assert(!calcPageMarkup.slice(calcPageMarkup.indexOf('class="unified-form-footer"')).includes("${recipientSelector('calc')}"), 'O seletor de recipiente não deve ficar isolado no rodapé da calculadora.');
 assert(calcPageMarkup.includes('onclick="addTreatment()"') && calcPageMarkup.includes('Tratamentos adicionados'), 'A ação atual de adicionar tratamento e a lista do protocolo devem continuar funcionando.');
 assert((calcPageMarkup.match(/class="workflow-step-number"/g)||[]).length===2, 'A calculadora deve ter duas etapas numeradas.');
+
+
+assert(html.includes("let F={treatment:'',volume:''"), 'O volume da calculadora deve iniciar vazio.');
+assert(html.includes("volume:'',factors:'0; 0,25; 0,5; 1; 2; 4; 8'"), 'O volume da curva deve iniciar vazio.');
+assert(calcPageMarkup.includes('id="volume" inputmode="decimal" value="${esc(F.volume)}" placeholder="Ex.: 200"'), 'O campo de volume da calculadora deve mostrar exemplo no placeholder, não um valor pré-preenchido.');
+assert(html.includes("recipientSelector('calc')") && html.includes("recipientSelector('curve')"), 'Calculadora e curva devem ter seletores de recipiente independentes.');
+assert(html.includes("const locked=isCurve?(curveRuns.length>0):(S?.db?.sessionResults||[]).length>0;") && html.includes('recipient-locked'), 'O recipiente deve ficar fixo depois que o primeiro item do protocolo for adicionado.');
+assert(html.includes('class="recipient-select"') && html.includes('.recipient-select{height:29px'), 'O seletor de recipiente deve ser compacto.');
+assert(calcPageMarkup.includes('Adicionar tratamento à lista'), 'O botão da calculadora deve explicar que adiciona o tratamento à lista.');
+assert(html.includes('Calcular e adicionar curvas'), 'O botão da curva deve explicar que gera e adiciona as curvas.');
+assert(html.includes('.unified-list{flex:1 1 auto;min-height:300px') && html.includes('.unified-treatment{min-height:36px'), 'A lista de tratamentos deve ter prioridade visual e linhas mais legíveis.');
+assert(html.includes('.workflow-step-parameters .workflow-curve-parameters{margin:0;padding:0;border:0;display:grid'), 'A seção de parâmetros da curva deve ocupar menos espaço.');
 
 const dashboardHomeStart = html.indexOf('function home(){');
 const dashboardHomeEnd = html.indexOf('function liveResults()', dashboardHomeStart);
@@ -37,13 +49,13 @@ const curvePageMarkup = html.slice(curvePageStart, curvePageEnd);
 assert(curvePageMarkup.includes('<h2>Dados do tratamento</h2>'), 'A curva deve começar pela identificação e pelas condições do tratamento.');
 assert(curvePageMarkup.includes('<h2>Produtos do tratamento</h2>') && curvePageMarkup.includes('<strong>Produtos deste tratamento</strong>'), 'A segunda etapa deve reunir os produtos do tratamento.');
 assert(curvePageMarkup.includes('class="unified-fields workflow-fields"') && curvePageMarkup.includes('id="curve-treatment"') && curvePageMarkup.includes('id="curve-volume"'), 'A identificação do tratamento e o volume devem ficar no primeiro bloco.');
-assert(curvePageMarkup.indexOf('${recipientSelector()}') < curvePageMarkup.indexOf('<h2>Produtos do tratamento</h2>'), 'O recipiente deve ficar junto aos dados do tratamento, antes dos produtos.');
+assert(curvePageMarkup.indexOf("${recipientSelector('curve')}") < curvePageMarkup.indexOf('<h2>Produtos do tratamento</h2>'), 'O recipiente deve ficar junto aos dados do tratamento, antes dos produtos.');
 assert(curvePageMarkup.includes('class="unified-product-row"'), 'Os produtos da curva devem usar o mesmo padrão de linhas da calculadora.');
 assert(curvePageMarkup.includes('class="unified-formula"') && curvePageMarkup.includes('class="unified-dose"'), 'As linhas da curva devem manter os campos de formulação e dose no padrão da calculadora.');
 assert(curvePageMarkup.indexOf('id="curve-product-rows"') < curvePageMarkup.indexOf('class="curve-shared-area workflow-curve-parameters"'), 'Os parâmetros da curva devem aparecer abaixo do bloco de produtos.');
 const curveParametersMarkup = curvePageMarkup.slice(curvePageMarkup.indexOf('class="curve-shared-area workflow-curve-parameters"'), curvePageMarkup.indexOf('class="workflow-submit-row"'));
 assert(curveParametersMarkup.includes('id="curve-factors"') && !curveParametersMarkup.includes('id="curve-volume"'), 'A terceira etapa deve conter os fatores, sem duplicar o volume informado no primeiro bloco.');
-assert(curvePageMarkup.includes('class="workflow-submit-row"') && curvePageMarkup.includes('Calcular doses') && !curvePageMarkup.slice(curvePageMarkup.indexOf('class="workflow-submit-row"')).includes('${recipientSelector()}'), 'A ação de calcular deve aparecer depois dos parâmetros, sem deslocar o recipiente para o rodapé.');
+assert(curvePageMarkup.includes('class="workflow-submit-row"') && curvePageMarkup.includes('Calcular e adicionar curvas') && !curvePageMarkup.slice(curvePageMarkup.indexOf('class="workflow-submit-row"')).includes("${recipientSelector('curve')}"), 'A ação de calcular deve aparecer depois dos parâmetros, sem deslocar o recipiente para o rodapé.');
 assert(curvePageMarkup.includes('<div id="curve-output-root">${curveResultsPanel()}</div>'), 'A seção de curvas calculadas deve continuar presente abaixo do formulário.');
 assert(html.includes("const treatment=String(curve.treatment||'').trim();") && html.includes('return {id:makeCurveId(),treatment,product'), 'A identificação preenchida deve acompanhar os resultados calculados.');
 assert(html.includes('record.treatment?esc(record.treatment)'), 'Os resultados devem identificar o tratamento informado.');
@@ -58,7 +70,10 @@ assert(html.includes('0,6 L/ha') && html.includes('4,80 L/ha'), 'A ajuda da curv
 assert(html.includes('não ajusta automaticamente modelos estatísticos'), 'A ajuda deve esclarecer que a tela não estima GR50 ou ED50 automaticamente.');
 
 
-new vm.Script(fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8'), { filename: 'main.js' });
+const protocolWorkflowMainSource = fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8');
+new vm.Script(protocolWorkflowMainSource, { filename: 'main.js' });
+assert(protocolWorkflowMainSource.includes('O recipiente já foi definido neste protocolo.'), 'O processo principal deve impedir recipientes diferentes no mesmo protocolo.');
+assert(protocolWorkflowMainSource.includes('treatment.container = container;'), 'O protocolo deve salvar o recipiente escolhido.');
 const uiFactorStart = html.indexOf('function evaluationCurveTreatments(protocol)');
 const uiFactorEnd = html.indexOf('\nfunction evaluationCreateView()', uiFactorStart);
 assert(uiFactorStart >= 0 && uiFactorEnd > uiFactorStart, 'As funções de configuração fatorial devem estar presentes.');
@@ -221,6 +236,13 @@ assert.throws(() => one('GA', '1')); assert.throws(() => one('CS', 'abc'));
 const protocol = c.createProtocol('Manejo de buva — área 1', [t1, t2, t3]);
 assert.strictEqual(protocol.name, 'Manejo de buva — área 1');
 assert.strictEqual(protocol.treatments.length, 3);
+assert.strictEqual(protocol.container, '100', 'Protocolos antigos sem recipiente definido devem manter o padrão de 100 mL.');
+const protocol2L = c.createProtocol('Protocolo 2 L', [{ ...t1, container: '2000' }]);
+assert.strictEqual(protocol2L.container, '2000', 'O recipiente escolhido deve ficar salvo no protocolo.');
+assert.throws(() => c.createProtocol('Protocolo misto', [
+  { ...t1, container: '100' }, { ...t2, container: '2000' }
+]), /mesmo recipiente/);
+
 assert.throws(() => c.createProtocol('', [t1]));
 assert.throws(() => c.createProtocol('Protocolo vazio', []));
 

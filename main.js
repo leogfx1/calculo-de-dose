@@ -22,7 +22,15 @@ const actions = {
     return 'Tema atualizado.';
   },
   add(d) {
-    db.sessionResults.push(core.treatment(d.treatment, d.volume, d.products));
+    const container = d.container === '2000' ? '2000' : '100';
+    if (db.sessionResults.length) {
+      const currentContainer = db.sessionResults[0].container === '2000' ? '2000' : '100';
+      if (currentContainer !== container)
+        throw new Error('O recipiente já foi definido neste protocolo. Salve ou limpe a lista para começar outro protocolo com um recipiente diferente.');
+    }
+    const treatment = core.treatment(d.treatment, d.volume, d.products);
+    treatment.container = container;
+    db.sessionResults.push(treatment);
     return 'Tratamento adicionado à lista.';
   },
   remove(d) {
@@ -213,19 +221,21 @@ const actions = {
     out.result = { text: core.fmt(r.amount), unit: r.unit };
   },
   async export(d) {
-    let rows;
+    let rows, exportContainer = d.container || '100';
     if (d.source === 'protocols') {
       const selected = db.protocols.filter(p => !d.id || p.id === d.id);
       rows = selected.flatMap(p => (p.treatments || []).map(t => ({ ...copy(t), protocolName: p.name })));
+      if (d.id && selected[0]?.container) exportContainer = selected[0].container;
     } else {
       rows = (db[d.source] || []).filter(r => !d.id || r.id === d.id);
+      if (d.source === 'sessionResults' && rows[0]?.container) exportContainer = rows[0].container;
     }
     if (!rows.length) throw new Error('Não há tratamentos para exportar.');
     const base = d.source === 'protocols' && d.id
       ? (db.protocols.find(p => p.id === d.id)?.name || 'Protocolo')
       : d.source === 'protocols' ? 'Protocolos_Salvos' : 'Relatorio_de_Doses';
-    const target = askSave(`${base.replace(/[\\/:*?"<>|]/g, '_')}.xlsx`, xlsx);
-    if (target) { await core.exportXlsx(rows, target, d.container || '100'); return 'Relatório Excel salvo.'; }
+    const target = askSave(`${base.replace(/[\\\\/:*?"<>|]/g, '_')}.xlsx`, xlsx);
+    if (target) { await core.exportXlsx(rows, target, exportContainer); return 'Relatório Excel salvo.'; }
   },
   async exportCurveProtocol(d) {
     const protocols = d.id
