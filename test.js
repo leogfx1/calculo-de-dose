@@ -111,8 +111,8 @@ assert((evaluationExpandedMarkup.match(/onclick="saveCurrentEvaluation\(\)"/g) |
 assert(!html.includes('<button class="topbtn" onclick="toggleTheme()">'), 'O controle de tema não deve permanecer no cabeçalho das páginas.');
 assert(html.includes('<div class="sidebar-footer">') && html.includes('class="theme-toggle"') && html.includes('onclick="toggleTheme()"'), 'O controle de tema deve existir apenas no rodapé do menu lateral.');
 assert(html.includes('.sidebar-footer{margin-top:auto;') && html.includes('id="theme-label"'), 'O controle de tema deve ficar ancorado à parte inferior da barra lateral e manter a atualização do rótulo.');
-assert(html.includes('<div class="brandmark"><span class="brandmark-letter" aria-hidden="true">W</span></div>'), 'A marca lateral deve usar o W do ícone exibido na barra superior do WeedLab.');
-assert(html.includes('.brandmark-letter{font:850 21px/1'), 'O W da marca deve preservar o bloco azul original e ter proporção adequada.');
+assert(html.includes('<img class="brandmark" src="assets/weedlab.svg" alt="" aria-hidden="true">'), 'A marca lateral deve reutilizar o mesmo arquivo SVG do ícone oficial do WeedLab.');
+assert(html.includes('.brandmark{width:36px;height:36px;display:block;object-fit:contain;flex:none}'), 'O ícone oficial deve ocupar seu próprio bloco e permanecer centralizado, sem alinhamento de texto deslocá-lo.');
 assert(html.includes('.windowbar{height:34px;flex:none;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:center;'), 'O conjunto do ícone e do nome WeedLab deve ficar centralizado na barra superior.');
 assert(html.includes('Quantidade (mL) = dose (L/ha) × recipiente (mL) ÷ volume de calda (L/ha)'), 'A ajuda da calculadora deve explicar o cálculo para produtos líquidos.');
 assert(html.includes('Quantidade (g) = dose (g/ha) × recipiente (L) ÷ volume de calda (L/ha)'), 'A ajuda da calculadora deve explicar o cálculo para produtos sólidos.');
