@@ -302,6 +302,10 @@ html[data-theme="dark"] .curve-result-body{background:var(--surface-2)}
 
 
 /* Cadastro de múltiplos produtos na curva dose-resposta */
+.curve-product-entry-actions{display:flex;align-items:center;gap:7px}
+.curve-register-product{height:27px;padding:0 9px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--blue);font:650 9px "Segoe UI Variable","Segoe UI",Arial,sans-serif;white-space:nowrap}
+.curve-register-product:hover{background:var(--blue-soft);border-color:#c8d8ed}
+
 .curve-product-entries{display:flex;flex-direction:column;gap:9px}
 .curve-product-entry{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
 .curve-product-entry-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
@@ -410,6 +414,7 @@ const js=v=>JSON.stringify(String(v??'')).replace(/\"/g,'&quot;');
 const blank=()=>({name:'',formulationCode:'',dose:''});
 let S=null,page='home',edit={},modalTargetIndex=null,detailId=null,queryHistory='',queryProducts='',querySession='',formulationFilter='all',expandedProtocolId=null,saveProtocolModal=false,saveProtocolName='';
 let F={treatment:'',volume:'200',products:[blank()]};
+let curveModalTargetIndex=null;
 let conv={state:'Líquido',basis:'ia',unit:'g/L',ia:'',conc:'',out:null};
 const blankCurveProduct=()=>({name:'',formulationCode:'',referenceDose:''});
 let curve={products:[blankCurveProduct()],volume:'200',factors:'0; 0,25; 0,5; 1; 2; 4; 8'};
@@ -476,8 +481,23 @@ function addProductRow(){if(F.products.length>=3)return;F.products.push(blank())
 function removeProductRow(i){if(F.products.length<=1)return;F.products.splice(i,1);draw()}
 function openProductModal(id='',targetIndex=null,initial={}){
   modalTargetIndex=targetIndex;
+  curveModalTargetIndex=null;
   edit=id?{...S.db.products.find(p=>p.id===id)}:{name:initial.name||'',activeIngredient:'',formulationCode:initial.formulationCode||'',concentration:'',concentrationUnit:isSolid(initial.formulationCode)?'g/kg':'g/L'};
   if(!edit.id&&id)edit={};
+  draw();
+}
+function openCurveProductModal(index){
+  const product=curve.products[index];
+  if(!product)return;
+  modalTargetIndex=null;
+  curveModalTargetIndex=index;
+  edit={
+    name:product.name||'',
+    activeIngredient:product.activeIngredient||'',
+    formulationCode:product.formulationCode||'',
+    concentration:'',
+    concentrationUnit:isSolid(product.formulationCode)?'g/kg':'g/L'
+  };
   draw();
 }
 function registerProductForTreatment(){
@@ -491,8 +511,23 @@ function registerProductForTreatment(){
   const current=F.products[target];
   openProductModal('',target,{name:current.name||'',formulationCode:current.formulationCode||''});
 }
-function closeModal(){modalTargetIndex=null;detailId=null;edit={};draw()}
-async function saveProduct(){const target=modalTargetIndex;const rec={...edit,concentration:edit.concentration===''?null:edit.concentration};const r=await api.run('product',rec);if(r.error){toast(r.error);return}S=r;toast(r.msg);if(target!==null){const p=S.db.products.find(x=>x.name.toLowerCase()===String(rec.name).trim().toLowerCase());if(p)F.products[target]={...F.products[target],id:p.id,name:p.name,formulationCode:p.formulationCode,activeIngredient:p.activeIngredient}}edit={};modalTargetIndex=null;syncTheme();draw()}
+function closeModal(){modalTargetIndex=null;curveModalTargetIndex=null;detailId=null;edit={};draw()}
+async function saveProduct(){
+  const target=modalTargetIndex,curveTarget=curveModalTargetIndex;
+  const rec={...edit,concentration:edit.concentration===''?null:edit.concentration};
+  const r=await api.run('product',rec);
+  if(r.error){toast(r.error);return}
+  S=r;toast(r.msg);
+  const saved=(S.db.products||[]).find(x=>x.name.toLowerCase()===String(rec.name).trim().toLowerCase());
+  if(saved&&target!==null){
+    F.products[target]={...F.products[target],id:saved.id,name:saved.name,formulationCode:saved.formulationCode,activeIngredient:saved.activeIngredient};
+  }
+  if(saved&&curveTarget!==null&&curve.products[curveTarget]){
+    curve.products[curveTarget]={...curve.products[curveTarget],id:saved.id,name:saved.name,formulationCode:saved.formulationCode,activeIngredient:saved.activeIngredient};
+    renderCurveSummary();
+  }
+  edit={};modalTargetIndex=null;curveModalTargetIndex=null;syncTheme();draw();
+}
 async function addTreatment(){
   const r=await run('add',{...F,products:F.products.slice()});
   if(r){F={treatment:'',volume:F.volume||'200',products:[blank()]};querySession='';draw()}
@@ -842,7 +877,7 @@ function curvePage(){
   const productRows=(curve.products||[]).map((product,index)=>{
     const solid=isSolid(product.formulationCode);
     return `<div class="curve-product-entry">
-      <div class="curve-product-entry-head"><span class="curve-product-label">Produto ${index+1}</span><button class="unified-remove" title="Remover produto" onclick="removeCurveProductRow(${index})" ${curve.products.length===1?'style="visibility:hidden"':''}>×</button></div>
+      <div class="curve-product-entry-head"><span class="curve-product-label">Produto ${index+1}</span><div class="curve-product-entry-actions"><button class="curve-register-product" onclick="openCurveProductModal(${index})">＋ Cadastrar produto</button><button class="unified-remove" title="Remover produto" onclick="removeCurveProductRow(${index})" ${curve.products.length===1?'style="visibility:hidden"':''}>×</button></div></div>
       <div class="curve-product-fields">
         <div class="field"><label for="curve-product-name-${index}">Produto comercial</label><input id="curve-product-name-${index}" list="curve-product-options" autocomplete="off" placeholder="Selecione ou digite um nome" value="${esc(product.name)}" oninput="setCurveProductName(${index},this.value)"></div>
         <div class="field"><label for="curve-formulation-${index}">Formulação</label><div class="curve-formulation-wrap"><select id="curve-formulation-${index}" onchange="setCurveFormulation(${index},this.value)">${options(formOptions(),product.formulationCode)}</select><span id="curve-physical-${index}" class="curve-state${solid?' solid':''}${product.formulationCode?'':' pending'}">${product.formulationCode?(solid?'SÓLIDO':'LÍQUIDO'):'Selecione'}</span></div></div>
