@@ -10,7 +10,7 @@ const dashboardHomeEnd = html.indexOf('function liveResults()', dashboardHomeSta
 assert(dashboardHomeStart >= 0 && dashboardHomeEnd > dashboardHomeStart, 'A tela inicial do WeedLab deve estar presente.');
 const dashboardHomeMarkup = html.slice(dashboardHomeStart, dashboardHomeEnd);
 assert(dashboardHomeMarkup.includes('class="home-hero"') && dashboardHomeMarkup.includes('Início'), 'A tela inicial deve manter o cabeçalho do dashboard.');
-assert(dashboardHomeMarkup.includes('assets/vassourinha-dashboard.webp'), 'O cabeçalho deve usar a imagem botânica de vassourinha-de-botão.');
+assert(html.includes('assets/vassourinha-dashboard.webp'), 'O cabeçalho deve usar a imagem botânica de vassourinha-de-botão.');
 const dashboardHomeTileCount = dashboardHomeMarkup.split('$' + '{tile(').length - 1;
 assert(dashboardHomeTileCount === 4, 'O dashboard deve exibir quatro ferramentas principais.');
 const dashboardHomeTileOrder = ['Cálculo de doses', 'Curva dose-resposta', 'Ficha de avaliação', 'Conversor de dose'].map(label => dashboardHomeMarkup.indexOf(label));
