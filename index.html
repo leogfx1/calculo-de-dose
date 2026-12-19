@@ -1274,14 +1274,17 @@ function refreshEvaluationProgress(){
   if(bar)bar.style.width=p.percent+'%';
 }
 function evaluationInputChanged(periodId,treatmentId,index,input){
-  input.value=sanitizeEvaluationInput(input.value);
   setEvaluationCell(periodId,treatmentId,index,input.value);
+  validateEvaluationCell(input);
+  refreshEvaluationProgress();
+  queueEvaluationAutosave();
+}
+function validateEvaluationCell(input){
   const message=evaluationCellError(input.value,currentEvaluation()?.activeVariable||'control');
   input.classList.toggle('eval-invalid',!!message);
   input.setAttribute('aria-invalid',message?'true':'false');
   input.title=message;
-  refreshEvaluationProgress();
-  queueEvaluationAutosave();
+  return !message;
 }
 function evaluationGridKeydown(event,row,column){
   const input=event.currentTarget;
@@ -1302,6 +1305,8 @@ function pasteEvaluationBlock(event,startRow,startColumn){
   if(lines.length&&lines[lines.length-1]==='')lines.pop();
   const matrix=lines.map(line=>line.split('\t'));
   const variableId=sheet.activeVariable||'control';
+  const overflow=startRow+matrix.length>sheet.treatments.length||matrix.some(line=>startColumn+line.length>Number(sheet.repetitions));
+  if(overflow){event.preventDefault();showEvaluationError('A área copiada ultrapassa o número de tratamentos ou repetições desta ficha. Reduza o bloco ou escolha uma célula inicial mais próxima do início da tabela.');return}
   const errors=[];
   matrix.forEach((line,row)=>line.forEach((value,column)=>{
     const text=String(value??'').trim();if(!text)return;
@@ -1346,7 +1351,7 @@ function setEvaluationCell(periodId,treatmentId,index,value){
   const sheet=currentEvaluation();if(!sheet)return;
   evaluationValues(sheet,periodId,treatmentId)[index]=value;
 }
-function setEvaluationPeriod(id){activeEvaluationPeriodId=id;draw()}
+function setEvaluationPeriod(id){activeEvaluationPeriodId=id;draw();refreshEvaluationProgress()}
 function addEvaluationPeriod(){
   const sheet=currentEvaluation();if(!sheet)return;
   const day=Math.max(0,...sheet.periods.map(p=>Number(p.day)||0))+7;
@@ -1425,6 +1430,43 @@ function evaluationProductDose(treatment){
     return (p.name||'Produto')+(dose?' · '+dose+' '+(p.doseUnit||''):'');
   }).join(' + ');
 }
+function openEvaluationExportPreview(id){evaluationExportPreviewId=id;draw()}
+function closeEvaluationExportPreview(){evaluationExportPreviewId=null;draw()}
+function evaluationExportGroups(sheet){
+  const groups=[];
+  for(const variableId of Object.keys(sheet.data||{})){
+    const variable=evaluationVariables.find(v=>v.id===variableId)||{name:variableId,unit:''};
+    for(const period of sheet.periods||[]){
+      const treatmentMap=sheet.data?.[variableId]?.[period.id]||{};
+      const values=(sheet.treatments||[]).flatMap(t=>treatmentMap[t.id]||[]);
+      const filled=values.filter(v=>String(v??'').trim()!=='').length;
+      if(!filled)continue;
+      const expected=(sheet.treatments||[]).length*Number(sheet.repetitions||0);
+      const invalid=values.filter(v=>String(v??'').trim()!==''&&evaluationCellError(v,variableId)).length;
+      groups.push({variable:variable.name,period:evaluationPeriodLabel(sheet,period),filled,expected,missing:Math.max(0,expected-filled),invalid});
+    }
+  }
+  return groups;
+}
+function evaluationExportPreviewView(){
+  const sheet=(S.db.evaluationSheets||[]).find(s=>s.id===evaluationExportPreviewId);
+  if(!sheet)return '';
+  const groups=evaluationExportGroups(sheet);
+  const invalid=groups.reduce((sum,g)=>sum+g.invalid,0),missing=groups.reduce((sum,g)=>sum+g.missing,0);
+  const canExport=groups.length>0&&!invalid&&!missing;
+  const rows=groups.map(g=>'<tr><td>'+esc(g.variable)+'</td><td>'+esc(g.period)+'</td><td>'+g.filled+' / '+g.expected+'</td><td class="eval-export-status '+(g.invalid||g.missing?'bad':'ok')+'">'+(g.invalid?g.invalid+' inválido(s)':g.missing?g.missing+' pendente(s)':'Completo')+'</td></tr>').join('');
+  return '<div class="overlay" onclick="if(event.target===this)closeEvaluationExportPreview()"><div class="modal wide"><div class="modalhead"><h3>Conferir exportação para AgroR</h3><button class="close" onclick="closeEvaluationExportPreview()" aria-label="Fechar">×</button></div><div class="modaldesc">Confira as variáveis e épocas que serão incluídas no Excel. Cada aba será organizada no formato de dados do AgroR Shiny App.</div>'+
+    (groups.length?'<table class="eval-export-table"><thead><tr><th>Variável</th><th>Época</th><th>Observações</th><th>Situação</th></tr></thead><tbody>'+rows+'</tbody></table>':'<div class="eval-empty-note">Ainda não há observações preenchidas para exportar.</div>')+
+    (invalid||missing?'<div class="eval-empty-note" style="color:var(--red);margin-top:12px">Complete os campos pendentes e corrija os valores inválidos antes de exportar.</div>':'<div class="eval-empty-note" style="color:var(--green);margin-top:12px">Os dados preenchidos estão prontos para exportação.</div>')+
+    '<div class="modalactions"><button class="secondary" onclick="closeEvaluationExportPreview()">Voltar</button><button class="primary" '+(!canExport?'disabled':'')+' onclick="confirmEvaluationExport()">Gerar Excel</button></div></div></div>';
+}
+function confirmEvaluationExport(){
+  const id=evaluationExportPreviewId;if(!id)return;
+  const sheet=(S.db.evaluationSheets||[]).find(s=>s.id===id)||{};
+  const groups=evaluationExportGroups(sheet);
+  if(!groups.length||groups.some(g=>g.invalid||g.missing)){showEvaluationError('Existem dados pendentes ou inválidos. Corrija a ficha antes de gerar o Excel.');return}
+  evaluationExportPreviewId=null;exportEvaluationR(id);
+}
 function evaluationsPage(){
   if(activeEvaluationId){const sheet=currentEvaluation();if(sheet)return evaluationExpandedPage(sheet);activeEvaluationId=null}
   const sheets=S.db.evaluationSheets||[];
@@ -1433,7 +1475,7 @@ function evaluationsPage(){
     <div class="evaluation-list">${sheets.map(sheet=>`<section class="card evaluation-card">
       <div class="evaluation-card-icon"><svg viewBox="0 0 24 24"><path d="M8 4h8M8 8h8M8 12h8M8 16h5M5 2h14a2 2 0 0 1 2 2v16l-9-3-9 3V4a2 2 0 0 1 2-2z"/></svg></div>
       <div class="evaluation-card-copy"><div class="evaluation-card-title">${esc(sheet.title)}</div><div class="evaluation-card-meta">${esc(sheet.species||'Espécie não informada')} · ${esc(sheet.crop||'Cultura não informada')} · ${sheet.repetitions} repetições · ${(sheet.treatments||[]).length} tratamentos${sheet.factorial?' · Fatorial '+sheet.factorial.factors.map(f=>f.levels.length).join(' × '):''}</div>${sheet.protocolId||sheet.curveProtocolId?'<div class="evaluation-card-link">Vinculada ao protocolo '+(sheet.protocolType==='curve'?'de curva':'de aplicação')+': '+esc(sheet.protocolName)+'</div>':'<div class="evaluation-card-meta">Ficha sem protocolo vinculado</div>'}</div>
-      <div class="evaluation-card-actions"><button class="secondary" onclick="openEvaluation(${js(sheet.id)})">Abrir avaliação</button><button class="secondary" onclick="exportEvaluationR(${js(sheet.id)})">Excel para AgroR</button><button class="secondary" onclick="deleteEvaluationSheet(${js(sheet.id)})">Excluir</button></div>
+      <div class="evaluation-card-actions"><button class="secondary" onclick="openEvaluation(${js(sheet.id)})">Abrir avaliação</button><button class="secondary" onclick="openEvaluationExportPreview(${js(sheet.id)})">Excel para AgroR</button><button class="secondary" onclick="deleteEvaluationSheet(${js(sheet.id)})">Excluir</button></div>
     </section>`).join('')||'<section class="card"><div class="empty-state">Nenhuma ficha de avaliação foi criada ainda. Use “Nova ficha” ou crie uma ficha a partir de um protocolo salvo.</div></section>'}</div>`;
 }
 function evaluationExpandedPage(sheet){
@@ -1449,7 +1491,7 @@ function evaluationExpandedPage(sheet){
     overallSum+=stats.sum;observationCount+=stats.count;if(stats.cv!==null)cvs.push(stats.cv);
     const dose=hasProducts?evaluationProductDose(t):'';
     const treatmentLabel=t.manual?'<input class="eval-manual-name" aria-label="Nome do tratamento" value="'+esc(t.treatment)+'" onchange="updateManualEvaluationTreatment('+js(sheet.id)+','+js(t.id)+',this.value)">':esc(t.treatment||('T'+(i+1)));
-    const cells=values.map((value,j)=>'<td><input inputmode="decimal" aria-label="'+esc(t.treatment)+' repetição '+(j+1)+'" value="'+esc(value)+'" oninput="setEvaluationCell('+js(period.id)+','+js(t.id)+','+j+',this.value)"></td>').join('');
+    const cells=values.map((value,j)=>'<td><input class="eval-input'+(evaluationCellError(value,variable.id)?' eval-invalid':'')+'" data-eval-row="'+i+'" data-eval-col="'+j+'" inputmode="decimal" aria-label="'+esc(t.treatment)+' repetição '+(j+1)+'" value="'+esc(value)+'" oninput="evaluationInputChanged('+js(period.id)+','+js(t.id)+','+j+',this)" onblur="validateEvaluationCell(this)" onkeydown="evaluationGridKeydown(event,'+i+','+j+')" onpaste="pasteEvaluationBlock(event,'+i+','+j+')"></td>').join('');
     return '<tr><td>T'+(i+1)+'</td><td class="eval-treatment-cell">'+treatmentLabel+'</td>'+(hasProducts?'<td class="eval-dose-cell">'+esc(dose||'—')+'</td>':'')+cells+'<td class="eval-stat-cell">'+(stats.mean===null?'—':fmt(stats.mean))+'</td><td class="eval-cv-cell">'+(stats.cv===null?'—':fmt(stats.cv))+'</td></tr>';
   }).join('');
   const overall=observationCount?overallSum/observationCount:null;
@@ -1462,7 +1504,7 @@ function evaluationExpandedPage(sheet){
   return `<div class="eval-fullscreen">
     <div class="eval-full-header">
       <div class="eval-full-title"><div class="eval-full-title-icon"><svg viewBox="0 0 24 24"><path d="M8 4h8M8 8h8M8 12h8M8 16h5M5 2h14a2 2 0 0 1 2 2v16l-9-3-9 3V4a2 2 0 0 1 2-2z"/></svg></div><div><h1>Ficha de avaliação › ${esc(sheet.title)}</h1><div class="eval-full-sub">${esc(sheet.species||'Espécie não informada')} · ${esc(sheet.crop||'Cultura não informada')} · ${esc(sheet.design)} · ${sheet.repetitions} repetições · ${sheet.treatments.length} tratamentos${sheet.factorial?' · Fatorial '+sheet.factorial.factors.map(f=>f.levels.length).join(' × '):''}${sheet.protocolId||sheet.curveProtocolId?' · Protocolo '+(sheet.protocolType==='curve'?'de curva':'de aplicação')+': '+esc(sheet.protocolName):''}</div></div></div>
-      <div class="eval-full-actions"><button class="secondary" onclick="activeEvaluationId=null;draw()">Voltar à ficha</button><button class="secondary" onclick="exportEvaluationR(${js(sheet.id)})">Excel para AgroR</button><button class="primary" onclick="saveCurrentEvaluation()">Salvar</button></div>
+      <div class="eval-full-actions"><span id="eval-save-status" class="eval-save-status">Salvo</span><button class="secondary" onclick="activeEvaluationId=null;draw()">Voltar à ficha</button><button class="secondary" onclick="openEvaluationExportPreview(${js(sheet.id)})">Excel para AgroR</button><button class="primary" onclick="saveCurrentEvaluation()">Salvar</button></div>
     </div>
     <div class="eval-controls">
       <div class="field"><label for="eval-active-variable">Variável</label><select id="eval-active-variable" onchange="setEvaluationVariable(this.value)">${variableGroups}</select></div>
@@ -1470,7 +1512,7 @@ function evaluationExpandedPage(sheet){
       ${sheet.reference==='Outro'?'<div class="field"><label for="eval-reference-other">Descrição do período</label><input id="eval-reference-other" value="'+esc(sheet.referenceOther||'')+'" placeholder="Ex.: após início do experimento" oninput="sheetReferenceOther(this.value)"></div>':''}
       <div class="eval-date"><label for="eval-date">Data da avaliação</label><input type="date" id="eval-date" value="${esc(period.date||'')}" onchange="updateEvaluationDate('${period.id}',this.value)"></div>
       <div class="eval-periods">${sheet.periods.map(p=>'<button class="eval-period '+(p.id===period.id?'active':'')+'" onclick="setEvaluationPeriod(\''+p.id+'\')">'+esc(evaluationPeriodLabel(sheet,p))+'</button>').join('')}<button class="eval-period-add" title="Adicionar época de avaliação" onclick="addEvaluationPeriod()">＋</button></div>
-    </div>
+    <div class="eval-progress"><div class="eval-progress-copy" id="eval-progress-copy">${evaluationProgress(sheet,period.id,variable.id).completed} de ${evaluationProgress(sheet,period.id,variable.id).total} observações · ${evaluationProgress(sheet,period.id,variable.id).percent}%</div><div class="eval-progress-track"><div class="eval-progress-fill" id="eval-progress-fill" style="width:${evaluationProgress(sheet,period.id,variable.id).percent}%"></div></div></div></div>
     <div class="eval-table-card">${doseEmpty}
       <div class="eval-table-scroll"><table class="eval-table"><thead><tr><th>Trat.</th><th>Tratamento</th>${doseHeader}<th colspan="${sheet.repetitions}">Repetições</th><th>Média</th><th>CV (%)</th></tr><tr><th></th><th></th>${hasProducts?'<th></th>':''}${Array.from({length:sheet.repetitions},(_,i)=>'<th>R'+(i+1)+'</th>').join('')}<th></th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
     </div>
@@ -1491,7 +1533,7 @@ function updateConcentrationUnit(){const unit=$('edit-unit');if(!unit)return;con
 function saveCurveProtocolModalView(){return `<div class="overlay" onclick="if(event.target===this)closeSaveCurveProtocolModal()"><div class="modal"><div class="modalhead"><h3>Salvar protocolo de curva</h3><button class="close" onclick="closeSaveCurveProtocolModal()" aria-label="Fechar">×</button></div><div class="modaldesc">Dê um nome para reunir as curvas calculadas dos diferentes herbicidas.</div><div class="field"><label for="curve-protocol-name">Nome do protocolo</label><input id="curve-protocol-name" value="${esc(saveCurveProtocolName)}" placeholder="Ex.: Curva de controle — buva" oninput="saveCurveProtocolName=this.value" onkeydown="if(event.key==='Enter')confirmSaveCurveProtocol()"></div><div class="modaldesc">${curveRuns.length} curva(s) serão salvas neste protocolo.</div><div class="modalactions"><button class="secondary" onclick="closeSaveCurveProtocolModal()">Cancelar</button><button class="primary" onclick="confirmSaveCurveProtocol()">Salvar protocolo</button></div></div></div>`}
 function saveProtocolModalView(){return `<div class="overlay" onclick="if(event.target===this)closeSaveProtocolModal()"><div class="modal"><div class="modalhead"><h3>Salvar protocolo</h3><button class="close" onclick="closeSaveProtocolModal()" aria-label="Fechar">×</button></div><div class="modaldesc">Dê um nome para identificar este conjunto de tratamentos.</div><div class="field"><label for="protocol-name">Nome do protocolo</label><input id="protocol-name" value="${esc(saveProtocolName)}" placeholder="" oninput="saveProtocolName=this.value" onkeydown="if(event.key==='Enter')confirmSaveProtocol()"></div><div class="modalactions"><button class="secondary" onclick="closeSaveProtocolModal()">Cancelar</button><button class="primary" onclick="confirmSaveProtocol()">Salvar protocolo</button></div></div></div>`}
 function detailsModal(){const c=S.db.calculations.find(x=>x.id===detailId);if(!c)return '';return `<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal wide"><div class="modalhead"><h3>Detalhes do tratamento ${esc(c.treatment)}</h3><button class="close" onclick="closeModal()" aria-label="Fechar">×</button></div><div class="modaldesc">Volume de calda: ${fmt(c.sprayVolume)} L/ha · ${c.createdAt?new Date(c.createdAt).toLocaleString('pt-BR'):'Data não informada'}</div>${c.products.map(p=>`<div class="detail-block"><div class="detail-title">${esc(p.name)}</div><div class="detail-meta">${esc(p.activeIngredient||'')} ${p.activeIngredient?'· ':''}${esc(p.formulationCode)} · ${esc(p.form)}</div><div class="detail-amounts"><span>100 mL: <strong>${fmt(p.q100)} ${esc(p.unit)}</strong></span><span>2 L: <strong>${fmt(p.q2000)} ${esc(p.unit)}</strong></span></div></div>`).join('')}<div class="modalactions"><button class="secondary" onclick="closeModal()">Fechar</button><button class="primary" onclick="reuseCalculation(${js(c.id)})">Reutilizar tratamento</button></div></div></div>`}
-function draw(){if(!S)return;const navKeys=Object.keys(labels);$('nav').innerHTML=navKeys.map(k=>`<button data-page="${k}" class="${page===k?'active':''}" onclick="setPage('${k}')"><svg viewBox="0 0 24 24">${navIcons[k]}</svg>${labels[k]}</button>`).join('');$('crumb').textContent=labels[page];$('page').innerHTML=({home,calc:calcPage,curve:curvePage,history:historyPage,products:productPage,conversion:conversionPage,evaluations:evaluationsPage})[page]();$('modal-root').innerHTML=evaluationCreateModal?evaluationCreateView():(saveCurveProtocolModal?saveCurveProtocolModalView():(saveProtocolModal?saveProtocolModalView():(detailId?detailsModal():(edit&&Object.keys(edit).length?productModal():''))))}
+function draw(){if(!S)return;const navKeys=Object.keys(labels);$('nav').innerHTML=navKeys.map(k=>`<button data-page="${k}" class="${page===k?'active':''}" onclick="setPage('${k}')"><svg viewBox="0 0 24 24">${navIcons[k]}</svg>${labels[k]}</button>`).join('');$('crumb').textContent=labels[page];$('page').innerHTML=({home,calc:calcPage,curve:curvePage,history:historyPage,products:productPage,conversion:conversionPage,evaluations:evaluationsPage})[page]();$('modal-root').innerHTML=evaluationExportPreviewId?evaluationExportPreviewView():(evaluationCreateModal?evaluationCreateView():(saveCurveProtocolModal?saveCurveProtocolModalView():(saveProtocolModal?saveProtocolModalView():(detailId?detailsModal():(edit&&Object.keys(edit).length?productModal():''))))}
 function refreshLive(){
   if($('live-content'))$('live-content').innerHTML=liveResults();
   const h=document.querySelector('.unified-live-head .unified-count');
