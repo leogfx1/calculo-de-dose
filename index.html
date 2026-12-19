@@ -448,6 +448,7 @@ html[data-theme="dark"] .curve-result-body{background:var(--surface-2)}
 
 .eval-preview-item:last-child{border-bottom:0}
 .eval-fullscreen{position:fixed;inset:34px 0 0;z-index:30;background:var(--bg);display:flex;flex-direction:column;gap:12px;padding:20px 24px 18px;overflow:hidden}
+.eval-export-overlay{z-index:40}
 .eval-full-header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex:none}
 .eval-full-title{display:flex;align-items:center;gap:13px;min-width:0}
 .eval-full-title-icon{width:42px;height:42px;border-radius:12px;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center;flex:none}
@@ -1766,7 +1767,7 @@ function evaluationExportPreviewView(){
   const invalid=groups.reduce((sum,g)=>sum+g.invalid,0),missing=groups.reduce((sum,g)=>sum+g.missing,0);
   const canExport=groups.length>0&&!invalid&&!missing;
   const rows=groups.map(g=>'<tr><td>'+esc(g.variable)+'</td><td>'+esc(g.period)+'</td><td>'+g.filled+' / '+g.expected+'</td><td class="eval-export-status '+(g.invalid||g.missing?'bad':'ok')+'">'+(g.invalid?g.invalid+' inválido(s)':g.missing?g.missing+' pendente(s)':'Completo')+'</td></tr>').join('');
-  return '<div class="overlay" onclick="if(event.target===this)closeEvaluationExportPreview()"><div class="modal wide"><div class="modalhead"><h3>Conferir exportação para o Excel</h3><button class="close" onclick="closeEvaluationExportPreview()" aria-label="Fechar">×</button></div><div class="modaldesc">Confira as variáveis e épocas que serão incluídas no Excel. Cada aba será organizada no formato de dados do AgroR Shiny App.</div>'+
+  return '<div class="overlay eval-export-overlay" onclick="if(event.target===this)closeEvaluationExportPreview()"><div class="modal wide"><div class="modalhead"><h3>Conferir exportação para o Excel</h3><button class="close" onclick="closeEvaluationExportPreview()" aria-label="Fechar">×</button></div><div class="modaldesc">Confira as variáveis e épocas que serão incluídas no Excel. Cada aba será organizada no formato de dados do AgroR Shiny App.</div>'+
     (groups.length?'<table class="eval-export-table"><thead><tr><th>Variável</th><th>Época</th><th>Observações</th><th>Situação</th></tr></thead><tbody>'+rows+'</tbody></table>':'<div class="eval-empty-note">Ainda não há observações preenchidas para exportar.</div>')+
     (invalid||missing?'<div class="eval-empty-note" style="color:var(--red);margin-top:12px">Complete os campos pendentes e corrija os valores inválidos antes de exportar.</div>':'<div class="eval-empty-note" style="color:var(--green);margin-top:12px">Os dados preenchidos estão prontos para exportação.</div>')+
     '<div class="modalactions"><button class="secondary" onclick="closeEvaluationExportPreview()">Voltar</button><button class="primary" '+(!canExport?'disabled':'')+' onclick="confirmEvaluationExport()">Gerar Excel</button></div></div></div>';
