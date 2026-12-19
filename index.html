@@ -322,7 +322,7 @@ html[data-theme="dark"] .curve-result-body{background:var(--surface-2)}
 .curve-shared-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .curve-shared-head h2{font-size:13px;margin:0;font-weight:750}
 .curve-shared-head h2 span{font-weight:550;color:var(--muted)}
-.curve-shared-fields{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(180px,.65fr);gap:12px;align-items:start}
+.curve-shared-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
 .curve-form .curve-shared-fields .field label{font-size:9px}
 .curve-form .curve-shared-fields .field input{height:35px;font-size:10px}
 
@@ -336,7 +336,7 @@ html[data-theme="dark"] .curve-result-body{background:var(--surface-2)}
 .curve-summary-product{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10px}
 .curve-summary-product strong{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .curve-summary-product span{font-size:9px;color:var(--muted);white-space:nowrap}
-@media(max-width:760px){.curve-product-fields,.curve-shared-fields{grid-template-columns:1fr}.curve-product-entry{padding:9px}.curve-summary-product{align-items:flex-start;flex-direction:column;gap:2px}}
+@media(max-width:760px){.curve-shared-fields{grid-template-columns:1fr}.curve-product-entry{padding:9px}.curve-summary-product{align-items:flex-start;flex-direction:column;gap:2px}}
 
 /* Ficha de avaliação */
 .evaluation-list{display:flex;flex-direction:column;gap:12px}
@@ -446,7 +446,7 @@ let F={treatment:'',volume:'200',products:[blank()]};
 let curveModalTargetIndex=null;
 let conv={state:'Líquido',basis:'ia',unit:'g/L',ia:'',conc:'',out:null};
 const blankCurveProduct=()=>({name:'',formulationCode:'',referenceDose:''});
-let curve={products:[blankCurveProduct()],volume:'200',factors:'0; 0,25; 0,5; 1; 2; 4; 8'};
+let curve={treatment:'',products:[blankCurveProduct()],volume:'200',factors:'0; 0,25; 0,5; 1; 2; 4; 8'};
 let curveRuns=[],expandedCurveRunId=null,saveCurveProtocolModal=false,saveCurveProtocolName='',historyTab='application',expandedCurveProtocolId=null,expandedSavedCurveId=null;
 let selectedContainer='100';
 const labels={home:'Início',calc:'Cálculo de doses',curve:'Curva dose-resposta',evaluations:'Ficha de avaliação',conversion:'Conversor de dose',products:'Produtos cadastrados',history:'Protocolos salvos'};
@@ -800,9 +800,12 @@ function removeCurveProductRow(index){
 }
 function setCurveField(key,value){
   if(!['volume','factors'].includes(key))return;
-  curve[key]=value;renderCurveOutput();renderCurveSummary();
-  const count=$('curve-factor-count');
-  if(count)count.textContent=String(curve.factors||'').split(';').filter(x=>x.trim()).length+' níveis configurados';
+  curve[key]=value;
+  if(key==='factors'){
+    renderCurveOutput();
+    const count=$('curve-factor-count');
+    if(count)count.textContent=String(curve.factors||'').split(';').filter(x=>x.trim()).length+' níveis configurados';
+  }
 }
 function setCurvePreset(value){
   curve.factors=value;
@@ -829,6 +832,7 @@ function renderCurveSummary(){
 function makeCurveId(){return 'curve-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8)}
 function calculateDoseCurve(){
   try{
+    const treatment=String(curve.treatment||'').trim();
     const sprayVolume=parseCurveNumber(curve.volume,'o volume de calda');
     if(sprayVolume<=0)throw new Error('O volume de calda deve ser maior que zero.');
     const raw=String(curve.factors||'').split(';').map(x=>x.trim()).filter(Boolean);
@@ -864,12 +868,12 @@ function calculateDoseCurve(){
         formulationCode:entry.formulationCode,physicalState:entry.physicalState,
         referenceDose:entry.referenceDose,sprayVolume,doseUnit,unit:productUnit
       };
-      return {id:makeCurveId(),product,factors:factors.slice(),results,createdAt:new Date().toISOString()};
+      return {id:makeCurveId(),treatment,product,factors:factors.slice(),results,createdAt:new Date().toISOString()};
     });
     curveRuns=[...records,...curveRuns];
     expandedCurveRunId=records[0]?.id||null;
     const nextVolume=curve.volume,nextFactors=curve.factors;
-    curve={products:[blankCurveProduct()],volume:nextVolume,factors:nextFactors};
+    curve={treatment:'',products:[blankCurveProduct()],volume:nextVolume,factors:nextFactors};
     draw();
     toast(records.length+' curva(s) calculada(s), com '+factors.length+' níveis por produto. Os resultados foram adicionados à lista.');
   }catch(error){toast(error.message||'Não foi possível calcular as curvas.');}
@@ -883,7 +887,7 @@ function curveResultCard(record,expanded,mode='current'){
     <div class="curve-result-card-head">
       <button class="curve-result-toggle" onclick="${toggle}" aria-expanded="${expanded?'true':'false'}">
         <span class="curve-result-product-icon ${solid?'solid':''}"><svg viewBox="0 0 24 24"><path d="M8 3h8M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9"/></svg></span>
-        <span class="curve-result-product-copy"><span class="curve-result-product-name">${esc(product.name||'Produto sem nome')}</span><span class="curve-result-product-meta">${esc(product.formulationCode||'')} · ${solid?'Sólido':'Líquido'} · ${(record.results||[]).length} níveis</span></span>
+        <span class="curve-result-product-copy"><span class="curve-result-product-name">${esc(product.name||'Produto sem nome')}</span><span class="curve-result-product-meta">${record.treatment?esc(record.treatment)+' · ':''}${esc(product.formulationCode||'')} · ${solid?'Sólido':'Líquido'} · ${(record.results||[]).length} níveis</span></span>
         <span class="curve-result-summary"><span class="curve-result-summary-item"><span class="curve-result-summary-label">Dose 1×</span><span class="curve-result-summary-value">${fmt(product.referenceDose||0)} ${esc(product.doseUnit||'')}</span></span><span class="curve-result-summary-item"><span class="curve-result-summary-label">Volume de calda</span><span class="curve-result-summary-value">${fmt(product.sprayVolume||0)} L/ha</span></span></span>
         <span class="curve-result-chevron ${expanded?'expanded':''}"><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></span>
       </button>
@@ -915,12 +919,16 @@ function curvePage(){
     </div>`;
   }).join('');
   return `<div class="curve-page">
-    <div class="curve-heading"><div><div class="eyebrow">ENSAIO DE DOSE-RESPOSTA</div><h1 class="title">Curva dose-resposta</h1><div class="subtitle">Cadastre os produtos e defina a dose de referência de cada um para gerar as curvas.</div></div></div>
+    <div class="curve-heading"><div><div class="eyebrow">ENSAIO DE DOSE-RESPOSTA</div><h1 class="title">Curva dose-resposta</h1><div class="subtitle">Adicione produtos ao mesmo tratamento. Cada produto terá sua própria dose de referência e usará os parâmetros compartilhados da curva.</div></div></div>
     <div class="curve-top">
       <section class="card unified-form curve-form">
         <div class="unified-cardhead"><h2>Novo tratamento</h2><span class="unified-count">${curve.products.length} ${curve.products.length===1?'produto':'produtos'}</span></div>
+        <div class="unified-fields">
+          <div class="field"><label for="curve-treatment">Identificação do tratamento</label><input id="curve-treatment" value="${esc(curve.treatment||'')}" placeholder="Ex.: T1" oninput="curve.treatment=this.value"></div>
+          <div class="field"><label for="curve-volume">Volume de calda (L/ha)</label><input id="curve-volume" inputmode="decimal" value="${esc(curve.volume)}" placeholder="Ex.: 200" oninput="this.value=this.value.replace(/[^0-9.,]/g,'');setCurveField('volume',this.value)"></div>
+        </div>
         <div class="unified-products-head">
-          <strong>Produtos deste conjunto</strong>
+          <strong>Produtos deste tratamento</strong>
           <div class="unified-products-actions">
             <span class="unified-muted">Selecione um cadastrado ou digite livremente</span>
             <button class="unified-register-product" onclick="registerProductForCurve()">＋ Cadastrar produto</button>
@@ -932,13 +940,12 @@ function curvePage(){
           <div class="curve-shared-head"><h2>Parâmetros da curva <span>(compartilhados)</span></h2></div>
           <div class="curve-shared-fields">
             <div class="field"><label for="curve-factors">Fatores (múltiplos da dose de referência)</label><input id="curve-factors" class="curve-factor-input" value="${esc(curve.factors)}" placeholder="Ex.: 0; 0,25; 0,5; 1; 2; 4; 8" oninput="this.value=this.value.replace(/[^0-9,.;\\s]/g,'');setCurveField('factors',this.value)"><div class="curve-help"><span id="curve-factor-count">${String(curve.factors||'').split(';').filter(x=>x.trim()).length} níveis configurados</span> · Separe por ponto e vírgula. Use <strong>0</strong> para a testemunha e <strong>1</strong> para a dose de referência.</div></div>
-            <div class="field"><label for="curve-volume">Volume de calda (L/ha)</label><input id="curve-volume" type="text" inputmode="decimal" value="${esc(curve.volume)}" placeholder="Ex.: 200" oninput="this.value=this.value.replace(/[^0-9.,]/g,'');setCurveField('volume',this.value)"><div class="curve-help">O mesmo volume será usado para calcular todos os produtos.</div></div>
           </div>
           <div class="curve-factor-tools"><button class="curve-preset" onclick="setCurvePreset('0; 0,25; 0,5; 1; 2; 4; 8')">Restaurar sequência padrão</button></div>
         </div>
         <div class="unified-form-footer">
           <button class="unified-add-product" onclick="addCurveProductRow()" ${curve.products.length>=3?'disabled':''}>＋ Adicionar outro produto</button>
-          <div class="unified-form-footer-actions"><span class="unified-hint">A sequência será aplicada a todos os produtos.</span>${recipientSelector()}<button class="primary unified-submit" onclick="calculateDoseCurve()">Calcular doses</button></div>
+          <div class="unified-form-footer-actions"><span class="unified-hint">A sequência será aplicada a todos os produtos.</span>${recipientSelector()}<button class="primary unified-submit" onclick="calculateDoseCurve()">＋ Calcular doses</button></div>
         </div>
       </section>
     </div>
