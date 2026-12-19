@@ -301,6 +301,34 @@ html[data-theme="dark"] .curve-result-body{background:var(--surface-2)}
 }
 
 
+/* Cadastro de múltiplos produtos na curva dose-resposta */
+.curve-product-entries{display:flex;flex-direction:column;gap:9px}
+.curve-product-entry{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.curve-product-entry-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.curve-product-label{font-size:10px;font-weight:750;color:var(--text)}
+.curve-product-fields{display:grid;grid-template-columns:minmax(160px,1.2fr) minmax(145px,.9fr) minmax(145px,.9fr);gap:10px;align-items:end}
+.curve-product-fields .field label{font-size:9px}
+.curve-product-fields .field input,.curve-product-fields .field select{height:36px;font-size:11px}
+.curve-add-product{width:100%;height:36px;margin-top:9px;border:1px dashed var(--blue);border-radius:9px;background:var(--blue-soft);color:var(--blue);font:700 10px "Segoe UI Variable","Segoe UI",Arial,sans-serif}
+.curve-add-product:hover{filter:brightness(.98)}
+.curve-add-product:disabled{opacity:.48;cursor:not-allowed}
+.curve-shared-area{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.curve-shared-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.curve-shared-head h2{font-size:13px;margin:0;font-weight:750}
+.curve-shared-head h2 span{font-weight:550;color:var(--muted)}
+.curve-shared-fields{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(180px,.65fr);gap:12px;align-items:start}
+.curve-shared-fields .field label{font-size:9px}
+.curve-shared-fields .field input{height:38px;font-size:11px}
+.curve-shared-fields .curve-factor-input{width:100%;height:38px}
+.curve-shared-fields .curve-help{margin-top:5px}
+.curve-shared-area .curve-factor-tools{justify-content:flex-end;margin:8px 0 0}
+#curve-summary-content{display:flex;flex-direction:column;gap:9px}
+.curve-summary-products{display:flex;flex-direction:column;gap:7px;margin-top:3px}
+.curve-summary-product{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10px}
+.curve-summary-product strong{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.curve-summary-product span{font-size:9px;color:var(--muted);white-space:nowrap}
+@media(max-width:760px){.curve-product-fields,.curve-shared-fields{grid-template-columns:1fr}.curve-product-entry{padding:9px}.curve-summary-product{align-items:flex-start;flex-direction:column;gap:2px}}
+
 /* Ficha de avaliação */
 .evaluation-list{display:flex;flex-direction:column;gap:12px}
 .evaluation-card{padding:17px 19px;display:flex;align-items:center;gap:14px}
