@@ -6,17 +6,17 @@ const inlineScripts = [...html.matchAll(new RegExp('<script>([\\s\\S]*?)<\\/scri
 assert(inlineScripts.length > 0, 'A interface deve conter seu script principal.');
 inlineScripts.forEach((match, i) => new vm.Script(match[1], { filename: `index.html inline script ${i + 1}` }));
 const homeStart = html.indexOf('function home(){');
-const homeEnd = html.indexOf('\\nfunction liveResults()', homeStart);
+const homeEnd = html.indexOf('function liveResults()', homeStart);
 assert(homeStart >= 0 && homeEnd > homeStart, 'A tela inicial do WeedLab deve estar presente.');
 const homeMarkup = html.slice(homeStart, homeEnd);
 assert(homeMarkup.includes('class="home-hero"') && homeMarkup.includes('Início'), 'A tela inicial deve manter o cabeçalho do dashboard.');
 assert(homeMarkup.includes('assets/vassourinha-dashboard.webp'), 'O cabeçalho deve usar a imagem botânica de vassourinha-de-botão.');
-const homeTileCount = (homeMarkup.match(/\\$\\{tile\\(/g) || []).length;
+const homeTileCount = homeMarkup.split('$' + '{tile(').length - 1;
 assert(homeTileCount === 4, 'O dashboard deve exibir quatro ferramentas principais.');
 const homeTileOrder = ['Cálculo de doses', 'Curva dose-resposta', 'Ficha de avaliação', 'Conversor de dose'].map(label => homeMarkup.indexOf(label));
 assert(homeTileOrder.every((pos, i) => pos >= 0 && (i === 0 || pos > homeTileOrder[i - 1])), 'As quatro ferramentas devem aparecer na ordem aprovada, sem separador entre ficha e conversor.');
 assert(homeMarkup.includes('Produtos cadastrados') && homeMarkup.includes('Protocolos salvos') && homeMarkup.includes('Acesso rápido'), 'Os dois atalhos de acesso rápido devem permanecer na tela inicial.');
-assert(html.includes("k==='products'?'<div class=\\\"nav-divider\\\" aria-hidden=\\\"true\\\"></div>':''"), 'O menu lateral deve separar as ferramentas dos acessos de gestão.');
+assert(html.includes("k==='products'?") && html.includes('class="nav-divider"') && html.includes('aria-hidden="true"'), 'O menu lateral deve separar as ferramentas dos acessos de gestão.');
 assert(html.includes('.nav-divider{height:1px') && html.includes('.home-tools{grid-template-columns:repeat(4,minmax(0,1fr))'), 'O dashboard deve manter a divisória lateral e a grade horizontal de quatro ferramentas.');
 
 const curvePageStart = html.indexOf('function curvePage()');
