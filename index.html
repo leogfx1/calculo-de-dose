@@ -391,6 +391,29 @@ html[data-theme="dark"] .curve-result-body{background:var(--surface-2)}
 .eval-manual-name{max-width:180px;text-align:left!important}
 @media(max-width:900px){.eval-fullscreen{padding:12px;gap:8px}.eval-full-header{align-items:flex-start}.eval-full-title h1{font-size:18px}.eval-full-sub{max-width:350px}.eval-controls{gap:7px;padding:9px}.eval-periods{margin-left:0}.eval-summary{flex-wrap:wrap}.eval-summary-title{width:100%}.eval-summary-spacer{display:none}.eval-foot-actions{margin-left:auto}.evaluation-card{align-items:flex-start;flex-wrap:wrap}.evaluation-card-actions{width:100%;justify-content:flex-end}}
 
+
+.eval-error-overlay{position:fixed;inset:0;background:rgba(18,30,48,.42);display:flex;align-items:center;justify-content:center;padding:20px;z-index:100}
+.eval-error-modal{width:min(460px,100%);background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.22)}
+.eval-error-modal h3{margin:0 0 9px;font-size:15px;color:var(--red)}
+.eval-error-modal p{font-size:12px;line-height:1.55;color:var(--muted);white-space:pre-wrap}
+.eval-save-status{font-size:9px;color:var(--muted);white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.eval-save-status::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--green)}
+.eval-save-status.pending::before{background:var(--amber)}
+.eval-save-status.error::before{background:var(--red)}
+.eval-progress{display:flex;align-items:center;gap:10px;min-width:210px;max-width:320px;flex:1}
+.eval-progress-copy{font-size:9px;color:var(--muted);white-space:nowrap}
+.eval-progress-track{height:7px;background:var(--surface-3);border-radius:8px;overflow:hidden;flex:1;min-width:60px}
+.eval-progress-fill{height:100%;background:var(--green);border-radius:8px;transition:width .15s}
+.eval-table th:first-child,.eval-table td:first-child{position:sticky;left:0;width:48px;min-width:48px;z-index:4;background:var(--surface-3)}
+.eval-table th:nth-child(2),.eval-table td:nth-child(2){position:sticky;left:48px;z-index:4;background:var(--surface)}
+.eval-table th{z-index:5}
+.eval-table input.eval-invalid{border-color:var(--red);background:var(--red-soft);box-shadow:0 0 0 1px var(--red)}
+.eval-export-table{width:100%;border-collapse:collapse}
+.eval-export-table th,.eval-export-table td{padding:9px 8px;border-bottom:1px solid var(--line-soft);font-size:10px;text-align:left}
+.eval-export-table th{color:var(--muted);font-weight:700}
+.eval-export-status{font-weight:700}
+.eval-export-status.ok{color:var(--green)}
+.eval-export-status.bad{color:var(--red)}
 </style>
 </head>
 <body>
@@ -942,6 +965,10 @@ let evaluationCreateModal=false;
 let evaluationCreate={title:'',species:'',crop:'',design:'DBC',repetitions:5,treatmentCount:7,protocolType:'application',protocolId:'',curveProtocolId:'',structure:'individual',factors:[{name:'Fator A',levelsText:''},{name:'Fator B',levelsText:''}],factorAssignments:[]};
 let activeEvaluationId=null;
 let activeEvaluationPeriodId='p7';
+let evaluationExportPreviewId=null;
+let evaluationSaveTimer=null;
+let evaluationSaveBusy=false;
+let evaluationSaveQueued=false;
 
 function evaluationCurveTreatments(protocol){
   const treatments=[];
@@ -1189,6 +1216,113 @@ function evaluationNumber(value){
   else text=text.replace(/,/g,'.');
   const n=Number(text);return Number.isFinite(n)?n:null;
 }
+function sanitizeEvaluationInput(value){
+  let text=String(value??'').replace(/[^0-9,.]/g,'');
+  const first=text.search(/[,.]/);
+  if(first>=0)text=text.slice(0,first+1)+text.slice(first+1).replace(/[,.]/g,'');
+  return text;
+}
+function evaluationLimit(variableId){
+  return ['control','germination','normalseedlings','abnormalseedlings'].includes(variableId)?100:null;
+}
+function evaluationCellError(value,variableId){
+  const raw=String(value??'').trim();
+  if(!raw)return '';
+  if(!/^[0-9]+([,.][0-9]*)?$/.test(raw)||/[,.]$/.test(raw))
+    return 'Use somente números, com no máximo um separador decimal e ao menos um algarismo depois dele.';
+  const number=evaluationNumber(raw);
+  if(number===null||!Number.isFinite(number))return 'Informe um número válido.';
+  if(number<0)return 'Valores negativos não são permitidos.';
+  const max=evaluationLimit(variableId);
+  if(max!==null&&number>max)return 'Esta variável aceita valores de 0 a 100.';
+  return '';
+}
+function evaluationSheetError(sheet){
+  for(const [variableId,periods] of Object.entries(sheet?.data||{})){
+    for(const [periodId,treatments] of Object.entries(periods||{})){
+      for(const [treatmentId,values] of Object.entries(treatments||{})){
+        for(let i=0;i<(values||[]).length;i++){
+          const message=evaluationCellError(values[i],variableId);
+          if(message){
+            const variable=evaluationVariables.find(v=>v.id===variableId)?.name||variableId;
+            const treatment=sheet.treatments?.find(t=>t.id===treatmentId)?.treatment||treatmentId;
+            return variable+' · '+periodId+' · '+treatment+' · repetição '+(i+1)+': '+message;
+          }
+        }
+      }
+    }
+  }
+  return '';
+}
+function showEvaluationError(message){
+  $('modal-root').innerHTML='<div class="eval-error-overlay" onclick="if(event.target===this)closeEvaluationError()"><div class="eval-error-modal" role="alertdialog" aria-modal="true"><h3>Não foi possível continuar</h3><p>'+esc(message||'Verifique os dados informados.')+'</p><div class="modalactions"><button class="primary" onclick="closeEvaluationError()">Corrigir dados</button></div></div></div>';
+}
+function closeEvaluationError(){if(evaluationExportPreviewId){draw();return}if(evaluationCreateModal){draw();return}$('modal-root').innerHTML='';}
+function evaluationProgress(sheet,periodId,variableId){
+  const treatments=sheet.treatments||[],total=treatments.length*Number(sheet.repetitions||0);
+  let completed=0;
+  treatments.forEach(t=>evaluationValues(sheet,periodId,t.id).forEach(value=>{
+    if(String(value??'').trim()!==''&&!evaluationCellError(value,variableId))completed++;
+  }));
+  return {completed,total,percent:total?Math.round(completed/total*100):0};
+}
+function refreshEvaluationProgress(){
+  const sheet=currentEvaluation();if(!sheet)return;
+  const p=evaluationProgress(sheet,activeEvaluationPeriodId,sheet.activeVariable||'control');
+  const label=$('eval-progress-copy'),bar=$('eval-progress-fill');
+  if(label)label.textContent=p.completed+' de '+p.total+' observações · '+p.percent+'%';
+  if(bar)bar.style.width=p.percent+'%';
+}
+function evaluationInputChanged(periodId,treatmentId,index,input){
+  input.value=sanitizeEvaluationInput(input.value);
+  setEvaluationCell(periodId,treatmentId,index,input.value);
+  const message=evaluationCellError(input.value,currentEvaluation()?.activeVariable||'control');
+  input.classList.toggle('eval-invalid',!!message);
+  input.setAttribute('aria-invalid',message?'true':'false');
+  input.title=message;
+  refreshEvaluationProgress();
+  queueEvaluationAutosave();
+}
+function evaluationGridKeydown(event,row,column){
+  const input=event.currentTarget;
+  let nextRow=row,nextColumn=column,move=false;
+  if(event.key==='Enter'||event.key==='ArrowDown'){nextRow+=event.shiftKey?-1:1;move=true}
+  else if(event.key==='ArrowUp'){nextRow--;move=true}
+  else if(event.key==='ArrowRight'&&input.selectionStart===input.value.length){nextColumn++;move=true}
+  else if(event.key==='ArrowLeft'&&input.selectionStart===0){nextColumn--;move=true}
+  if(!move)return;
+  const target=document.querySelector('.eval-input[data-eval-row="'+nextRow+'"][data-eval-col="'+nextColumn+'"]');
+  if(target){event.preventDefault();target.focus();target.select()}
+}
+function pasteEvaluationBlock(event,startRow,startColumn){
+  const sheet=currentEvaluation();if(!sheet)return;
+  const raw=event.clipboardData?.getData('text')||'';
+  if(!raw)return;
+  const lines=raw.replace(/\r/g,'').split('\n');
+  if(lines.length&&lines[lines.length-1]==='')lines.pop();
+  const matrix=lines.map(line=>line.split('\t'));
+  const variableId=sheet.activeVariable||'control';
+  const errors=[];
+  matrix.forEach((line,row)=>line.forEach((value,column)=>{
+    const text=String(value??'').trim();if(!text)return;
+    const message=evaluationCellError(text,variableId);
+    if(message)errors.push('Linha '+(row+1)+', coluna '+(column+1)+': '+message);
+  }));
+  if(errors.length){event.preventDefault();showEvaluationError('A colagem foi cancelada. Revise os dados copiados:\n'+errors.slice(0,8).join('\n'));return}
+  event.preventDefault();
+  matrix.forEach((line,row)=>line.forEach((value,column)=>{
+    const treatmentIndex=startRow+row,repetitionIndex=startColumn+column;
+    const treatment=sheet.treatments[treatmentIndex];
+    if(treatment&&repetitionIndex<Number(sheet.repetitions)&&String(value??'').trim()!=='')
+      evaluationValues(sheet,activeEvaluationPeriodId,treatment.id)[repetitionIndex]=String(value).trim();
+  }));
+  draw();
+  refreshEvaluationProgress();
+  queueEvaluationAutosave();
+  const next=document.querySelector('.eval-input[data-eval-row="'+Math.min(startRow+matrix.length,sheet.treatments.length-1)+'"][data-eval-col="'+startColumn+'"]');
+  if(next)next.focus();
+}
+
 function evaluationStats(values){
   const nums=(values||[]).map(evaluationNumber).filter(v=>v!==null);
   if(!nums.length)return {mean:null,cv:null,count:0,sum:0};
@@ -1202,11 +1336,11 @@ function setEvaluationVariable(value){
   sheet.activeVariable=value;const def=evaluationVariable(sheet);
   if(def.category==='Herbicidas')sheet.reference='DAA';
   else if(sheet.reference==='DAA')sheet.reference=def.reference||'DAS';
-  draw();
+  draw();queueEvaluationAutosave();
 }
 function setEvaluationReference(value){
   const sheet=currentEvaluation();if(!sheet)return;
-  sheet.reference=value;draw();
+  sheet.reference=value;draw();queueEvaluationAutosave();
 }
 function setEvaluationCell(periodId,treatmentId,index,value){
   const sheet=currentEvaluation();if(!sheet)return;
@@ -1218,34 +1352,68 @@ function addEvaluationPeriod(){
   const day=Math.max(0,...sheet.periods.map(p=>Number(p.day)||0))+7;
   if(day>999){toast('O limite é de 999 dias.');return}
   const id='p'+day+'-'+Date.now().toString(36);
-  sheet.periods.push({id,day,date:'',reference:sheet.reference});activeEvaluationPeriodId=id;draw();
+  sheet.periods.push({id,day,date:'',reference:sheet.reference});activeEvaluationPeriodId=id;draw();queueEvaluationAutosave();
 }
 function updateEvaluationDate(periodId,value){
   const sheet=currentEvaluation();if(!sheet)return;
   const period=sheet.periods.find(p=>p.id===periodId);if(period)period.date=value;
+  queueEvaluationAutosave();
 }
-function sheetReferenceOther(value){const sheet=currentEvaluation();if(sheet)sheet.referenceOther=value}
+function sheetReferenceOther(value){const sheet=currentEvaluation();if(sheet){sheet.referenceOther=value;queueEvaluationAutosave()}}
 function updateManualEvaluationTreatment(sheetId,treatmentId,value){
   const sheet=(S.db.evaluationSheets||[]).find(s=>s.id===sheetId);if(!sheet)return;
-  const treatment=sheet.treatments.find(t=>t.id===treatmentId);if(treatment)treatment.treatment=value;
+  const treatment=sheet.treatments.find(t=>t.id===treatmentId);if(treatment){treatment.treatment=value;queueEvaluationAutosave()}
 }
 function clearEvaluationPeriod(){
   const sheet=currentEvaluation();if(!sheet)return;
   const variableId=sheet.activeVariable||'control';
   if(sheet.data?.[variableId])delete sheet.data[variableId][activeEvaluationPeriodId];
-  draw();
+  draw();queueEvaluationAutosave();
 }
-async function saveCurrentEvaluation(showFeedback=true){
+function updateEvaluationSaveStatus(message,state=''){
+  const el=$('eval-save-status');if(!el)return;
+  el.textContent=message;el.className='eval-save-status'+(state?' '+state:'');
+}
+async function saveCurrentEvaluation(showFeedback=true,silentError=false){
   const sheet=currentEvaluation();if(!sheet)return false;
-  const r=await api.run('saveEvaluation',{id:sheet.id,periods:sheet.periods,data:sheet.data,manualTreatments:(sheet.treatments||[]).filter(t=>t.manual).map(t=>({id:t.id,treatment:t.treatment})),activeVariable:sheet.activeVariable,reference:sheet.reference,referenceOther:sheet.referenceOther});
-  if(r.error){toast(r.error);return false}
-  S=r;if(showFeedback){toast(r.msg||'Avaliação salva.');draw()}return true;
+  const validationError=evaluationSheetError(sheet);
+  if(validationError){
+    updateEvaluationSaveStatus('Dados pendentes','error');
+    if(!silentError)showEvaluationError(validationError);
+    return false;
+  }
+  try{
+    const r=await api.run('saveEvaluation',{id:sheet.id,periods:sheet.periods,data:sheet.data,manualTreatments:(sheet.treatments||[]).filter(t=>t.manual).map(t=>({id:t.id,treatment:t.treatment})),activeVariable:sheet.activeVariable,reference:sheet.reference,referenceOther:sheet.referenceOther});
+    if(r.error)throw new Error(r.error);
+    S=r;updateEvaluationSaveStatus('Salvo às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}));
+    if(showFeedback){toast(r.msg||'Avaliação salva.');draw()}return true;
+  }catch(error){
+    updateEvaluationSaveStatus('Falha ao salvar','error');
+    if(!silentError)showEvaluationError(error.message||'Não foi possível salvar a avaliação.');
+    return false;
+  }
+}
+function queueEvaluationAutosave(){
+  if(!currentEvaluation())return;
+  updateEvaluationSaveStatus('Alterações pendentes','pending');
+  if(evaluationSaveTimer)clearTimeout(evaluationSaveTimer);
+  evaluationSaveTimer=setTimeout(async()=>{
+    evaluationSaveTimer=null;
+    if(evaluationSaveBusy){evaluationSaveQueued=true;return}
+    evaluationSaveBusy=true;
+    await saveCurrentEvaluation(false,true);
+    evaluationSaveBusy=false;
+    if(evaluationSaveQueued){evaluationSaveQueued=false;queueEvaluationAutosave()}
+  },850);
 }
 async function exportEvaluationR(id){
-  if(activeEvaluationId===id){const saved=await saveCurrentEvaluation(false);if(!saved)return}
-  const r=await api.run('exportEvaluationR',{id});
-  if(r.error){toast(r.error);return}
-  S=r;if(r.msg)toast(r.msg);
+  try{
+    if(evaluationSaveTimer){clearTimeout(evaluationSaveTimer);evaluationSaveTimer=null}
+    if(activeEvaluationId===id){const saved=await saveCurrentEvaluation(false);if(!saved)return}
+    const r=await api.run('exportEvaluationR',{id});
+    if(r.error)throw new Error(r.error);
+    S=r;if(r.msg)toast(r.msg);
+  }catch(error){showEvaluationError(error.message||'Não foi possível gerar o Excel.')}
 }
 async function deleteEvaluationSheet(id){
   if(!api.confirm('Excluir esta ficha de avaliação e todos os resultados registrados?'))return;
