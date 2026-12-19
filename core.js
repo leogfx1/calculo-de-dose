@@ -165,7 +165,9 @@ function excelColumnName(number) {
 function reportNumber(value) {
   if (value === null || value === undefined || value === '') return null;
   if (typeof value === 'number') return Number.isFinite(value) ? value : null;
-  try { return parseNumber(value); } catch { return null; }
+  const raw = str(value);
+  if (/[,.]$/.test(raw)) return null;
+  try { return parseNumber(raw); } catch { return null; }
 }
 
 async function writeReportWorkbook(file, sheetName, headers, rows, widths, options = {}) {
@@ -350,6 +352,38 @@ async function writeRawWorkbook(file, dataHeaders, dataRows, metadataRows) {
   await workbook.xlsx.writeFile(file);
 }
 
+const evaluationPercentageVariables = new Set(['control', 'germination', 'normalseedlings', 'abnormalseedlings']);
+
+function validateEvaluationData(sheet) {
+  const data = sheet?.data || {};
+  for (const [variableId, periods] of Object.entries(data)) {
+    for (const [periodId, treatments] of Object.entries(periods || {})) {
+      for (const [treatmentId, values] of Object.entries(treatments || {})) {
+        (values || []).forEach((rawValue, repetitionIndex) => {
+          if (rawValue === null || rawValue === undefined || String(rawValue).trim() === '') return;
+          const raw = str(rawValue);
+          let value;
+          try {
+            if (/[,.]$/.test(raw)) throw new Error();
+            value = parseNumber(raw);
+          } catch {
+            throw new Error('Valor inválido na variável ' + variableId + ', época ' + periodId +
+              ', tratamento ' + treatmentId + ', repetição ' + (repetitionIndex + 1) +
+              '. Informe um número completo, usando vírgula ou ponto decimal.');
+          }
+          if (value < 0)
+            throw new Error('Valor negativo não permitido na variável ' + variableId +
+              ', tratamento ' + treatmentId + ', repetição ' + (repetitionIndex + 1) + '.');
+          if (evaluationPercentageVariables.has(variableId) && value > 100)
+            throw new Error('A variável ' + variableId + ' aceita somente valores de 0 a 100. Tratamento ' +
+              treatmentId + ', repetição ' + (repetitionIndex + 1) + '.');
+        });
+      }
+    }
+  }
+  return true;
+}
+
 async function exportEvaluationR(sheet, file) {
   if (!sheet || !Array.isArray(sheet.treatments) || !sheet.treatments.length)
     throw new Error('Ficha de avaliação inválida ou sem tratamentos.');
@@ -422,7 +456,13 @@ async function exportEvaluationR(sheet, file) {
           const value = reportNumber(rawValue);
           if (value === null)
             throw new Error('Valor inválido em ' + meta.name + ', tratamento ' + treatmentLabel +
-              ', repetição ' + (repetitionIndex + 1) + '. Confira o número decimal.');
+              ', repetição ' + (repetitionIndex + 1) + '. Informe um número completo, sem letras ou separador decimal no final.');
+          if (value < 0)
+            throw new Error('Valor negativo em ' + meta.name + ', tratamento ' + treatmentLabel +
+              ', repetição ' + (repetitionIndex + 1) + '. Informe um valor maior ou igual a zero.');
+          if (evaluationPercentageVariables.has(variableId) && value > 100)
+            throw new Error(meta.name + ' aceita valores entre 0 e 100. Verifique o tratamento ' + treatmentLabel +
+              ', repetição ' + (repetitionIndex + 1) + '.');
           const row = factors.length ? [...factorValues] : [treatmentLabel];
           if (isDbc) row.push(repetitionIndex + 1);
           row.push(value);
@@ -514,4 +554,4 @@ function read(file) {
   return normalized;
 }
 
-module.exports = { formulations, aliases, makeId, now, parseNumber, fmt, state, validateProduct, treatment, createProtocol, createCurveProtocol, curveProtocolEvaluationTreatments, convert, exportXlsx, exportCurveXlsx, exportEvaluationR, read };
+module.exports = { formulations, aliases, makeId, now, parseNumber, fmt, state, validateEvaluationData, validateProduct, treatment, createProtocol, createCurveProtocol, curveProtocolEvaluationTreatments, convert, exportXlsx, exportCurveXlsx, exportEvaluationR, read };
