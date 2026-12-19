@@ -159,6 +159,7 @@ const actions = {
     if (!Array.isArray(d.periods) || !d.periods.length) throw new Error('Adicione pelo menos uma época de avaliação.');
     if (d.periods.some(period => !Number.isInteger(Number(period.day)) || Number(period.day) < 0 || Number(period.day) > 999))
       throw new Error('Confira os dias das épocas de avaliação.');
+    core.validateEvaluationData({ ...sheet, data: d.data || {} });
     sheet.periods = copy(d.periods);
     sheet.data = copy(d.data || {});
     (d.manualTreatments || []).forEach(item => {
