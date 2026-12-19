@@ -508,10 +508,9 @@ async function exportEvaluationR(sheet, file) {
         from: { row: 1, column: 1 },
         to: { row: 1, column: headers.length },
       };
-      // A coluna resp deve usar o formato Geral: um formato decimal personalizado pode
-      // deixar a vírgula visível em valores inteiros no Excel com localidade pt-BR.
+      // Não aplicar formato numérico personalizado em resp: o Excel usa Geral por padrão,
+      // respeita a localidade e não exibe separador decimal em valores inteiros.
       // Os valores continuam armazenados como números reais para o AgroR.
-      dataSheet.getColumn(headers.length).numFmt = 'General';
       exportedSheets++;
     }
   }
