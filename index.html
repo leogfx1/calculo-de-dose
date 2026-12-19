@@ -499,15 +499,29 @@ html[data-theme="dark"] .curve-result-body{background:var(--surface-2)}
 .eval-export-status.ok{color:var(--green)}
 .eval-export-status.bad{color:var(--red)}
 .eval-entry-hint{font-size:9px;color:var(--muted2);padding:4px 3px 8px}
-main:has(.home-hero){background-image:linear-gradient(to bottom,transparent 0,transparent 250px,var(--bg) 455px),url('assets/vassourinha-dashboard.webp');background-size:100% 455px,100% 455px;background-position:top center;background-repeat:no-repeat}
-html[data-theme="light"] main:has(.home-hero){background-image:linear-gradient(to bottom,transparent 0,transparent 250px,var(--bg) 455px),url('assets/vassourinha-dashboard.webp')}
-main:has(.home-hero) .topbar{background:transparent;border-bottom-color:transparent}main:has(.home-hero) .topbar .topactions{display:none}
-main:has(.home-hero) .maincontent{padding-top:0}
-.home-hero{min-height:205px;margin:0 -36px;padding:43px 36px 27px;border-radius:0;background:transparent}
-.home-utility-bar{min-height:61px;margin:0 -36px 22px;padding:11px 36px;display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--surface) 78%,transparent)}
-.home-utility-label{font-size:10px;color:var(--muted2);font-weight:650}
-.home-utility-bar .topactions{display:flex;align-items:center;gap:9px}
-@media(max-width:900px){.home-utility-bar{padding-left:22px;padding-right:22px}.home-hero{padding-left:22px;padding-right:22px}.home-utility-label{display:none}}
+/* Página inicial — composição alinhada à referência visual */
+main:has(.home-hero) .topbar{display:none}
+main:has(.home-hero) .maincontent{padding:0 18px 30px}
+main:has(.home-hero) .page{max-width:none}
+main:has(.home-hero){background:var(--bg)}
+.home-hero{min-height:202px;margin:0 -18px 15px;padding:35px 28px 25px;border-radius:0;display:flex;align-items:center;justify-content:flex-start;overflow:hidden;background-color:var(--bg);background-image:linear-gradient(90deg,#f5f7fb 0%,rgba(245,247,251,.97) 30%,rgba(245,247,251,.72) 48%,rgba(245,247,251,.06) 78%),linear-gradient(0deg,#f5f7fb 0%,rgba(245,247,251,0) 43%),url('assets/vassourinha-dashboard.webp');background-size:cover;background-position:center 43%;background-repeat:no-repeat}
+.home-hero-copy{max-width:65%;z-index:1}
+.home-hero .title{font-size:36px;line-height:1.08;letter-spacing:-1.2px}
+.home-hero .subtitle{font-size:16px;line-height:1.45;margin-top:8px;max-width:680px;color:#526078}
+html[data-theme="dark"] .home-hero{background-image:linear-gradient(90deg,#121722 0%,rgba(18,23,34,.97) 30%,rgba(18,23,34,.72) 50%,rgba(18,23,34,.06) 80%),linear-gradient(0deg,#121722 0%,rgba(18,23,34,0) 43%),url('assets/vassourinha-dashboard.webp')}
+html[data-theme="dark"] .home-hero .subtitle{color:var(--muted)}
+.home-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}
+.home-tools .calc-tile{min-height:212px;padding:16px 18px 14px;display:flex;flex-direction:column;align-items:stretch;gap:10px;border-radius:15px;background:var(--surface);border:1px solid var(--line);box-shadow:0 2px 8px rgba(27,46,77,.035)}
+.home-tools .icon-tile{width:60px;height:58px;border-radius:13px}
+.home-tools .icon-tile svg{width:30px;height:30px}
+.home-tools .tilecopy{display:flex;flex-direction:column;flex:1;min-width:0}
+.home-tools .tiletitle{font-size:17px;line-height:1.2;margin:0 0 7px;letter-spacing:-.35px}
+.home-tools .tiletext{font-size:14px;line-height:1.4;margin:0;color:var(--muted);min-height:0}
+.home-tools .tileaction{margin-top:auto;align-self:flex-end;font-size:18px;line-height:1;color:var(--blue)}
+.home-tools .tileaction span{font-size:22px;line-height:1}
+.home-tools .calc-tile:hover{transform:translateY(-2px);border-color:#d3deed;box-shadow:0 7px 18px rgba(27,46,77,.07)}
+@media(max-width:1050px){.home-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.home-hero-copy{max-width:78%}}
+@media(max-width:620px){main:has(.home-hero) .maincontent{padding-left:12px;padding-right:12px}.home-hero{margin-left:-12px;margin-right:-12px;min-height:190px;padding:28px 20px}.home-hero-copy{max-width:95%}.home-hero .title{font-size:30px}.home-hero .subtitle{font-size:13px}.home-tools{grid-template-columns:1fr}.home-tools .calc-tile{min-height:185px}}
 </style>
 </head>
 <body>
@@ -718,7 +732,7 @@ function protocolRows(protocol){
   </div>`).join('')||'<div class="empty-state">Este protocolo não possui tratamentos.</div>';
 }
 function tile(cls,icon,title,description,action){return `<div class="card calc-tile" role="button" tabindex="0" aria-label="Abrir ${title}" onclick="${action}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${action}}"><div class="icon-tile ${cls}">${icons[icon]}</div><div class="tilecopy"><div class="tiletitle">${title}</div><p class="tiletext">${description}</p><div class="tileaction" aria-hidden="true"><span>→</span></div></div></div>`}
-function home(){return `<section class="home-hero" aria-label="WeedLab — pesquisa e experimentação em plantas daninhas"><div class="home-hero-copy"><h1 class="title">Início</h1><div class="subtitle">Calcule doses, monte curvas dose-resposta, organize protocolos e registre avaliações experimentais.</div></div></section><div class="home-utility-bar"><div class="home-utility-label">Configurações do aplicativo</div><div class="topactions"><button class="topbtn" onclick="run(&#39;backup&#39;)">Backup</button><button class="topbtn" onclick="restoreBackup()">Restaurar</button><button class="topbtn" onclick="toggleTheme()"><span id="theme-label-home">Tema escuro</span></button></div></div><div class="grid-main home-tools">${tile('i-blue','bottle','Cálculo de doses','Calcule quantidades por recipiente e organize tratamentos.',"setPage('calc')")}${tile('i-violet','curve','Curva dose-resposta','Gere sequências de doses e ajuste modelos de curva.',"setPage('curve')")}${tile('i-amber','evaluation','Ficha de avaliação','Registre avaliações por tratamento, época e repetição.',"setPage('evaluations')")}${tile('i-violet','convert','Conversor de dose','Converta ingrediente ativo em produto comercial.',"setPage('conversion')")}</div><div class="shortcut-heading"><div class="sectiontitle">Acesso rápido</div><div class="sectionhint">Consulte e organize seus dados</div></div><div class="shortcut-grid"><div class="card shortcut" role="button" tabindex="0" onclick="setPage('products')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setPage('products')}"><div class="icon-tile i-violet">${icons.product}</div><div class="shortcut-copy"><div class="shortcut-title">Produtos cadastrados</div><div class="shortcut-desc">Gerencie nome comercial, ingrediente ativo e formulação.</div></div><div class="arrow">→</div></div><div class="card shortcut" role="button" tabindex="0" onclick="setPage('history')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setPage('history')}"><div class="icon-tile i-blue">${icons.history}</div><div class="shortcut-copy"><div class="shortcut-title">Protocolos salvos</div><div class="shortcut-desc">Retome tratamentos e curvas anteriores.</div></div><div class="arrow">→</div></div></div>`}
+function home(){return `<section class="home-hero" aria-label="WeedLab — pesquisa e experimentação em plantas daninhas"><div class="home-hero-copy"><h1 class="title">Início</h1><div class="subtitle">Calcule doses, monte curvas dose-resposta, organize protocolos e registre avaliações experimentais.</div></div></section><div class="grid-main home-tools">${tile('i-blue','bottle','Cálculo de doses','Calcule quantidades por recipiente e organize tratamentos.',"setPage('calc')")}${tile('i-violet','curve','Curva dose-resposta','Gere sequências de doses e ajuste modelos de curva.',"setPage('curve')")}${tile('i-amber','evaluation','Ficha de avaliação','Registre avaliações por tratamento, época e repetição.',"setPage('evaluations')")}${tile('i-violet','convert','Conversor de dose','Converta ingrediente ativo em produto comercial.',"setPage('conversion')")}</div><div class="shortcut-heading"><div class="sectiontitle">Acesso rápido</div><div class="sectionhint">Consulte e organize seus dados</div></div><div class="shortcut-grid"><div class="card shortcut" role="button" tabindex="0" onclick="setPage('products')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setPage('products')}"><div class="icon-tile i-violet">${icons.product}</div><div class="shortcut-copy"><div class="shortcut-title">Produtos cadastrados</div><div class="shortcut-desc">Gerencie nome comercial, ingrediente ativo e formulação.</div></div><div class="arrow">→</div></div><div class="card shortcut" role="button" tabindex="0" onclick="setPage('history')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setPage('history')}"><div class="icon-tile i-blue">${icons.history}</div><div class="shortcut-copy"><div class="shortcut-title">Protocolos salvos</div><div class="shortcut-desc">Retome tratamentos e curvas anteriores.</div></div><div class="arrow">→</div></div></div>`}
 function liveResults(){
   let result=null;
   try{result=api.preview({...F,products:F.products.slice()})}catch{}
