@@ -18,6 +18,12 @@ assert(calcPageMarkup.indexOf("${recipientSelector('calc')}") < calcPageMarkup.i
 assert(calcPageMarkup.includes('id="treatment"') && calcPageMarkup.includes('id="volume"') && html.includes('class="recipient-control workflow-recipient"'), 'A primeira etapa deve reunir identificação, volume e recipiente.');
 assert(!calcPageMarkup.slice(calcPageMarkup.indexOf('class="unified-form-footer"')).includes("${recipientSelector('calc')}"), 'O seletor de recipiente não deve ficar isolado no rodapé da calculadora.');
 assert(calcPageMarkup.includes('onclick="addTreatment()"') && calcPageMarkup.includes('Tratamentos adicionados'), 'A ação atual de adicionar tratamento e a lista do protocolo devem continuar funcionando.');
+
+assert(html.includes('.workflow-action-row{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;'), 'A ação principal da calculadora e da curva deve ficar centralizada logo abaixo dos campos.');
+assert(html.includes('.workflow-action-row .unified-hint{text-align:center}'), 'O texto auxiliar da ação deve ficar centralizado com o botão.');
+assert(html.includes('.workflow-action-row{align-items:center;justify-content:center;flex-direction:column;gap:8px}'), 'A centralização dos botões deve ser mantida também em telas estreitas.');
+assert(html.includes('.workflow-action-row .unified-submit{width:auto;min-width:210px;max-width:100%}'), 'Os botões centrais devem manter largura natural em telas estreitas.');
+
 const calcSecondStepEnd=calcPageMarkup.indexOf('</section>',calcPageMarkup.indexOf('<h2>Produtos do tratamento</h2>'));
 const calcActionStart=calcPageMarkup.indexOf('class="workflow-action-row"',calcSecondStepEnd);
 assert(calcSecondStepEnd>=0&&calcActionStart>calcSecondStepEnd, 'O botão da calculadora deve ficar em uma linha separada, imediatamente abaixo da caixa 2.');

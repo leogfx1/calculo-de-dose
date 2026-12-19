@@ -92,8 +92,9 @@ html[data-theme="dark"] .topbtn,html[data-theme="dark"] .secondary,html[data-the
 .workflow-product-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:9px}
 .workflow-submit-row{display:flex;align-items:center;justify-content:flex-end;gap:14px;margin-top:2px;padding:0 2px}
 .workflow-submit-row .unified-submit{min-width:150px}
-.workflow-action-row{display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:0 2px;margin-top:0}
-.workflow-action-row .unified-submit{min-width:210px}
+.workflow-action-row{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:0;margin-top:2px}
+.workflow-action-row .unified-hint{text-align:center}
+.workflow-action-row .unified-submit{min-width:210px;align-self:center}
 .workflow-curve-parameters{margin-top:0;padding-top:0;border-top:0}
 .workflow-curve-parameters .curve-shared-fields{grid-template-columns:minmax(0,1fr)}
 .workflow-curve-parameters .curve-factor-input{max-width:100%}
@@ -113,8 +114,8 @@ html[data-theme="dark"] .topbtn,html[data-theme="dark"] .secondary,html[data-the
   .workflow-product-footer,.workflow-submit-row{align-items:flex-start;flex-direction:column}
   .workflow-submit-row{gap:9px}
   .workflow-submit-row .unified-submit{width:100%}
-  .workflow-action-row{align-items:stretch;flex-direction:column;gap:8px}
-  .workflow-action-row .unified-submit{width:100%}
+  .workflow-action-row{align-items:center;justify-content:center;flex-direction:column;gap:8px}
+  .workflow-action-row .unified-submit{width:auto;min-width:210px;max-width:100%}
 }
 
 .unified-form{padding:15px 17px 13px;min-width:0}
