@@ -6,7 +6,7 @@ const inlineScripts = [...html.matchAll(new RegExp('<script>([\\s\\S]*?)<\\/scri
 assert(inlineScripts.length > 0, 'A interface deve conter seu script principal.');
 inlineScripts.forEach((match, i) => new vm.Script(match[1], { filename: `index.html inline script ${i + 1}` }));
 new vm.Script(fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8'), { filename: 'main.js' });
-const uiFactorStart = html.indexOf('function getEvaluationProtocol()');
+const uiFactorStart = html.indexOf('function evaluationCurveTreatments(protocol)');
 const uiFactorEnd = html.indexOf('\nfunction evaluationCreateView()', uiFactorStart);
 assert(uiFactorStart >= 0 && uiFactorEnd > uiFactorStart, 'As funções de configuração fatorial devem estar presentes.');
 let factorDrawCount = 0, factorToast = '';
