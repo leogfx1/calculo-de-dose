@@ -11,9 +11,9 @@ assert(curvePageStart >= 0 && curvePageEnd > curvePageStart, 'A tela da curva do
 const curvePageMarkup = html.slice(curvePageStart, curvePageEnd);
 assert(curvePageMarkup.includes('class="unified-product-row"'), 'Os produtos da curva devem usar o mesmo padrão de linhas da calculadora.');
 assert(curvePageMarkup.includes('class="unified-formula"') && curvePageMarkup.includes('class="unified-dose"'), 'As linhas da curva devem manter os campos de formulação e dose no padrão da calculadora.');
-assert(curvePageMarkup.indexOf('id="curve-product-rows"') < curvePageMarkup.indexOf('class="card unified-form curve-parameters"'), 'Os parâmetros da curva devem aparecer abaixo do bloco de produtos.');
+assert(curvePageMarkup.indexOf('id="curve-product-rows"') < curvePageMarkup.indexOf('class="curve-shared-area"'), 'Os parâmetros da curva devem aparecer abaixo do bloco de produtos.');
 assert(curvePageMarkup.includes('id="curve-factors"') && curvePageMarkup.includes('id="curve-volume"'), 'Os parâmetros específicos da curva devem continuar disponíveis.');
-assert(curvePageMarkup.includes('curve-parameter-actions') && curvePageMarkup.includes('Calcular doses'), 'A ação de cálculo deve permanecer junto aos parâmetros da curva.');
+assert(curvePageMarkup.includes('class="unified-form-footer-actions"') && curvePageMarkup.includes('${recipientSelector()}') && curvePageMarkup.includes('Calcular doses'), 'A ação de cálculo deve permanecer junto aos parâmetros da curva.');
 assert(html.includes('function registerProductForCurve()'), 'O cadastro de produto pela tela da curva deve continuar disponível.');
 
 new vm.Script(fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8'), { filename: 'main.js' });
@@ -94,7 +94,7 @@ assert(html.includes('function evaluationExpandedPage(sheet)'), 'A ficha deve of
 assert(html.includes('openEvaluationCreate(${id})'), 'Protocolos de aplicação salvos devem permitir criar uma ficha vinculada.');
 assert(html.includes("openEvaluationCreate(${id},'curve')"), 'Protocolos de curva salvos também devem oferecer criação de ficha.');
 assert(html.includes('function addCurveProductRow()'), 'A curva deve permitir adicionar outros produtos.');
-assert(html.includes('>Compartilhados</span>') && html.includes('id="curve-factors"'), 'A sequência de fatores deve ser compartilhada entre produtos.');
+assert(html.includes('Parâmetros da curva <span>(compartilhados)</span>') && html.includes('id="curve-factors"'), 'A sequência de fatores deve ser compartilhada entre produtos.');
 assert(html.includes('onclick="registerProductForCurve()">＋ Cadastrar produto</button>') && html.includes('function registerProductForCurve()'), 'A tela da curva deve oferecer cadastro direto de produto.');
 assert(html.includes('function openCurveProductModal(index)'), 'O cadastro pela curva deve reaproveitar a janela de cadastro de produtos.');
 assert(html.includes('curve.products[curveTarget]={...curve.products[curveTarget],id:saved.id'), 'Ao salvar pela curva, o produto recém-cadastrado deve ser selecionado no bloco correspondente.');
