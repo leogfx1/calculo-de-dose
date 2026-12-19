@@ -76,6 +76,10 @@ assert(html.includes('function registerProductForCurve()'), 'O cadastro de produ
 assert((html.match(/class="calc-help-fab"/g) || []).length === 2, 'A calculadora e a curva devem ter um botão de ajuda discreto.');
 assert(html.includes(`onclick="openCalculationHelp('calc')"`) && html.includes(`onclick="openCalculationHelp('curve')"`), 'Cada botão deve abrir a explicação correspondente à sua tela.');
 assert(html.includes('function calculationHelpView()') && html.includes('aria-modal="true"'), 'A ajuda deve abrir em uma janela acessível.');
+assert(html.includes('class="evaluation-card-main"') && html.includes('onclick="openEvaluation(${js(sheet.id)})"'), 'O conteúdo principal do cartão deve abrir a ficha ao ser clicado.');
+assert(!html.includes('>Abrir avaliação</button>'), 'O botão separado Abrir avaliação deve ser removido dos cartões.');
+assert(html.includes('onclick="openEvaluationExportPreview(${js(sheet.id)})">Excel para AgroR</button>') && html.includes('onclick="deleteEvaluationSheet(${js(sheet.id)})">Excluir</button>'), 'As ações de exportação e exclusão devem permanecer separadas do clique para abrir a ficha.');
+assert(html.includes('.evaluation-card-main:focus-visible{outline:2px solid var(--blue)'), 'A área clicável da ficha deve continuar acessível pelo teclado.');
 assert(!html.includes('<button class="topbtn" onclick="toggleTheme()">'), 'O controle de tema não deve permanecer no cabeçalho das páginas.');
 assert(html.includes('<div class="sidebar-footer">') && html.includes('class="theme-toggle"') && html.includes('onclick="toggleTheme()"'), 'O controle de tema deve existir apenas no rodapé do menu lateral.');
 assert(html.includes('.sidebar-footer{margin-top:auto;') && html.includes('id="theme-label"'), 'O controle de tema deve ficar ancorado à parte inferior da barra lateral e manter a atualização do rótulo.');

@@ -428,6 +428,9 @@ html[data-theme="dark"] .curve-result-body{background:var(--surface-2)}
 /* Ficha de avaliação */
 .evaluation-list{display:flex;flex-direction:column;gap:12px}
 .evaluation-card{padding:17px 19px;display:flex;align-items:center;gap:14px}
+.evaluation-card-main{border:0;background:transparent;color:inherit;padding:0;display:flex;align-items:center;gap:14px;flex:1;min-width:0;text-align:left;cursor:pointer;font:inherit;border-radius:10px}
+.evaluation-card-main:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
+.evaluation-card-main:hover .evaluation-card-title{color:var(--blue)}
 .evaluation-card-icon{width:42px;height:42px;border-radius:12px;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center;flex:none}
 .evaluation-card-icon svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .evaluation-card-copy{flex:1;min-width:0}
@@ -484,7 +487,7 @@ html[data-theme="dark"] .curve-result-body{background:var(--surface-2)}
 .eval-foot-actions{display:flex;gap:8px;align-items:center}
 .eval-empty-note{font-size:9px;color:var(--muted2);margin:0 5px 7px}
 .eval-manual-name{max-width:180px;text-align:left!important}
-@media(max-width:900px){.eval-fullscreen{padding:12px;gap:8px}.eval-full-header{align-items:flex-start}.eval-full-title h1{font-size:18px}.eval-full-sub{max-width:350px}.eval-controls{gap:7px;padding:9px}.eval-periods{margin-left:0}.eval-summary{flex-wrap:wrap}.eval-summary-title{width:100%}.eval-summary-spacer{display:none}.eval-foot-actions{margin-left:auto}.evaluation-card{align-items:flex-start;flex-wrap:wrap}.evaluation-card-actions{width:100%;justify-content:flex-end}}
+@media(max-width:900px){.eval-fullscreen{padding:12px;gap:8px}.eval-full-header{align-items:flex-start}.eval-full-title h1{font-size:18px}.eval-full-sub{max-width:350px}.eval-controls{gap:7px;padding:9px}.eval-periods{margin-left:0}.eval-summary{flex-wrap:wrap}.eval-summary-title{width:100%}.eval-summary-spacer{display:none}.eval-foot-actions{margin-left:auto}.evaluation-card{align-items:flex-start;flex-wrap:wrap}.evaluation-card-main{width:100%}.evaluation-card-actions{width:100%;justify-content:flex-end}}
 
 
 .eval-error-overlay{position:fixed;inset:0;background:rgba(18,30,48,.42);display:flex;align-items:center;justify-content:center;padding:20px;z-index:100}
@@ -1775,9 +1778,11 @@ function evaluationsPage(){
   return `<div class="title-row"><div><div class="eyebrow">EXPERIMENTOS</div><h1 class="title">Ficha de avaliação</h1><div class="subtitle">Registre resultados por tratamento e repetição. Importe os tratamentos diretamente de um protocolo salvo.</div></div><button class="primary" onclick="openEvaluationCreate()">＋ Nova ficha</button></div>
     <div class="shortcut-heading"><div class="sectiontitle">Fichas salvas</div><div class="sectionhint">${sheets.length} ficha(s)</div></div>
     <div class="evaluation-list">${sheets.map(sheet=>`<section class="card evaluation-card">
-      <div class="evaluation-card-icon"><svg viewBox="0 0 24 24"><path d="M8 4h8M8 8h8M8 12h8M8 16h5M5 2h14a2 2 0 0 1 2 2v16l-9-3-9 3V4a2 2 0 0 1 2-2z"/></svg></div>
-      <div class="evaluation-card-copy"><div class="evaluation-card-title">${esc(sheet.title)}</div><div class="evaluation-card-meta">${esc(sheet.species||'Espécie não informada')} · ${esc(sheet.crop||'Cultura não informada')} · ${sheet.repetitions} repetições · ${(sheet.treatments||[]).length} tratamentos${sheet.factorial?' · Fatorial '+sheet.factorial.factors.map(f=>f.levels.length).join(' × '):''}</div>${sheet.protocolId||sheet.curveProtocolId?'<div class="evaluation-card-link">Vinculada ao protocolo '+(sheet.protocolType==='curve'?'de curva':'de aplicação')+': '+esc(sheet.protocolName)+'</div>':'<div class="evaluation-card-meta">Ficha sem protocolo vinculado</div>'}</div>
-      <div class="evaluation-card-actions"><button class="secondary" onclick="openEvaluation(${js(sheet.id)})">Abrir avaliação</button><button class="secondary" onclick="openEvaluationExportPreview(${js(sheet.id)})">Excel para AgroR</button><button class="secondary" onclick="deleteEvaluationSheet(${js(sheet.id)})">Excluir</button></div>
+      <button class="evaluation-card-main" type="button" onclick="openEvaluation(${js(sheet.id)})" aria-label="Abrir ficha ${esc(sheet.title)}">
+        <div class="evaluation-card-icon"><svg viewBox="0 0 24 24"><path d="M8 4h8M8 8h8M8 12h8M8 16h5M5 2h14a2 2 0 0 1 2 2v16l-9-3-9 3V4a2 2 0 0 1 2-2z"/></svg></div>
+        <div class="evaluation-card-copy"><div class="evaluation-card-title">${esc(sheet.title)}</div><div class="evaluation-card-meta">${esc(sheet.species||'Espécie não informada')} · ${esc(sheet.crop||'Cultura não informada')} · ${sheet.repetitions} repetições · ${(sheet.treatments||[]).length} tratamentos${sheet.factorial?' · Fatorial '+sheet.factorial.factors.map(f=>f.levels.length).join(' × '):''}</div>${sheet.protocolId||sheet.curveProtocolId?'<div class="evaluation-card-link">Vinculada ao protocolo '+(sheet.protocolType==='curve'?'de curva':'de aplicação')+': '+esc(sheet.protocolName)+'</div>':'<div class="evaluation-card-meta">Ficha sem protocolo vinculado</div>'}</div>
+      </button>
+      <div class="evaluation-card-actions"><button class="secondary" onclick="openEvaluationExportPreview(${js(sheet.id)})">Excel para AgroR</button><button class="secondary" onclick="deleteEvaluationSheet(${js(sheet.id)})">Excluir</button></div>
     </section>`).join('')||'<section class="card"><div class="empty-state">Nenhuma ficha de avaliação foi criada ainda. Use “Nova ficha” ou crie uma ficha a partir de um protocolo salvo.</div></section>'}</div>`;
 }
 function evaluationExpandedPage(sheet){
