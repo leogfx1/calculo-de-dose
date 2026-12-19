@@ -134,6 +134,16 @@ factorUi.S.db.protocols = [linkedProtocol];
 factorUi.openEvaluationCreate();
 factorUi.setEvaluationProtocol('p1');
 assert.strictEqual(factorUi.evaluationCreate.title, 'Protocolo herbicidas', 'Ao selecionar protocolo, o nome deve preencher o campo do experimento.');
+assert.strictEqual(factorUi.evaluationCreate.protocolType, 'application', 'A origem deve identificar claramente o protocolo de aplicação.');
+factorUi.setEvaluationProtocolType('curve');
+assert.strictEqual(factorUi.evaluationCreate.protocolType, 'curve', 'A origem deve poder ser alternada para protocolo de curva dose-resposta.');
+assert.strictEqual(factorUi.evaluationCreate.protocolId, '');
+assert.strictEqual(factorUi.evaluationCreate.curveProtocolId, '');
+factorUi.setEvaluationProtocolType('none');
+assert.strictEqual(factorUi.evaluationCreate.protocolType, 'none', 'A origem manual deve ficar separada dos dois tipos de protocolo.');
+assert(html.includes('Origem dos tratamentos') && html.includes('Importar protocolo de aplicação') && html.includes('Importar protocolo de curva dose-resposta'), 'A ficha deve separar manual, aplicação e curva em opções distintas.');
+assert(html.includes('Selecionar protocolo de aplicação') && html.includes('Selecionar protocolo de curva dose-resposta'), 'Cada origem vinculada deve apresentar sua própria lista de protocolos.');
+assert(!html.includes('<optgroup label="Protocolos de aplicação">') && !html.includes('<optgroup label="Protocolos de curva dose-resposta">'), 'Os dois tipos de protocolo não devem dividir o mesmo seletor.');
 factorUi.openEvaluationCreate('p1');
 assert.strictEqual(factorUi.evaluationCreate.title, 'Protocolo herbicidas', 'Ao iniciar a ficha diretamente de um protocolo, o nome também deve ser preenchido.');
 const linkedCurveProtocolFixture = {

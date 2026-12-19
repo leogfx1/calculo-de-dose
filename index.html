@@ -1282,6 +1282,16 @@ function getEvaluationProtocol(){
   const saved=(S?.db?.protocols||[]).find(p=>p.id===evaluationCreate.protocolId)||null;
   return saved?{...saved,sourceType:'application'}:null;
 }
+function setEvaluationProtocolType(value){
+  const previousName=getEvaluationProtocol()?.name||'';
+  const type=['application','curve'].includes(String(value))?String(value):'none';
+  evaluationCreate.protocolType=type;
+  evaluationCreate.protocolId='';
+  evaluationCreate.curveProtocolId='';
+  if(previousName&&String(evaluationCreate.title||'').trim()===previousName)evaluationCreate.title='';
+  evaluationCreate.factorAssignments=[];
+  draw();
+}
 function setEvaluationProtocol(value){
   const previousName=getEvaluationProtocol()?.name||'';
   const raw=String(value||'');
@@ -1299,7 +1309,7 @@ function setEvaluationProtocol(value){
   draw();
 }
 function openEvaluationCreate(protocolId='',protocolType='application'){
-  const type=protocolType==='curve'?'curve':'application';
+  const type=protocolId?(protocolType==='curve'?'curve':'application'):(protocolType==='curve'?'curve':'none');
   const appProtocol=type==='application'?(S?.db?.protocols||[]).find(p=>p.id===protocolId)||null:null;
   const curveProtocol=type==='curve'?(S?.db?.curveProtocols||[]).find(p=>p.id===protocolId)||null:null;
   evaluationCreate={
@@ -1416,10 +1426,18 @@ function evaluationFactorialConfiguration(){
 function evaluationCreateView(){
   const protocols=S.db.protocols||[],curveProtocols=S.db.curveProtocols||[],selected=getEvaluationProtocol();
   const preview=selected?(selected.treatments||[]):[];
-  const selectedValue=selected?(selected.sourceType==='curve'?'curve:':'application:')+selected.id:'';
-  const protocolOptions='<option value="">Sem protocolo vinculado</option>'+
-    (protocols.length?'<optgroup label="Protocolos de aplicação">'+protocols.map(p=>'<option value="application:'+esc(p.id)+'" '+(selectedValue==='application:'+p.id?'selected':'')+'>'+esc(p.name)+'</option>').join('')+'</optgroup>':'')+
-    (curveProtocols.length?'<optgroup label="Protocolos de curva dose-resposta">'+curveProtocols.map(p=>'<option value="curve:'+esc(p.id)+'" '+(selectedValue==='curve:'+p.id?'selected':'')+'>'+esc(p.name)+'</option>').join('')+'</optgroup>':'');
+  const sourceType=selected?selected.sourceType:(evaluationCreate.protocolType==='curve'?'curve':evaluationCreate.protocolType==='application'?'application':'none');
+  const applicationOptions=protocols.length
+    ? '<option value="">Selecione um protocolo de aplicação</option>'+protocols.map(p=>'<option value="'+esc(p.id)+'" '+(selected?.sourceType==='application'&&selected.id===p.id?'selected':'')+'>'+esc(p.name)+'</option>').join('')
+    : '<option value="">Nenhum protocolo de aplicação salvo</option>';
+  const curveOptions=curveProtocols.length
+    ? '<option value="">Selecione um protocolo de curva</option>'+curveProtocols.map(p=>'<option value="'+esc(p.id)+'" '+(selected?.sourceType==='curve'&&selected.id===p.id?'selected':'')+'>'+esc(p.name)+'</option>').join('')
+    : '<option value="">Nenhum protocolo de curva salvo</option>';
+  const protocolSelection=sourceType==='application'
+    ? '<div class="field full"><label for="eval-protocol">Selecionar protocolo de aplicação</label><select id="eval-protocol" onchange="setEvaluationProtocol(\'application:\'+this.value)">'+applicationOptions+'</select><small>Importa os tratamentos, produtos e doses do protocolo selecionado.</small></div>'
+    : sourceType==='curve'
+      ? '<div class="field full"><label for="eval-protocol">Selecionar protocolo de curva dose-resposta</label><select id="eval-protocol" onchange="setEvaluationProtocol(\'curve:\'+this.value)">'+curveOptions+'</select><small>Cada nível calculado da curva será importado como um tratamento, incluindo o nível 0× quando presente.</small></div>'
+      : '';
   const treatmentPreview=preview.map(t=>'<div class="eval-preview-item"><strong>'+esc(t.treatment||'Tratamento')+'</strong><span>'+esc(evaluationProductDose(t)||'Sem produto cadastrado')+'</span></div>').join('');
   const sourceLabel=selected?.sourceType==='curve'?'Protocolo de curva dose-resposta':'Protocolo de aplicação';
   const sourceDetail=selected?.sourceType==='curve'
@@ -1434,7 +1452,8 @@ function evaluationCreateView(){
       <div class="field"><label for="eval-crop">Cultura</label><input id="eval-crop" value="${esc(evaluationCreate.crop)}" placeholder="Ex.: Soja" oninput="evaluationCreate.crop=this.value"></div>
       <div class="field"><label for="eval-design">Delineamento</label><select id="eval-design" onchange="evaluationCreate.design=this.value">${options([['DBC','DBC'],['DIC','DIC'],['Outro','Outro']],evaluationCreate.design)}</select></div>
       <div class="field"><label for="eval-reps">Número de repetições</label><input id="eval-reps" type="number" min="1" max="30" value="${evaluationCreate.repetitions}" oninput="evaluationCreate.repetitions=this.value"></div>
-      <div class="field full"><label for="eval-protocol">Vincular protocolo (opcional)</label><select id="eval-protocol" onchange="setEvaluationProtocol(this.value)">${protocolOptions}</select><small>Escolha um protocolo de aplicação ou um protocolo de curva dose-resposta para importar os tratamentos.</small></div>
+      <div class="field full"><label for="eval-source-type">Origem dos tratamentos</label><select id="eval-source-type" onchange="setEvaluationProtocolType(this.value)"><option value="none" ${sourceType==='none'?'selected':''}>Montar tratamentos manualmente</option><option value="application" ${sourceType==='application'?'selected':''}>Importar protocolo de aplicação</option><option value="curve" ${sourceType==='curve'?'selected':''}>Importar protocolo de curva dose-resposta</option></select><small>Escolha como os tratamentos serão adicionados à ficha.</small></div>
+      ${protocolSelection}
       ${selected?'<div class="field full"><div class="evaluation-origin">'+sourceLabel+': '+esc(selected.name)+' · '+sourceDetail+'</div><div class="eval-preview-list">'+treatmentPreview+'</div></div>':evaluationCreate.structure==='factorial'?'<div class="field"><label>Número de tratamentos</label><div class="evaluation-origin">Calculado automaticamente: <span id="eval-factor-treatment-count">'+(evaluationFactorCombinationCount()||'—')+'</span> tratamentos</div><small>Em um fatorial sem protocolo, o número de tratamentos é o produto dos níveis de todos os fatores.</small></div>':'<div class="field"><label for="eval-count">Número de tratamentos</label><input id="eval-count" type="number" min="1" max="100" value="'+esc(evaluationCreate.treatmentCount)+'" onchange="evaluationCreate.treatmentCount=this.value;draw()"><small>Sem protocolo, os tratamentos serão criados como T1, T2, T3...</small></div>'}
       <div class="field full"><label for="eval-structure">Estrutura experimental</label><select id="eval-structure" onchange="setEvaluationStructure(this.value)"><option value="individual" ${evaluationCreate.structure==='individual'?'selected':''}>Tratamentos individuais (não fatorial)</option><option value="factorial" ${evaluationCreate.structure==='factorial'?'selected':''}>Experimento fatorial</option></select><small>Em experimentos fatoriais, informe os fatores e associe os níveis a cada tratamento.</small></div>
       ${evaluationCreate.structure==='factorial'?evaluationFactorialConfiguration():''}
