@@ -1274,6 +1274,7 @@ function refreshEvaluationProgress(){
   if(bar)bar.style.width=p.percent+'%';
 }
 function evaluationInputChanged(periodId,treatmentId,index,input){
+  input.value=sanitizeEvaluationInput(input.value);
   setEvaluationCell(periodId,treatmentId,index,input.value);
   validateEvaluationCell(input);
   refreshEvaluationProgress();
