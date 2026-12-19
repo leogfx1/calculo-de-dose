@@ -7,6 +7,27 @@ assert(coreSource.includes('function writeWorkbook(workbook, destination)') && c
 assert(coreSource.includes("typeof window !== 'undefined') window.WeedLabCore = WeedLabCore"), 'O núcleo de cálculos deve ficar disponível no navegador móvel.');
 const mobileDb = c.read(JSON.stringify({ products: [], calculations: [], protocols: [], curveProtocols: [], sessionResults: [], evaluationSheets: [], theme: 'dark' }));
 assert.strictEqual(mobileDb.theme, 'dark', 'O núcleo deve ler dados locais em JSON no Android.');
+const multiIngredientProduct = c.validateProduct({
+  name: 'Mistura com quatro ativos',
+  formulationCode: 'SC',
+  activeIngredients: [
+    { name: 'Ingrediente A', concentration: '240', concentrationUnit: 'g/L' },
+    { name: 'Ingrediente B', concentration: '120', concentrationUnit: 'g/L' },
+    { name: 'Ingrediente C', concentration: '60', concentrationUnit: 'g/L' },
+    { name: 'Ingrediente D', concentration: '30', concentrationUnit: 'g/L' },
+  ],
+}, []);
+assert.strictEqual(multiIngredientProduct.activeIngredients.length, 4, 'O cadastro deve aceitar mais de dois ingredientes ativos.');
+assert.strictEqual(multiIngredientProduct.activeIngredient, 'Ingrediente A + Ingrediente B + Ingrediente C + Ingrediente D', 'O campo legado deve manter todos os ingredientes ativos para telas e protocolos anteriores.');
+assert.deepStrictEqual(multiIngredientProduct.activeIngredients.map(item => item.concentration), [240, 120, 60, 30], 'Cada ingrediente ativo deve salvar sua própria concentração.');
+assert.deepStrictEqual(multiIngredientProduct.activeIngredients.map(item => item.concentrationUnit), ['g/L', 'g/L', 'g/L', 'g/L'], 'Cada ingrediente ativo deve salvar sua própria unidade.');
+
+const legacyProductDb = c.read(JSON.stringify({
+  products: [{ id: 'legacy-product', name: 'Produto antigo', activeIngredient: 'Ingrediente legado', formulationCode: 'SL', concentration: 480, concentrationUnit: 'g/L' }],
+}));
+assert.strictEqual(legacyProductDb.products[0].activeIngredients.length, 1, 'Produtos antigos devem ser migrados para o novo formato.');
+assert.strictEqual(legacyProductDb.products[0].activeIngredients[0].concentration, 480, 'A migração deve preservar a concentração dos produtos antigos.');
+
 
 
 assert.throws(() => c.treatment('T1', '200L/ha', [{ name: 'Produto', formulationCode: 'SC', dose: '0,6' }]), /Valor numérico inválido/, 'O cálculo deve rejeitar letras no volume de calda.');
@@ -55,7 +76,9 @@ assert(html.includes('function sanitizeNumericInput(input){'), 'A interface deve
 assert(calcPageMarkup.includes('F.volume=sanitizeNumericInput(this)') && calcPageMarkup.includes('sanitizeNumericInput(this);refreshLive()'), 'Volume de calda e doses dos produtos devem bloquear letras na calculadora.');
 assert(html.includes("setCurveField('volume',sanitizeNumericInput(this))") && html.includes('setCurveProductDose(') && html.includes('setCurveProductDose(${index},sanitizeNumericInput(this))'), 'Volume e dose de referência da curva também devem bloquear letras.');
 assert(html.includes('conv.ia=sanitizeNumericInput(this)') && html.includes('conv.conc=sanitizeNumericInput(this)'), 'Os valores do conversor devem bloquear letras.');
-assert(html.includes('edit.concentration=sanitizeNumericInput(this)'), 'A concentração do produto deve bloquear letras.');
+assert(html.includes("setProductIngredient('+index+',1,sanitizeNumericInput(this))"), 'A concentração individual de cada ingrediente deve bloquear letras.');
+assert(html.includes('function addProductIngredient()') && html.includes('function removeProductIngredient(index)'), 'O cadastro deve permitir adicionar e remover linhas de ingredientes ativos.');
+assert(html.includes('Cada ingrediente tem sua própria concentração.'), 'A interface deve explicar que cada ingrediente possui concentração própria.');
 const sanitizerStart = html.indexOf('function sanitizeNumericInput(input){');
 const sanitizerEnd = html.indexOf('\n}', sanitizerStart) + 2;
 const sanitizerContext = {};
@@ -293,7 +316,7 @@ assert(html.includes('<h2>Parâmetros da curva</h2>') && html.includes('id="curv
 assert(html.includes('onclick="registerProductForCurve()">＋ Cadastrar produto</button>') && html.includes('function registerProductForCurve()'), 'A tela da curva deve oferecer cadastro direto de produto.');
 assert(html.includes('function openCurveProductModal(index)'), 'O cadastro pela curva deve reaproveitar a janela de cadastro de produtos.');
 assert(html.includes('curve.products[curveTarget]={...curve.products[curveTarget],id:saved.id'), 'Ao salvar pela curva, o produto recém-cadastrado deve ser selecionado no bloco correspondente.');
-const catalogStart = html.indexOf('function openProductModal(');
+const catalogStart = html.indexOf('function productIngredientUnitDefault()');
 const catalogEnd = html.indexOf('\nasync function addTreatment()', catalogStart);
 assert(catalogStart >= 0 && catalogEnd > catalogStart, 'O fluxo compartilhado de cadastro de produtos deve existir.');
 const catalogUi = {
@@ -305,7 +328,8 @@ const catalogUi = {
   draw: () => {}, toast: () => {}, renderCurveSummary: () => {}, syncTheme: () => {},
   api: { run: async (action, record) => {
     assert.strictEqual(action, 'product');
-    catalogUi.S.db.products = [{ id: 'new-product-id', name: record.name, activeIngredient: record.activeIngredient, formulationCode: record.formulationCode }];
+    catalogUi.lastSavedProduct = record;
+    catalogUi.S.db.products = [{ ...record, id: 'new-product-id' }];
     return { db: catalogUi.S.db, msg: 'Produto salvo.' };
   }},
 };
@@ -313,13 +337,26 @@ vm.runInNewContext(html.slice(catalogStart, catalogEnd), catalogUi, { filename: 
 catalogUi.openCurveProductModal(0);
 assert.strictEqual(catalogUi.curveModalTargetIndex, 0, 'O cadastro precisa reter o índice do bloco de produto da curva.');
 assert.strictEqual(catalogUi.edit.name, 'Produto digitado', 'O nome digitado no bloco deve ser preservado ao abrir o cadastro.');
-catalogUi.edit.activeIngredient = 'Ingrediente ativo';
 catalogUi.edit.formulationCode = 'SC';
-catalogUi.edit.concentration = '200';
+catalogUi.setProductIngredient(0, 0, 'Ingrediente A');
+catalogUi.setProductIngredient(0, 1, '200');
+catalogUi.setProductIngredient(0, 2, 'g/L');
+catalogUi.addProductIngredient();
+catalogUi.setProductIngredient(1, 0, 'Ingrediente B');
+catalogUi.setProductIngredient(1, 1, '150');
+catalogUi.addProductIngredient();
+catalogUi.setProductIngredient(2, 0, 'Ingrediente C');
+catalogUi.setProductIngredient(2, 1, '100');
+catalogUi.addProductIngredient();
+catalogUi.setProductIngredient(3, 0, 'Ingrediente D');
+catalogUi.setProductIngredient(3, 1, '50');
 await catalogUi.saveProduct();
 assert.strictEqual(catalogUi.curve.products[0].id, 'new-product-id', 'O produto salvo deve ficar vinculado ao bloco que abriu o cadastro.');
 assert.strictEqual(catalogUi.curve.products[0].name, 'Produto digitado');
 assert.strictEqual(catalogUi.curve.products[0].formulationCode, 'SC');
+assert.strictEqual(catalogUi.lastSavedProduct.activeIngredients.length, 4, 'A interface deve enviar todos os ingredientes ativos cadastrados.');
+assert.deepStrictEqual(catalogUi.lastSavedProduct.activeIngredients.map(item => item.concentration), ['200', '150', '100', '50'], 'A interface deve enviar a concentração correta de cada ingrediente ativo.');
+assert.strictEqual(catalogUi.lastSavedProduct.activeIngredient, 'Ingrediente A + Ingrediente B + Ingrediente C + Ingrediente D', 'A interface deve gerar o campo legado com todos os ingredientes.');
 assert(html.includes('function pasteEvaluationBlock(event,startRow,startColumn)'), 'A ficha deve permitir colar blocos de dados copiados do Excel.');
 assert(html.includes('function evaluationGridKeydown(event,row,column)'), 'A ficha deve permitir navegação por teclado entre células.');
 assert(html.includes('function queueEvaluationAutosave()'), 'A ficha deve salvar as alterações automaticamente.');
