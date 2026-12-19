@@ -5,6 +5,20 @@ const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 const inlineScripts = [...html.matchAll(new RegExp('<script>([\\s\\S]*?)<\\/script>', 'g'))];
 assert(inlineScripts.length > 0, 'A interface deve conter seu script principal.');
 inlineScripts.forEach((match, i) => new vm.Script(match[1], { filename: `index.html inline script ${i + 1}` }));
+const dashboardHomeStart = html.indexOf('function home(){');
+const dashboardHomeEnd = html.indexOf('function liveResults()', dashboardHomeStart);
+assert(dashboardHomeStart >= 0 && dashboardHomeEnd > dashboardHomeStart, 'A tela inicial do WeedLab deve estar presente.');
+const dashboardHomeMarkup = html.slice(dashboardHomeStart, dashboardHomeEnd);
+assert(dashboardHomeMarkup.includes('class="home-hero"') && dashboardHomeMarkup.includes('Início'), 'A tela inicial deve manter o cabeçalho do dashboard.');
+assert(html.includes('assets/vassourinha-dashboard.webp'), 'O cabeçalho deve usar a imagem botânica de vassourinha-de-botão.');
+const dashboardHomeTileCount = dashboardHomeMarkup.split('$' + '{tile(').length - 1;
+assert(dashboardHomeTileCount === 4, 'O dashboard deve exibir quatro ferramentas principais.');
+const dashboardHomeTileOrder = ['Cálculo de doses', 'Curva dose-resposta', 'Ficha de avaliação', 'Conversor de dose'].map(label => dashboardHomeMarkup.indexOf(label));
+assert(dashboardHomeTileOrder.every((pos, i) => pos >= 0 && (i === 0 || pos > dashboardHomeTileOrder[i - 1])), 'As quatro ferramentas devem aparecer na ordem aprovada, sem separador entre ficha e conversor.');
+assert(dashboardHomeMarkup.includes('Produtos cadastrados') && dashboardHomeMarkup.includes('Protocolos salvos') && dashboardHomeMarkup.includes('Acesso rápido'), 'Os dois atalhos de acesso rápido devem permanecer na tela inicial.');
+assert(html.includes("k==='products'?") && html.includes('class="nav-divider"') && html.includes('aria-hidden="true"'), 'O menu lateral deve separar as ferramentas dos acessos de gestão.');
+assert(html.includes('.nav-divider{height:1px') && html.includes('.home-tools{grid-template-columns:repeat(4,minmax(0,1fr))'), 'O dashboard deve manter a divisória lateral e a grade horizontal de quatro ferramentas.');
+
 const curvePageStart = html.indexOf('function curvePage()');
 const curvePageEnd = html.indexOf('\nconst evaluationVariables', curvePageStart);
 assert(curvePageStart >= 0 && curvePageEnd > curvePageStart, 'A tela da curva dose-resposta deve estar presente.');
@@ -156,7 +170,7 @@ assert(html.indexOf("curve:'Curva dose-resposta'") < html.indexOf("evaluations:'
 const homeStart = html.indexOf('function home(){');
 const homeEnd = html.indexOf('\nfunction liveResults()', homeStart);
 const homeMarkup = html.slice(homeStart, homeEnd);
-assert(homeMarkup.includes("tile('i-violet','evaluation','Ficha de avaliação'"), 'A ficha deve ficar junto das duas ferramentas principais na dashboard.');
+assert(homeMarkup.includes("tile('i-amber','evaluation','Ficha de avaliação'"), 'A ficha deve ficar junto das outras ferramentas principais na dashboard.');
 assert(!homeMarkup.includes('<div class="shortcut-title">Ficha de avaliação</div>'), 'A ficha não deve permanecer no acesso rápido.');
 assert(homeMarkup.includes('monte curvas dose-resposta, organize protocolos e registre avaliações experimentais'), 'A descrição inicial deve refletir as funcionalidades experimentais.');
 
