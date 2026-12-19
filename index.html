@@ -646,7 +646,7 @@ function savedCurveProtocolMarkup(protocol){
         <span class="protocol-title-text">${esc(protocol.name)}</span>
         <span class="protocol-chevron ${open?'expanded':''}"><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></span>
       </button>
-      <div class="protocol-card-actions"><button class="unified-smallbtn" onclick="run('exportCurveProtocol',{id:${id}})">Exportar Excel</button><button class="protocol-delete" title="Excluir protocolo de curvas" onclick="deleteCurveProtocol(${id})">×</button></div>
+      <div class="protocol-card-actions"><button class="evaluation-create-link" onclick="openEvaluationCreate(${id},'curve')">Criar ficha</button><button class="unified-smallbtn" onclick="run('exportCurveProtocol',{id:${id}})">Exportar Excel</button><button class="protocol-delete" title="Excluir protocolo de curvas" onclick="deleteCurveProtocol(${id})">×</button></div>
     </div>
     ${open?`<div class="protocol-card-body"><div class="curve-protocol-meta">${curves.length} curva(s) neste protocolo · ${protocol.createdAt?new Date(protocol.createdAt).toLocaleDateString('pt-BR'):'data não informada'}</div><div class="curve-protocol-curves">${curves.map(c=>curveResultCard(c,expandedSavedCurveId===c.id,'saved')).join('')||'<div class="empty-state">Este protocolo não possui curvas.</div>'}</div></div>`:''}
   </section>`;
@@ -904,14 +904,58 @@ const evalReferences = [
   ['Outro','Outro período']
 ];
 let evaluationCreateModal=false;
-let evaluationCreate={title:'',species:'',crop:'',design:'DBC',repetitions:5,treatmentCount:7,protocolId:'',structure:'individual',factors:[{name:'Fator A',levelsText:''},{name:'Fator B',levelsText:''}],factorAssignments:[]};
+let evaluationCreate={title:'',species:'',crop:'',design:'DBC',repetitions:5,treatmentCount:7,protocolType:'application',protocolId:'',curveProtocolId:'',structure:'individual',factors:[{name:'Fator A',levelsText:''},{name:'Fator B',levelsText:''}],factorAssignments:[]};
 let activeEvaluationId=null;
 let activeEvaluationPeriodId='p7';
 
-function getEvaluationProtocol(){return (S?.db?.protocols||[]).find(p=>p.id===evaluationCreate.protocolId)||null}
+function evaluationCurveTreatments(protocol){
+  const treatments=[];
+  (protocol?.curves||[]).forEach((curve,curveIndex)=>{
+    const product=curve.product||{};
+    (curve.results||[]).forEach((result,levelIndex)=>{
+      const factor=Number(result.factor),dose=Number(result.dose);
+      const physicalState=product.physicalState||'';
+      const unit=result.unit||product.unit||(physicalState==='Sólido'?'g':'mL');
+      const level=factor===0?'0× · testemunha':fmt(factor)+'×';
+      treatments.push({
+        id:'curve-preview-'+curveIndex+'-'+levelIndex,
+        treatment:(product.name||'Produto')+' — '+level,
+        curveProductName:product.name||'',
+        curveFactor:factor,
+        products:[{
+          name:product.name||'Produto',
+          activeIngredient:product.activeIngredient||'',
+          formulationCode:product.formulationCode||'',
+          form:physicalState,
+          physicalState,
+          dose,
+          doseUnit:result.doseUnit||product.doseUnit||(physicalState==='Sólido'?'g/ha':'L/ha'),
+          q100:Number(result.q100)||0,
+          q2000:Number(result.q2000)||0,
+          unit
+        }]
+      });
+    });
+  });
+  return treatments;
+}
+function getEvaluationProtocol(){
+  if(evaluationCreate.protocolType==='curve'){
+    const saved=(S?.db?.curveProtocols||[]).find(p=>p.id===evaluationCreate.curveProtocolId)||null;
+    return saved?{...saved,sourceType:'curve',treatments:evaluationCurveTreatments(saved)}:null;
+  }
+  const saved=(S?.db?.protocols||[]).find(p=>p.id===evaluationCreate.protocolId)||null;
+  return saved?{...saved,sourceType:'application'}:null;
+}
 function setEvaluationProtocol(value){
   const previousName=getEvaluationProtocol()?.name||'';
-  evaluationCreate.protocolId=value;
+  const raw=String(value||'');
+  const separator=raw.indexOf(':');
+  const type=separator>=0?raw.slice(0,separator):'application';
+  const id=separator>=0?raw.slice(separator+1):raw;
+  evaluationCreate.protocolType=type==='curve'?'curve':'application';
+  evaluationCreate.protocolId=evaluationCreate.protocolType==='application'?id:'';
+  evaluationCreate.curveProtocolId=evaluationCreate.protocolType==='curve'?id:'';
   const selected=getEvaluationProtocol();
   const currentTitle=String(evaluationCreate.title||'').trim();
   if(selected&&(!currentTitle||currentTitle===previousName))evaluationCreate.title=selected.name;
@@ -919,9 +963,16 @@ function setEvaluationProtocol(value){
   evaluationCreate.factorAssignments=[];
   draw();
 }
-function openEvaluationCreate(protocolId=''){
-  const protocol=(S?.db?.protocols||[]).find(p=>p.id===protocolId)||null;
-  evaluationCreate={title:protocol?.name||'',species:'',crop:'',design:'DBC',repetitions:5,treatmentCount:7,protocolId:protocolId||'',structure:'individual',factors:[{name:'Fator A',levelsText:''},{name:'Fator B',levelsText:''}],factorAssignments:[]};
+function openEvaluationCreate(protocolId='',protocolType='application'){
+  const type=protocolType==='curve'?'curve':'application';
+  const appProtocol=type==='application'?(S?.db?.protocols||[]).find(p=>p.id===protocolId)||null:null;
+  const curveProtocol=type==='curve'?(S?.db?.curveProtocols||[]).find(p=>p.id===protocolId)||null:null;
+  evaluationCreate={
+    title:(appProtocol||curveProtocol)?.name||'',species:'',crop:'',design:'DBC',repetitions:5,treatmentCount:7,
+    protocolType:type,protocolId:type==='application'?(protocolId||''):'',
+    curveProtocolId:type==='curve'?(protocolId||''):'',
+    structure:'individual',factors:[{name:'Fator A',levelsText:''},{name:'Fator B',levelsText:''}],factorAssignments:[]
+  };
   evaluationCreateModal=true;draw();
 }
 function closeEvaluationCreate(){evaluationCreateModal=false;draw()}
