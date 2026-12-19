@@ -170,7 +170,7 @@ assert(html.indexOf("curve:'Curva dose-resposta'") < html.indexOf("evaluations:'
 const homeStart = html.indexOf('function home(){');
 const homeEnd = html.indexOf('\nfunction liveResults()', homeStart);
 const homeMarkup = html.slice(homeStart, homeEnd);
-assert(homeMarkup.includes("tile('i-violet','evaluation','Ficha de avaliação'"), 'A ficha deve ficar junto das duas ferramentas principais na dashboard.');
+assert(homeMarkup.includes("tile('i-amber','evaluation','Ficha de avaliação'"), 'A ficha deve ficar junto das outras ferramentas principais na dashboard.');
 assert(!homeMarkup.includes('<div class="shortcut-title">Ficha de avaliação</div>'), 'A ficha não deve permanecer no acesso rápido.');
 assert(homeMarkup.includes('monte curvas dose-resposta, organize protocolos e registre avaliações experimentais'), 'A descrição inicial deve refletir as funcionalidades experimentais.');
 
