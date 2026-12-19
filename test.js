@@ -98,7 +98,7 @@ assert(curvePageMarkup.indexOf('onclick="calculateDoseCurve()"') < curvePageMark
 assert(curvePageMarkup.includes('onclick="calculateDoseCurve()"') && curvePageMarkup.includes('＋ Adicionar tratamento à lista'), 'O botão da DRC deve ter o mesmo texto da calculadora de dose.');
 
 assert(html.includes('const curvePresetFactors=[') && ['0× Testemunha','0,25×','0,5×','1× Referência','2×','4×','8×'].every(label=>html.includes(label)), 'A seleção deve exibir os sete fatores predefinidos com identificações claras para testemunha e referência.');
-assert(html.includes('function toggleCurveFactor(value){') && html.includes('aria-pressed="'+(isSelected?'true':'false')+'"'), 'Os fatores devem poder ser ativados e desativados individualmente com estado acessível.');
+assert(html.includes('function toggleCurveFactor(value){') && html.includes("aria-pressed=\"'+(isSelected?'true':'false')+'\""), 'Os fatores devem poder ser ativados e desativados individualmente com estado acessível.');
 assert(html.includes('function openCustomCurveFactor(){') && html.includes('function addCustomCurveFactor(){') && html.includes('placeholder="Ex.: 1,5"'), 'O usuário deve poder adicionar um fator personalizado sem digitar uma sequência com ponto e vírgula.');
 assert(html.includes('function serializeCurveFactors(values){') && html.includes("join('; ')") && html.includes("String(curve.factors||'').split(';')"), 'Os fatores selecionados devem continuar compatíveis com o formato interno usado pelos cálculos.');
 assert(html.includes('function resetCurveFactors(){'), 'Deve existir uma ação para restaurar os fatores predefinidos.');
