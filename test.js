@@ -11,7 +11,7 @@ assert(calcPageStart >= 0 && calcPageEnd > calcPageStart, 'A tela da calculadora
 const calcPageMarkup = html.slice(calcPageStart, calcPageEnd);
 assert(calcPageMarkup.includes('<h2>Dados do tratamento</h2>') && calcPageMarkup.includes('<h2>Produtos do tratamento</h2>'), 'A calculadora deve apresentar as duas etapas na ordem do fluxo.');
 assert(calcPageMarkup.indexOf('${recipientSelector()}') < calcPageMarkup.indexOf('<h2>Produtos do tratamento</h2>'), 'O recipiente deve estar junto ao volume e à identificação do tratamento.');
-assert(calcPageMarkup.includes('id="treatment"') && calcPageMarkup.includes('id="volume"') && calcPageMarkup.includes('class="workflow-recipient"'), 'A primeira etapa deve reunir identificação, volume e recipiente.');
+assert(calcPageMarkup.includes('id="treatment"') && calcPageMarkup.includes('id="volume"') && html.includes('class="recipient-control workflow-recipient"'), 'A primeira etapa deve reunir identificação, volume e recipiente.');
 assert(!calcPageMarkup.slice(calcPageMarkup.indexOf('class="unified-form-footer"')).includes('${recipientSelector()}'), 'O seletor de recipiente não deve ficar isolado no rodapé da calculadora.');
 assert(calcPageMarkup.includes('onclick="addTreatment()"') && calcPageMarkup.includes('Tratamentos adicionados'), 'A ação atual de adicionar tratamento e a lista do protocolo devem continuar funcionando.');
 assert((calcPageMarkup.match(/class="workflow-step-number"/g)||[]).length===2, 'A calculadora deve ter duas etapas numeradas.');
