@@ -26,7 +26,8 @@
       "index.html",
       "xlsx/**",
       "assets/weedlab.ico",
-      "assets/weedlab.svg"
+      "assets/weedlab.svg",
+      "assets/vassourinha-dashboard.webp"
     ],
     "win": {
       "target": "portable",
