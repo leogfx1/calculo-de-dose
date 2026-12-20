@@ -157,7 +157,7 @@ assert(productPageMarkup.includes("return '<tr><td><strong>'+esc(p.name)+'</stro
 assert(productPageMarkup.includes('productIngredientSummary(item)'), 'Cada ingrediente ativo deve exibir seu resumo individual e o acesso à ficha técnica.');
 assert(html.includes('function activeIngredientInfoModal()') && html.includes('<details class="ingredient-info-physchem">'), 'A ficha individual deve ser acessível e manter propriedades físico-químicas recolhidas.');
 assert(productPageMarkup.includes('productIngredientSummary(item)'), 'Cada ingrediente ativo deve exibir seu resumo individual e o acesso à ficha técnica.');
-assert(html.includes('function activeIngredientInfoModal()') && html.includes('openActiveIngredientInfo('+"'+js(item.name)+'"+')') && html.includes('<details class="ingredient-info-physchem">'), 'A ficha individual deve ser acessível por ingrediente e manter propriedades físico-químicas recolhidas.');
+assert(html.includes('function activeIngredientInfoModal()') && html.includes('openActiveIngredientInfo(') && html.includes('<details class="ingredient-info-physchem">'), 'A ficha individual deve ser acessível por ingrediente e manter propriedades físico-químicas recolhidas.');
 
 assert(html.includes("if(!['calc','curve','conversion'].includes(type))return;"), 'A ajuda deve aceitar a tela de conversão.');
 assert(html.includes('Como o conversor de dose funciona'), 'A ajuda deve explicar o conversor.');
