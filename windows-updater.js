@@ -353,7 +353,7 @@ function createWindowsUpdater({ app }) {
       expectedSha256: availableManifest ? availableManifest.sha256 : '',
       logPath,
     });
-    fs.writeFileSync(scriptPath, script, 'utf8');
+    fs.writeFileSync(scriptPath, '\uFEFF' + script, 'utf8');
 
     return new Promise((resolve, reject) => {
       let child;
