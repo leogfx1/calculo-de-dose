@@ -33,7 +33,7 @@ jobs:
       - name: Validar e definir versão
         shell: pwsh
         env:
-          WEEDLAB_VERSION: \${{ inputs.version }}
+          WEEDLAB_VERSION: ${{ inputs.version }}
         run: |
           node -e "const fs=require('fs'); const p=require('./package.json'); const u=require('./update-utils'); if(!u.isNewerVersion(process.env.WEEDLAB_VERSION,p.version)) throw new Error('A nova versão precisa ser maior que a versão atual do código.'); p.version=process.env.WEEDLAB_VERSION; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');"
 
@@ -49,7 +49,7 @@ jobs:
       - name: Gerar manifesto e hash
         shell: pwsh
         env:
-          RELEASE_NOTES: \${{ inputs.notes }}
+          RELEASE_NOTES: ${{ inputs.notes }}
         run: |
           $version = node -p "require('./package.json').version"
           $exe = Join-Path $PWD 'dist\WeedLab.exe'
@@ -74,14 +74,14 @@ jobs:
       - name: Publicar Release no canal público
         shell: pwsh
         env:
-          GH_TOKEN: \${{ secrets.WEEDLAB_RELEASE_TOKEN }}
-          RELEASE_NOTES: \${{ inputs.notes }}
+          GH_TOKEN: ${{ secrets.WEEDLAB_RELEASE_TOKEN }}
+          RELEASE_NOTES: ${{ inputs.notes }}
         run: |
           if (-not $env:GH_TOKEN) { throw 'Configure o secret WEEDLAB_RELEASE_TOKEN antes de publicar.' }
           $version = node -p "require('./package.json').version"
           $tag = "v$version"
-          gh release create $tag "dist/WeedLab.exe" "latest.json" \`
-            --repo "leogfx1/weedlab-updates" \`
-            --title "WeedLab $version" \`
-            --notes "$env:RELEASE_NOTES" \`
+          gh release create $tag "dist/WeedLab.exe" "latest.json" `
+            --repo "leogfx1/weedlab-updates" `
+            --title "WeedLab $version" `
+            --notes "$env:RELEASE_NOTES" `
             --latest
