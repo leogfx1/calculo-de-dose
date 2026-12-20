@@ -1,9 +1,11 @@
 const { app, BrowserWindow, ipcMain, dialog } = require('electron');
+const { createWindowsUpdater } = require('./windows-updater');
 app.setName('WeedLab');
 app.setAppUserModelId('br.weedlab.app');
 const fs = require('fs'), path = require('path'), core = require('./core');
 
 let win, db, file;
+const windowsUpdater = createWindowsUpdater({ app });
 const copy = x => JSON.parse(JSON.stringify(x));
 const xlsx = [{ name: 'Excel', extensions: ['xlsx'] }], json = [{ name: 'Backup', extensions: ['json'] }];
 const askSave = (defaultPath, filters) => dialog.showSaveDialogSync(win, { defaultPath, filters });
@@ -285,6 +287,22 @@ ipcMain.handle('run', async (_e, action, data = {}) => {
     return { error: e.message };
   }
 });
+ipcMain.handle('updates:check', async () => {
+  try { return await windowsUpdater.check(); }
+  catch (error) { return { error: error.message || 'Não foi possível verificar atualizações.' }; }
+});
+ipcMain.handle('updates:download', async () => {
+  try {
+    return await windowsUpdater.download(progress => {
+      if (win && !win.isDestroyed()) win.webContents.send('updates:progress', progress);
+    });
+  } catch (error) { return { error: error.message || 'Não foi possível baixar a atualização.' }; }
+});
+ipcMain.handle('updates:install', async () => {
+  try { return windowsUpdater.install(); }
+  catch (error) { return { error: error.message || 'Não foi possível instalar a atualização.' }; }
+});
+
 ipcMain.on('preview', (e, f) => {
   try { e.returnValue = core.treatment(f.treatment || 'prévia', f.volume, f.products); } catch { e.returnValue = null; }
 });
