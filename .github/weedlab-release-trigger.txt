@@ -1,1 +1,1 @@
-CORREÇÃO 2.1.14 — autoteste do atualizador agora cria o log antes de iniciar o PowerShell, captura saída/erros e valida a execução real do auxiliar no build Windows. Sem alterações nos cálculos ou dados salvos.
+REPUBLICAÇÃO 2.1.14 — correção de aspas no teste automatizado compartilhado; manter o autoteste Windows com execução real e captura de logs.
