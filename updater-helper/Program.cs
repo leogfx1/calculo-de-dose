@@ -27,6 +27,7 @@ internal static class Program
         _logPath = Path.GetFullPath(args[7]);
         string version = args[8];
         string? backupPath = null;
+        bool originalMoved = false;
         bool updateLaunched = false;
 
         try
@@ -60,7 +61,7 @@ internal static class Program
             Log("Processo principal encerrado. Iniciando substituição.");
 
             backupPath = targetPath + ".previous";
-            ReplaceFileWithBackup(targetPath, sourcePath, expectedSize, expectedSha256);
+            ReplaceFileWithBackup(targetPath, sourcePath, expectedSize, expectedSha256, ref originalMoved);
             Log("Executável substituído e hash conferido. Backup: " + backupPath);
 
             using Process? launched = Process.Start(new ProcessStartInfo
@@ -85,11 +86,12 @@ internal static class Program
         {
             Log("FALHA: " + ex);
             Console.Error.WriteLine(ex);
-            if (backupPath is not null && File.Exists(backupPath))
+            if (originalMoved && backupPath is not null && File.Exists(backupPath))
             {
                 try
                 {
                     RestoreBackup(targetPath, backupPath);
+                    originalMoved = false;
                     Log("VERSAO_ANTERIOR_RESTAURADA");
                 }
                 catch (Exception restoreError)
@@ -121,7 +123,7 @@ internal static class Program
         }
     }
 
-    private static string ReplaceFileWithBackup(string targetPath, string sourcePath, long expectedSize, string expectedSha256)
+    private static string ReplaceFileWithBackup(string targetPath, string sourcePath, long expectedSize, string expectedSha256, ref bool originalMoved)
     {
         string stagingPath = targetPath + ".update";
         string backupPath = targetPath + ".previous";
@@ -131,13 +133,15 @@ internal static class Program
         VerifyFile(stagingPath, expectedSize, expectedSha256);
 
         // Só remove um backup antigo depois de preparar e validar a nova cópia.
-        TryDelete(backupPath);
+        // Se não for possível removê-lo, aborta sem confundir esse arquivo com o backup desta tentativa.
+        if (File.Exists(backupPath)) File.Delete(backupPath);
         DateTime deadline = DateTime.UtcNow.AddSeconds(90);
         while (true)
         {
             try
             {
                 File.Move(targetPath, backupPath);
+                originalMoved = true;
                 break;
             }
             catch (IOException) when (DateTime.UtcNow < deadline)
@@ -163,6 +167,7 @@ internal static class Program
             {
                 TryDelete(targetPath);
                 File.Move(backupPath, targetPath);
+                originalMoved = false;
             }
             throw;
         }
@@ -264,14 +269,17 @@ internal static class Program
             File.WriteAllBytes(source, newBytes);
             string hash = Convert.ToHexString(SHA256.HashData(newBytes)).ToLowerInvariant();
 
-            string backup = ReplaceFileWithBackup(target, source, newBytes.Length, hash);
+            bool originalMoved = false;
+            string backup = ReplaceFileWithBackup(target, source, newBytes.Length, hash, ref originalMoved);
+            if (!originalMoved) throw new InvalidOperationException("O autoteste não identificou a troca do executável original.");
             if (!File.ReadAllBytes(target).SequenceEqual(newBytes))
                 throw new InvalidOperationException("O autoteste não conseguiu instalar o arquivo novo.");
             if (!File.ReadAllBytes(backup).SequenceEqual(oldBytes))
                 throw new InvalidOperationException("O autoteste não preservou o backup anterior.");
 
             bool rejected = false;
-            try { ReplaceFileWithBackup(target, source, newBytes.Length, new string('0', 64)); }
+            bool invalidHashMoved = false;
+            try { ReplaceFileWithBackup(target, source, newBytes.Length, new string('0', 64), ref invalidHashMoved); }
             catch (InvalidDataException) { rejected = true; }
             if (!rejected || !File.ReadAllBytes(target).SequenceEqual(newBytes))
                 throw new InvalidOperationException("O autoteste não rejeitou um pacote com hash inválido sem alterar o destino.");
