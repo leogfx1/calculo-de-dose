@@ -20,7 +20,7 @@ assert.strictEqual(exampleUpdateManifest.version, '2.2.0');
 assert.throws(() => updateUtils.validateManifest({ ...exampleUpdateManifest, assetUrl: 'https://example.com/WeedLab.exe' }), /não é confiável/, 'O atualizador deve rejeitar endereços fora do canal público esperado.');
 assert.throws(() => updateUtils.validateManifest({ ...exampleUpdateManifest, sha256: 'invalid' }), /SHA-256 válido/, 'O atualizador deve validar o hash SHA-256.');
 const updateScript = createPortableUpdateScript({ targetPath: 'C:\\Apps\\WeedLab.exe', sourcePath: 'C:\\Temp\\update.exe', processId: 1234, logPath: 'C:\\Temp\\update.log' });
-assert(updateScript.includes('WeedLab.exe.previous') && updateScript.includes('Start-Process -FilePath $target'), 'O auxiliar de atualização deve guardar backup e reiniciar o WeedLab.');
+assert(updateScript.includes("$backup = $target + '.previous'") && updateScript.includes('Start-Process -FilePath $target'), 'O auxiliar de atualização deve guardar backup e reiniciar o WeedLab.');
 
 assert.strictEqual(c.assertUniqueTreatmentName('T2', [{ treatment: 'T1' }]), true, 'A identificação de um novo tratamento deve ser aceita.');
 
