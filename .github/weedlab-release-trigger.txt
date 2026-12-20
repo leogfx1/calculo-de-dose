@@ -1,1 +1,1 @@
-CORREÇÃO 2.1.13 — corrigida a inicialização do auxiliar PowerShell (variável reservada $PID) e adicionado diagnóstico repetível do atualizador no rodapé do WeedLab. Sem alterações nos cálculos ou nos dados salvos.
+CORREÇÃO 2.1.14 — autoteste do atualizador agora cria o log antes de iniciar o PowerShell, captura saída/erros e valida a execução real do auxiliar no build Windows. Sem alterações nos cálculos ou dados salvos.

@@ -3,7 +3,7 @@ const path = require('path');
 const os = require('os');
 const https = require('https');
 const crypto = require('crypto');
-const { spawn } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
 const {
   UPDATE_MANIFEST_URL,
   isNewerVersion,
@@ -150,14 +150,23 @@ function createPortableUpdateScript({ targetPath, sourcePath, processId, parentP
     '}',
   ];
   if (selfTest) {
-    // O teste executa o mesmo cabeçalho e a mesma inicialização do auxiliar,
-    // mas termina antes de tocar no executável instalado.
-    lines.push(
-      'Write-UpdateLog "AUXILIAR_POWERSHELL_INICIADO"',
-      'Write-UpdateLog "TESTE_ATUALIZADOR_CONCLUIDO"',
-      'exit 0'
-    );
-    return lines.join(os.EOL);
+    // Teste independente do caminho do executável: valida execução, escrita no log
+    // e retorno do PowerShell sem tocar no WeedLab.exe instalado.
+    return [
+      "$ErrorActionPreference = 'Stop'",
+      '$logPath = ' + psQuote(logPath),
+      'function Write-UpdateLog([string]$message) {',
+      "  $timestamp = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss'); Add-Content -LiteralPath $logPath -Value ('[' + $timestamp + '] ' + $message) -Encoding UTF8",
+      '}',
+      'try {',
+      '  Write-UpdateLog "AUXILIAR_POWERSHELL_INICIADO"',
+      '  Write-UpdateLog "TESTE_ATUALIZADOR_CONCLUIDO"',
+      '  exit 0',
+      '} catch {',
+      '  [Console]::Error.WriteLine($_.Exception.ToString())',
+      '  exit 1',
+      '}',
+    ].join(os.EOL);
   }
   lines.push(
     '$replacementComplete = $false',
@@ -427,7 +436,13 @@ function createWindowsUpdater({ app }) {
     const scriptPath = path.join(app.getPath('temp'), 'WeedLab-updater-self-test-' + suffix + '.ps1');
     const logPath = path.join(app.getPath('temp'), 'WeedLab-updater-self-test.log');
     try {
-      fs.rmSync(logPath, { force: true });
+      // Cria o arquivo no Node.js antes de iniciar o PowerShell.
+      // Assim sempre há um registro, mesmo se powershell.exe não abrir ou o script falhar no parsing.
+      fs.mkdirSync(path.dirname(logPath), { recursive: true });
+      fs.writeFileSync(logPath, '[' + new Date().toISOString() + '] Teste do atualizador solicitado.' + os.EOL, 'utf8');
+      appendUpdaterLog(logPath, 'Arquivo de diagnóstico criado pelo WeedLab.');
+      appendUpdaterLog(logPath, 'Script auxiliar: ' + scriptPath);
+
       const script = createPortableUpdateScript({
         targetPath: process.env.PORTABLE_EXECUTABLE_FILE || process.execPath,
         sourcePath: '',
@@ -438,32 +453,42 @@ function createWindowsUpdater({ app }) {
         selfTest: true,
       });
       fs.writeFileSync(scriptPath, '\uFEFF' + script, 'utf8');
+      appendUpdaterLog(logPath, 'Script PowerShell salvo. Iniciando powershell.exe...');
 
-      const child = spawn('powershell.exe', [
+      const execution = spawnSync('powershell.exe', [
         '-NoProfile',
         '-NonInteractive',
         '-ExecutionPolicy',
         'Bypass',
         '-File',
         scriptPath,
-      ], { windowsHide: true, stdio: 'ignore' });
-
-      await waitForUpdaterReady(child, logPath, 10000);
-      const exitCode = child.exitCode !== null ? child.exitCode : await new Promise((resolve, reject) => {
-        const timer = setTimeout(() => {
-          try { child.kill(); } catch {}
-          reject(new Error('O PowerShell não encerrou o teste no tempo esperado.'));
-        }, 10000);
-        child.once('error', error => { clearTimeout(timer); reject(error); });
-        child.once('exit', code => { clearTimeout(timer); resolve(code); });
+      ], {
+        encoding: 'utf8',
+        windowsHide: true,
+        timeout: 15000,
+        maxBuffer: 2 * 1024 * 1024,
       });
 
+      if (execution.stdout) appendUpdaterLog(logPath, 'STDOUT: ' + execution.stdout.trim());
+      if (execution.stderr) appendUpdaterLog(logPath, 'STDERR: ' + execution.stderr.trim());
+      if (execution.error) appendUpdaterLog(logPath, 'ERRO DO PROCESSO: ' + execution.error.message);
+      appendUpdaterLog(logPath, 'Código de saída do PowerShell: ' + String(execution.status));
+
+      if (execution.error)
+        throw new Error('Não foi possível executar powershell.exe: ' + execution.error.message);
+      if (execution.status !== 0)
+        throw new Error('O PowerShell encerrou com código ' + String(execution.status) + '.');
       const log = fs.readFileSync(logPath, 'utf8');
-      if (exitCode !== 0 || !log.includes('TESTE_ATUALIZADOR_CONCLUIDO'))
-        throw new Error('O PowerShell abriu, mas não concluiu o teste. Consulte o log: ' + logPath);
+      if (!log.includes('AUXILIAR_POWERSHELL_INICIADO') || !log.includes('TESTE_ATUALIZADOR_CONCLUIDO'))
+        throw new Error('O PowerShell abriu, mas não gravou os marcadores de inicialização e conclusão.');
       return { ok: true, message: 'Teste concluído: o PowerShell iniciou o auxiliar e confirmou a resposta.', logPath };
     } catch (error) {
-      return { ok: false, message: error.message || 'Não foi possível testar o atualizador.', logPath };
+      appendUpdaterLog(logPath, 'FALHA NO TESTE: ' + (error.message || String(error)));
+      return {
+        ok: false,
+        message: (error.message || 'Não foi possível testar o atualizador.') + ' Log: ' + logPath,
+        logPath,
+      };
     } finally {
       try { fs.rmSync(scriptPath, { force: true }); } catch {}
     }

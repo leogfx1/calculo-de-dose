@@ -28,13 +28,24 @@ assert(updaterSelfTestScript.includes('AUXILIAR_POWERSHELL_INICIADO') && updater
 if (process.platform === 'win32') {
   for (const [label, script] of [['instalação', updateScript], ['autoteste', updaterSelfTestScript]]) {
     const syntaxFile = path.join(os.tmpdir(), 'weedlab-updater-syntax-' + label + '-' + process.pid + '.ps1');
-    fs.writeFileSync(syntaxFile, script, 'utf8');
+    fs.writeFileSync(syntaxFile, '\uFEFF' + script, 'utf8');
     const escapedSyntaxFile = syntaxFile.replace(/'/g, "''");
     const syntaxCommand = "try { [void][scriptblock]::Create([System.IO.File]::ReadAllText('" + escapedSyntaxFile + "')); exit 0 } catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }";
     const syntaxCheck = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', syntaxCommand], { encoding: 'utf8', windowsHide: true });
     try { fs.rmSync(syntaxFile, { force: true }); } catch {}
     assert.strictEqual(syntaxCheck.status, 0, 'O script PowerShell de ' + label + ' precisa passar pela análise de sintaxe: ' + (syntaxCheck.stderr || syntaxCheck.stdout || syntaxCheck.error?.message || 'sem detalhes'));
   }
+
+  // Executa de verdade o helper inofensivo e confere o marcador no arquivo de log.
+  const selfTestScriptFile = path.join(os.tmpdir(), 'weedlab-updater-self-test-' + process.pid + '.ps1');
+  const selfTestLogFile = path.join(os.tmpdir(), 'weedlab-updater-self-test-' + process.pid + '.log');
+  fs.writeFileSync(selfTestLogFile, 'Início do teste criado pelo Node.js.' + os.EOL, 'utf8');
+  fs.writeFileSync(selfTestScriptFile, '\uFEFF' + updaterSelfTestScript, 'utf8');
+  const selfTestRun = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', selfTestScriptFile], { encoding: 'utf8', windowsHide: true, timeout: 15000 });
+  const selfTestLog = fs.readFileSync(selfTestLogFile, 'utf8');
+  try { fs.rmSync(selfTestScriptFile, { force: true }); } catch {}
+  assert.strictEqual(selfTestRun.status, 0, 'O auxiliar de autoteste deve executar e encerrar com código zero: ' + (selfTestRun.stderr || selfTestRun.stdout || selfTestRun.error?.message || 'sem detalhes'));
+  assert(selfTestLog.includes('AUXILIAR_POWERSHELL_INICIADO') && selfTestLog.includes('TESTE_ATUALIZADOR_CONCLUIDO'), 'O auxiliar de autoteste deve gravar ambos os marcadores no log.');
 }
 
 assert(updateScript.includes('$parentProcessId = 5678') && !updateScript.includes('Wait-ForProcessExit -id $parentProcessId'), 'O PID pai deve ser apenas diagnóstico; não pode bloquear a instalação.');
@@ -96,6 +107,7 @@ assert(windowsUpdaterSource.includes('PORTABLE_EXECUTABLE_FILE') && windowsUpdat
 assert(windowsUpdaterSource.includes('parentProcessId: process.ppid') && windowsUpdaterSource.includes('waitForUpdaterReady'), 'O atualizador deve registrar o PID pai sem bloqueio e aguardar confirmação de execução do PowerShell.');
 assert(windowsUpdaterSource.includes('AUXILIAR_POWERSHELL_INICIADO') && windowsUpdaterSource.includes('FALHA NA CONFIRMAÇÃO DO ATUALIZADOR'), 'O atualizador deve diferenciar o processo criado do script efetivamente iniciado.');
 assert(windowsUpdaterSource.includes('$weedLabProcessId') && windowsUpdaterSource.includes('async function test()') && windowsUpdaterSource.includes('selfTest: true'), 'O atualizador deve evitar a variável reservada do PowerShell e oferecer um autoteste repetível.');
+assert(windowsUpdaterSource.includes("fs.writeFileSync(logPath, '[' + new Date().toISOString()") && windowsUpdaterSource.includes('spawnSync(\\'powershell.exe\\''), 'O autoteste deve criar o log antes do PowerShell e capturar sua saída e erros.');
 assert(windowsUpdaterSource.includes('if (ready()) return finish();'), 'A confirmação gravada no log deve prevalecer mesmo quando o processo PowerShell encerra antes da próxima verificação.');
 assert(windowsUpdaterSource.includes("stdio: ['ignore', stdoutFd, stderrFd]") && windowsUpdaterSource.includes("fs.openSync(logPath, 'a')") && windowsUpdaterSource.includes('fs.closeSync(stderrFd)'), 'A saída do PowerShell deve ir diretamente ao arquivo de log, sem manter pipes conectados ao processo principal.');
 assert(windowsUpdaterSource.includes("'\\uFEFF' + script"), 'O script PowerShell deve ser escrito em UTF-8 com BOM para preservar caracteres acentuados no Windows PowerShell 5.1.');
