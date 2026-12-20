@@ -1,1 +1,1 @@
-WeedLab 2.1.24 — torna intuitiva a seção de propriedades físico-químicas: o controle agora apresenta uma aparência de botão, explica quais dados estão disponíveis e alterna entre “Ver propriedades” e “Ocultar propriedades”.
+WeedLab 2.1.25 — simplifica a apresentação das propriedades físico-químicas: remove os rótulos “Interpretação” e “Consequência”, coloca a interpretação ao lado do valor (ex.: 0,0268 mPa - Baixa volatilidade) e mantém a explicação complementar como texto simples.

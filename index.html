@@ -89,8 +89,9 @@ html[data-theme="dark"] .home-hero{background-image:linear-gradient(90deg,#12172
 .ingredient-property-label{font-size:10px;font-weight:700;color:var(--text)}
 .ingredient-property-value{font-size:10px;line-height:1.5;min-width:0}
 .ingredient-property-value>strong{font-size:11px}
-.ingredient-property-value>small{display:block;color:var(--muted2);font-size:9px}
-.ingredient-property-value p{margin:4px 0 0;color:var(--muted)}
+.ingredient-property-interpretation{font-size:11px;line-height:1.5;color:var(--text);overflow-wrap:anywhere}
+.ingredient-property-value>small{display:block;color:var(--muted2);font-size:9px;margin-top:3px}
+.ingredient-property-value p{margin:5px 0 0;color:var(--muted);font-size:10px;line-height:1.5}
 .ingredient-property-value p b{color:var(--text)}
 .ingredient-property-missing{color:var(--muted2);font-style:italic}
 .ingredient-info-sources{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:9px;color:var(--muted2);margin-top:13px}
@@ -1293,7 +1294,7 @@ function activeIngredientInfoModal(){
   const propertyRows=propertyDefinitions.map(([key,label])=>{
     const property=physical[key];
     if(!property)return '<div class="ingredient-property-row"><div class="ingredient-property-label">'+label+'</div><div class="ingredient-property-value"><span class="ingredient-property-missing">Não cadastrado</span></div></div>';
-    return '<div class="ingredient-property-row"><div class="ingredient-property-label">'+label+'</div><div class="ingredient-property-value"><strong>'+esc(property.value)+' '+esc(property.unit||'')+'</strong><small>'+esc(property.conditions||'')+'</small><p><b>Interpretação:</b> '+esc(property.interpretation||'Não informada')+'</p><p><b>Consequência:</b> '+esc(property.consequence||'Não informada')+'</p></div></div>';
+    return '<div class="ingredient-property-row"><div class="ingredient-property-label">'+label+'</div><div class="ingredient-property-value"><strong>'+esc(property.value)+' '+esc(property.unit||'')+'</strong>'+(property.interpretation?'<span class="ingredient-property-interpretation"> - '+esc(property.interpretation)+'</span>':'')+'<small>'+esc(property.conditions||'')+'</small>'+(property.consequence?'<p>'+esc(property.consequence)+'</p>':'')+'</div></div>';
   }).join('');
   const source=window.WEEDLAB_HERBICIDE_DATABASE.sources;
   const references='<div class="ingredient-info-sources"><span>Fontes:</span><a href="'+esc(source.hrac)+'" target="_blank" rel="noopener noreferrer">HRAC Global 2026</a><a href="'+esc(source.agrofit)+'" target="_blank" rel="noopener noreferrer">AGROFIT/MAPA</a>'+(info.physicochemicalSource?'<a href="'+esc(info.physicochemicalSource)+'" target="_blank" rel="noopener noreferrer">Dados físico-químicos (PPDB)</a>':'')+'</div>';
