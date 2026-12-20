@@ -7,7 +7,7 @@ on:
         description: "Nova versão sem prefixo v (ex.: 2.1.1)"
         required: true
         type: string
-        default: "2.1.1"
+        default: "2.1.2"
       notes:
         description: "Notas da versão exibidas dentro do aplicativo"
         required: true
