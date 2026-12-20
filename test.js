@@ -19,11 +19,15 @@ const exampleUpdateManifest = updateUtils.validateManifest({
 assert.strictEqual(exampleUpdateManifest.version, '2.2.0');
 assert.throws(() => updateUtils.validateManifest({ ...exampleUpdateManifest, assetUrl: 'https://example.com/WeedLab.exe' }), /não é confiável/, 'O atualizador deve rejeitar endereços fora do canal público esperado.');
 assert.throws(() => updateUtils.validateManifest({ ...exampleUpdateManifest, sha256: 'invalid' }), /SHA-256 válido/, 'O atualizador deve validar o hash SHA-256.');
-const updateScript = createPortableUpdateScript({ targetPath: 'C:\\Apps\\WeedLab.exe', sourcePath: 'C:\\Temp\\update.exe', processId: 1234, launcherProcessId: 5678, logPath: 'C:\\Temp\\update.log' });
+const updateScript = createPortableUpdateScript({ targetPath: 'C:\\Apps\\WeedLab.exe', sourcePath: 'C:\\Temp\\update.exe', processId: 1234, parentProcessId: 5678, expectedSha256: 'a'.repeat(64), logPath: 'C:\\Temp\\update.log' });
 assert(updateScript.includes("$backup = $target + '.previous'") && updateScript.includes('Start-Process -FilePath $target'), 'O auxiliar de atualização deve guardar backup e reiniciar o WeedLab.');
-assert(updateScript.includes('$launcherProcessId = 5678') && updateScript.includes('Wait-ForProcessExit -id $launcherProcessId'), 'O auxiliar deve aguardar o lançador portátil encerrar antes de substituir o executável externo.');
-assert(updateScript.includes('[System.IO.FileShare]::None') && updateScript.includes('unlockDeadline'), 'O auxiliar deve aguardar a liberação do executável bloqueado antes de movê-lo.');
-assert(updateScript.includes('Write-UpdateLog') && updateScript.includes('Atualização concluída.'), 'O auxiliar deve registrar as etapas e o resultado da atualização em log.');
+assert(updateScript.includes('$parentProcessId = 5678') && !updateScript.includes('Wait-ForProcessExit -id $parentProcessId'), 'O PID pai deve ser apenas diagnóstico; não pode bloquear a instalação.');
+assert(updateScript.includes('[System.IO.FileShare]::None') && updateScript.includes('unlockDeadline'), 'O auxiliar deve aguardar a liberação real do executável bloqueado antes de movê-lo.');
+assert(updateScript.includes('Get-FileHash -LiteralPath $staging -Algorithm SHA256') && updateScript.includes('$installedHash -ne $expectedSha256'), 'O auxiliar deve validar o hash do executável copiado e do arquivo instalado.');
+assert(updateScript.includes('AUXILIAR_POWERSHELL_INICIADO') && updateScript.includes('ATUALIZACAO_CONCLUIDA'), 'O auxiliar deve registrar marcadores de inicialização e conclusão.');
+assert(updateScript.includes('Start-Sleep -Seconds 5') && updateScript.includes('Get-Process -Id $launched.Id'), 'O auxiliar deve confirmar que a nova versão permaneceu ativa após abrir.');
+assert(updateScript.includes('A versão anterior foi restaurada.'), 'O auxiliar deve reverter para o executável anterior se a nova versão não abrir.');
+
 
 assert.strictEqual(c.assertUniqueTreatmentName('T2', [{ treatment: 'T1' }]), true, 'A identificação de um novo tratamento deve ser aceita.');
 
@@ -73,13 +77,14 @@ const preloadSource = fs.readFileSync(path.join(__dirname, 'preload.js'), 'utf8'
 const updaterMainSource = fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8');
 const updateWorkflow = fs.readFileSync(path.join(__dirname, '.github', 'workflows', 'publish-windows-update.yml'), 'utf8');
 assert(windowsUpdaterSource.includes('PORTABLE_EXECUTABLE_FILE') && windowsUpdaterSource.includes('WeedLab-update.log'), 'O atualizador deve localizar o executável portátil e registrar falhas do auxiliar.');
-assert(windowsUpdaterSource.includes('launcherProcessId: process.ppid'), 'O atualizador deve identificar o lançador NSIS pai do processo Electron portátil.');
+assert(windowsUpdaterSource.includes('parentProcessId: process.ppid') && windowsUpdaterSource.includes('waitForUpdaterReady'), 'O atualizador deve registrar o PID pai sem bloqueio e aguardar confirmação de execução do PowerShell.');
+assert(windowsUpdaterSource.includes('AUXILIAR_POWERSHELL_INICIADO') && windowsUpdaterSource.includes('FALHA NA CONFIRMAÇÃO DO ATUALIZADOR'), 'O atualizador deve diferenciar o processo criado do script efetivamente iniciado.');
 assert(windowsUpdaterSource.includes("crypto.createHash('sha256')") && windowsUpdaterSource.includes('createPortableUpdateScript'), 'O atualizador deve conferir integridade e utilizar o auxiliar externo do Windows.');
 assert(preloadSource.includes("ipcRenderer.invoke('updates:check')") && preloadSource.includes("ipcRenderer.invoke('updates:download')") && preloadSource.includes("ipcRenderer.invoke('updates:install')"), 'O preload deve expor as três ações controladas de atualização.');
 assert(updaterMainSource.includes("ipcMain.handle('updates:check'") && updaterMainSource.includes("ipcMain.handle('updates:download'") && updaterMainSource.includes("ipcMain.handle('updates:install'"), 'O processo principal deve atender às três etapas da atualização.');
 assert(updateWorkflow.includes('WEEDLAB_RELEASE_TOKEN') && updateWorkflow.includes('latest.json') && updateWorkflow.includes('weedlab-updates'), 'A workflow deve publicar executável e manifesto no canal público.');
 const packageConfig = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8'));
-assert.strictEqual(packageConfig.version, '2.1.6', 'A versão 2.1.6 deve incluir a correção visual do acesso às atualizações.');
+assert.strictEqual(packageConfig.version, '2.1.7', 'A versão 2.1.7 deve confirmar a execução e o relançamento do atualizador portátil.');
 assert(packageConfig.build.files.includes('windows-updater.js') && packageConfig.build.files.includes('update-utils.js'), 'O empacotamento do Windows deve incluir os dois módulos importados pelo atualizador.');
 
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
