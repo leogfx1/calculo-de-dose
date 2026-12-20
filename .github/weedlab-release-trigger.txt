@@ -1,1 +1,1 @@
-Correção do empacotamento do atualizador do Windows: inclusão dos módulos necessários no executável portátil. Publicação repetida após correção da automação.
+Atualização de teste do mecanismo automático do WeedLab: pequena versão informativa para validar a notificação, o download e a instalação pelo aplicativo.
