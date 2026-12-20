@@ -155,6 +155,8 @@ assert(productPageMarkup.includes('<th>PRODUTO COMERCIAL</th>'), 'O cabeçalho d
 assert(!productPageMarkup.includes('<span class="subcell">Produto comercial</span>'), 'O texto redundante abaixo do nome do produto deve ser removido.');
 assert(productPageMarkup.includes("return '<tr><td><strong>'+esc(p.name)+'</strong></td><td>'"), 'A célula deve exibir apenas o nome comercial, sem uma segunda linha.');
 assert(productPageMarkup.includes('productIngredientSummary(item)'), 'Cada ingrediente ativo deve exibir seu resumo individual e o acesso à ficha técnica.');
+assert(html.includes("const mechanism=String(info.mechanism||'Mecanismo não cadastrado');") && html.includes("esc(mechanism)"), 'A lista de ingredientes deve exibir apenas o mecanismo de ação no resumo.');
+assert(!html.includes('Expandir / recolher') && html.includes('<summary><span>Propriedades físico-químicas</span></summary>'), 'A seção físico-química deve indicar expansão somente pela seta.');
 assert(html.includes('function activeIngredientInfoModal()') && html.includes('<details class="ingredient-info-physchem">'), 'A ficha individual deve ser acessível e manter propriedades físico-químicas recolhidas.');
 assert(productPageMarkup.includes('productIngredientSummary(item)'), 'Cada ingrediente ativo deve exibir seu resumo individual e o acesso à ficha técnica.');
 assert(html.includes('function activeIngredientInfoModal()') && html.includes('openActiveIngredientInfo(') && html.includes('<details class="ingredient-info-physchem">'), 'A ficha individual deve ser acessível por ingrediente e manter propriedades físico-químicas recolhidas.');
