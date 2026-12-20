@@ -57,14 +57,15 @@ html[data-theme="dark"] .home-hero{background-image:linear-gradient(90deg,#12172
 .ingredient-info-subtitle{font-size:10px;color:var(--muted2);margin-top:4px}
 .ingredient-info-section{padding:13px 0;border-top:1px solid var(--line-soft)}
 .ingredient-info-section-title{font-size:9px;font-weight:800;letter-spacing:.08em;color:var(--muted2);margin-bottom:10px}
-.ingredient-info-line{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:7px 0;font-size:11px}
-.ingredient-info-line>b{color:var(--muted);font-weight:650;flex:0 0 150px}
-.ingredient-info-tags{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:5px}
+.ingredient-info-line{display:flex;flex-direction:column;align-items:flex-start;gap:5px;margin:7px 0;font-size:11px}
+.ingredient-info-line>b{color:var(--muted);font-weight:650;flex:auto}
+.ingredient-info-tags{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:5px}
 .ingredient-info-tag{display:inline-flex;border-radius:7px;padding:5px 8px;background:var(--surface-3);font-size:9px;font-weight:700;color:var(--text)}
 .ingredient-info-tag.stage{background:var(--blue-soft);color:var(--blue)}
 .ingredient-info-tag.spectrum{background:var(--green-soft);color:var(--green)}
-.ingredient-info-hrac{display:inline-flex;padding:5px 9px;border-radius:8px;background:var(--blue-soft);color:var(--blue);font-weight:800}
-.ingredient-info-description{font-size:11px;line-height:1.55;color:var(--text);margin:9px 0 0}
+.ingredient-info-fact{font-size:11px;line-height:1.5;color:var(--text);margin:5px 0}
+.ingredient-info-fact>b{color:var(--muted);font-weight:650}
+.ingredient-info-mechanism-pill{display:inline-flex;align-items:flex-start;max-width:100%;margin-top:10px;padding:7px 12px;border-radius:999px;background:var(--blue-soft);color:var(--blue);font-size:10px;font-weight:650;line-height:1.45;white-space:normal;overflow-wrap:anywhere}
 .ingredient-info-chemical{font-size:12px;font-weight:700}
 .ingredient-info-note{margin-top:9px;padding:9px 11px;border:1px solid var(--line);background:var(--surface-2);border-radius:9px;font-size:10px;line-height:1.5}
 .ingredient-info-caveat,.ingredient-info-physical-note{font-size:9px;line-height:1.5;color:var(--muted2);margin-top:9px}
@@ -1289,7 +1290,7 @@ function activeIngredientInfoModal(){
   return '<div class="overlay active-ingredient-info-overlay" onclick="if(event.target===this)closeActiveIngredientInfo()"><div class="modal wide active-ingredient-info-modal">'+
     '<div class="modalhead"><div><h3>'+esc(info.name)+'</h3><div class="ingredient-info-subtitle">Ficha técnica do ingrediente ativo</div></div><button class="close" onclick="closeActiveIngredientInfo()" aria-label="Fechar">×</button></div>'+
     '<section class="ingredient-info-section"><div class="ingredient-info-section-title">ÉPOCA DE APLICAÇÃO</div><div class="ingredient-info-line"><b>Plantas daninhas</b><div class="ingredient-info-tags">'+badgeList(info.weedStages,'stage')+'</div></div><div class="ingredient-info-line"><b>Espectro de controle</b><div class="ingredient-info-tags">'+badgeList(info.spectrum,'spectrum')+'</div></div>'+(info.applicationNote?'<div class="ingredient-info-note">'+esc(info.applicationNote)+'</div>':'')+'<div class="ingredient-info-caveat">Perfil geral do ingrediente ativo. O uso efetivo depende da cultura, formulação, dose, espécie-alvo e bula do produto registrado.</div></section>'+
-    '<section class="ingredient-info-section"><div class="ingredient-info-section-title">MECANISMO DE AÇÃO</div><div class="ingredient-info-line"><b>Classificação HRAC atual</b><span class="ingredient-info-hrac">Grupo '+esc(info.hrac)+'</span></div><div class="ingredient-info-line"><b>Alvo bioquímico</b><span>'+esc(info.target)+'</span></div><p class="ingredient-info-description">'+esc(info.mechanism)+'</p></section>'+
+    '<section class="ingredient-info-section"><div class="ingredient-info-section-title">MECANISMO DE AÇÃO</div><div class="ingredient-info-fact"><b>Classificação HRAC:</b> Grupo '+esc(info.hrac)+'</div><div class="ingredient-info-fact"><b>Alvo bioquímico:</b> '+esc(info.target)+'</div><div class="ingredient-info-mechanism-pill">'+esc(info.mechanism)+'</div></section>'+
     '<section class="ingredient-info-section"><div class="ingredient-info-section-title">GRUPO QUÍMICO</div><div class="ingredient-info-chemical">'+esc(info.chemicalGroup)+'</div></section>'+
     '<details class="ingredient-info-physchem"><summary><span>PROPRIEDADES FÍSICO-QUÍMICAS</span></summary><div class="ingredient-info-properties">'+propertyRows+'</div><div class="ingredient-info-physical-note">Os valores são apresentados com a condição experimental e a fonte disponíveis. A ausência de um valor significa que ele ainda não foi validado para esta ficha; não representa valor zero.</div></details>'+
     references+
