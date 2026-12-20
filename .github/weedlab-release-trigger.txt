@@ -1,1 +1,1 @@
-PUBLICAÇÃO 2.1.16 — teste real de atualização automática a partir da versão 2.1.15.
+PUBLICAÇÃO 2.1.17 — confirmação por arquivo-sinal independente do log; stdout/stderr separados; autoteste executa o mesmo bootstrap do instalador.

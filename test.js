@@ -21,7 +21,7 @@ assert.strictEqual(exampleUpdateManifest.version, '2.2.0');
 assert.throws(() => updateUtils.validateManifest({ ...exampleUpdateManifest, assetUrl: 'https://example.com/WeedLab.exe' }), /não é confiável/, 'O atualizador deve rejeitar endereços fora do canal público esperado.');
 assert.throws(() => updateUtils.validateManifest({ ...exampleUpdateManifest, sha256: 'invalid' }), /SHA-256 válido/, 'O atualizador deve validar o hash SHA-256.');
 const updateScript = createPortableUpdateScript({ targetPath: 'C:\\Apps\\WeedLab.exe', sourcePath: 'C:\\Temp\\update.exe', processId: 1234, parentProcessId: 5678, expectedSha256: 'a'.repeat(64), logPath: 'C:\\Temp\\update.log' });
-const updaterSelfTestScript = createPortableUpdateScript({ targetPath: 'C:\\Apps\\WeedLab.exe', sourcePath: '', processId: 1234, parentProcessId: 5678, expectedSha256: '', logPath: 'C:\\Temp\\update-test.log', selfTest: true });
+const updaterSelfTestScript = createPortableUpdateScript({ targetPath: 'C:\\Apps\\WeedLab.exe', sourcePath: '', processId: 1234, parentProcessId: 5678, expectedSha256: '', logPath: 'C:\\Temp\\update-test.log', readyPath: 'C:\\Temp\\update-test.ready', selfTest: true });
 assert(updateScript.includes("$backup = $target + '.previous'") && updateScript.includes('Start-Process -FilePath $target'), 'O auxiliar de atualização deve guardar backup e reiniciar o WeedLab.');
 assert(updateScript.includes('$weedLabProcessId = 1234') && updateScript.includes('Wait-ForProcessExit -id $weedLabProcessId') && !updateScript.includes('$processId = 1234'), 'O auxiliar não pode usar o nome reservado $PID do PowerShell.');
 assert(updaterSelfTestScript.includes('AUXILIAR_POWERSHELL_INICIADO') && updaterSelfTestScript.includes('TESTE_ATUALIZADOR_CONCLUIDO') && !updaterSelfTestScript.includes('Move-Item -LiteralPath $target -Destination $backup'), 'O teste permanente deve confirmar a inicialização sem substituir o executável instalado.');
@@ -36,24 +36,37 @@ if (process.platform === 'win32') {
     assert.strictEqual(syntaxCheck.status, 0, 'O script PowerShell de ' + label + ' precisa passar pela análise de sintaxe: ' + (syntaxCheck.stderr || syntaxCheck.stdout || syntaxCheck.error?.message || 'sem detalhes'));
   }
 
-  // Executa de verdade o helper inofensivo e confere o marcador no arquivo de log.
+  // Executa o mesmo mecanismo de log e arquivo-sinal usado pelo instalador real.
   const selfTestScriptFile = path.join(os.tmpdir(), 'weedlab-updater-self-test-' + process.pid + '.ps1');
   const selfTestLogFile = path.join(os.tmpdir(), 'weedlab-updater-self-test-' + process.pid + '.log');
+  const selfTestReadyFile = path.join(os.tmpdir(), 'weedlab-updater-self-test-' + process.pid + '.ready');
+  const realHandshakeTestScript = createPortableUpdateScript({
+    targetPath: 'C:\\Apps\\WeedLab.exe',
+    sourcePath: '',
+    processId: process.pid,
+    parentProcessId: process.ppid,
+    expectedSha256: '',
+    logPath: selfTestLogFile,
+    readyPath: selfTestReadyFile,
+    selfTest: true,
+  });
+  try { fs.rmSync(selfTestReadyFile, { force: true }); } catch {}
   fs.writeFileSync(selfTestLogFile, 'Início do teste criado pelo Node.js.' + os.EOL, 'utf8');
-  fs.writeFileSync(selfTestScriptFile, '\uFEFF' + updaterSelfTestScript, 'utf8');
-  const selfTestRun = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', selfTestScriptFile], { encoding: 'utf8', windowsHide: true, timeout: 15000 });
+  fs.writeFileSync(selfTestScriptFile, '\uFEFF' + realHandshakeTestScript, 'utf8');
+  const selfTestRun = spawnSync('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', selfTestScriptFile], { encoding: 'utf8', windowsHide: true, timeout: 15000 });
   try { fs.rmSync(selfTestScriptFile, { force: true }); } catch {}
   assert.strictEqual(selfTestRun.status, 0, 'O auxiliar de autoteste deve executar e encerrar com código zero: ' + (selfTestRun.stderr || selfTestRun.stdout || selfTestRun.error?.message || 'sem detalhes'));
   assert(selfTestRun.stdout.includes('AUXILIAR_POWERSHELL_INICIADO') && selfTestRun.stdout.includes('TESTE_ATUALIZADOR_CONCLUIDO'), 'O auxiliar de autoteste deve confirmar os dois marcadores pela saída padrão.');
-  fs.appendFileSync(selfTestLogFile, selfTestRun.stdout, 'utf8');
+  assert(fs.existsSync(selfTestReadyFile) && fs.readFileSync(selfTestReadyFile, 'utf8').includes('AUXILIAR_POWERSHELL_INICIADO'), 'O PowerShell deve criar o arquivo-sinal independente usado pelo instalador real.');
   const selfTestLog = fs.readFileSync(selfTestLogFile, 'utf8');
-  assert(selfTestLog.includes('AUXILIAR_POWERSHELL_INICIADO') && selfTestLog.includes('TESTE_ATUALIZADOR_CONCLUIDO'), 'O WeedLab deve persistir a saída do auxiliar no arquivo de diagnóstico.');
+  assert(selfTestLog.includes('AUXILIAR_POWERSHELL_INICIADO'), 'O auxiliar deve registrar a inicialização no log sem compartilhar esse arquivo com stdout/stderr.');
 }
 
 assert(updateScript.includes('$parentProcessId = 5678') && !updateScript.includes('Wait-ForProcessExit -id $parentProcessId'), 'O PID pai deve ser apenas diagnóstico; não pode bloquear a instalação.');
 assert(updateScript.includes('[System.IO.FileShare]::None') && updateScript.includes('unlockDeadline'), 'O auxiliar deve aguardar a liberação real do executável bloqueado antes de movê-lo.');
 assert(updateScript.includes('Get-FileHash -LiteralPath $staging -Algorithm SHA256') && updateScript.includes('$installedHash -ne $expectedSha256'), 'O auxiliar deve validar o hash do executável copiado e do arquivo instalado.');
 assert(updateScript.includes('AUXILIAR_POWERSHELL_INICIADO') && updateScript.includes('ATUALIZACAO_CONCLUIDA'), 'O auxiliar deve registrar marcadores de inicialização e conclusão.');
+assert(updateScript.includes('[System.IO.File]::WriteAllText($readyPath, "AUXILIAR_POWERSHELL_INICIADO"') && updateScript.includes('[System.IO.File]::AppendAllText($logPath'), 'A confirmação deve usar arquivo-sinal independente e o auxiliar deve registrar erros de gravação do log.');
 assert(updateScript.includes('Start-Sleep -Seconds 5') && updateScript.includes('Get-Process -Id $launched.Id'), 'O auxiliar deve confirmar que a nova versão permaneceu ativa após abrir.');
 assert(updateScript.includes('A versão anterior foi restaurada.'), 'O auxiliar deve reverter para o executável anterior se a nova versão não abrir.');
 
