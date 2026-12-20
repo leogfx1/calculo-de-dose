@@ -1,6 +1,6 @@
 {
   "name": "weedlab",
-  "version": "2.1.11",
+  "version": "2.1.12",
   "description": "Pesquisa e experimentação em plantas daninhas",
   "author": "leogfx1",
   "main": "main.js",
@@ -20,7 +20,7 @@
     "electron": "43.9.0",
     "electron-builder": "26.18.1",
     "@capacitor/android": "^9.2.0",
-    "@capacitor/cli": "^9.2.0",
+    "@capacitor/cli": "^9.0.2",
     "esbuild": "^0.28.2"
   },
   "build": {
