@@ -84,7 +84,7 @@ assert(preloadSource.includes("ipcRenderer.invoke('updates:check')") && preloadS
 assert(updaterMainSource.includes("ipcMain.handle('updates:check'") && updaterMainSource.includes("ipcMain.handle('updates:download'") && updaterMainSource.includes("ipcMain.handle('updates:install'"), 'O processo principal deve atender às três etapas da atualização.');
 assert(updateWorkflow.includes('WEEDLAB_RELEASE_TOKEN') && updateWorkflow.includes('latest.json') && updateWorkflow.includes('weedlab-updates'), 'A workflow deve publicar executável e manifesto no canal público.');
 const packageConfig = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8'));
-assert.strictEqual(packageConfig.version, '2.1.7', 'A versão 2.1.7 deve confirmar a execução e o relançamento do atualizador portátil.');
+assert.strictEqual(packageConfig.version, '2.1.8', 'A versão 2.1.8 é uma atualização de teste para validar a instalação automática a partir da 2.1.7.');
 assert(packageConfig.build.files.includes('windows-updater.js') && packageConfig.build.files.includes('update-utils.js'), 'O empacotamento do Windows deve incluir os dois módulos importados pelo atualizador.');
 
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
