@@ -4,7 +4,7 @@ O repositório de desenvolvimento do WeedLab permanece privado. O aplicativo con
 
 ## Configuração única necessária
 
-1. No GitHub, crie um repositório **público e vazio** chamado weedlab-updates na conta leogfx1.
+1. No GitHub, crie um repositório **público** chamado weedlab-updates na conta leogfx1 e marque a opção para inicializá-lo com um README. A Release precisa de um repositório com um commit inicial.
 2. Crie um token Fine-grained do GitHub com acesso somente a esse repositório e permissão **Contents: Read and write**.
 3. No repositório privado calculo-de-dose, abra **Settings → Secrets and variables → Actions** e crie o secret WEEDLAB_RELEASE_TOKEN com esse token.
 4. Abra **Actions → Publish WeedLab Windows Update → Run workflow**. Na primeira publicação, use a versão 2.1.1 e informe as notas da versão.
