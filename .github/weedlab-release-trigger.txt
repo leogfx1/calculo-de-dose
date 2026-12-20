@@ -1,1 +1,1 @@
-PUBLICAÇÃO 2.1.17 — confirmação por arquivo-sinal independente do log; stdout/stderr separados; autoteste executa o mesmo bootstrap do instalador.
+PUBLICAÇÃO 2.1.17 — autoteste de inicialização do PowerShell validado no Windows; arquivo-sinal independente e captura separada de stdout/stderr.
