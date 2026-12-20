@@ -123,15 +123,16 @@ function psQuote(value) {
   return "'" + String(value).replace(/'/g, "''") + "'";
 }
 
-function createPortableUpdateScript({ targetPath, sourcePath, processId, parentProcessId, expectedSha256, logPath }) {
-  return [
+function createPortableUpdateScript({ targetPath, sourcePath, processId, parentProcessId, expectedSha256, logPath, selfTest = false }) {
+  const lines = [
     "$ErrorActionPreference = 'Stop'",
     '$target = ' + psQuote(targetPath),
     '$source = ' + psQuote(sourcePath),
     '$staging = $target + \'.update\'',
     '$backup = $target + \'.previous\'',
     '$targetDirectory = Split-Path -LiteralPath $target -Parent',
-    '$processId = ' + Number(processId),
+    // Não usar $processId: PowerShell trata esse nome como a variável automática $PID.
+    '$weedLabProcessId = ' + Number(processId),
     '$parentProcessId = ' + Number(parentProcessId || 0),
     '$expectedSha256 = ' + psQuote(expectedSha256 || ''),
     '$logPath = ' + psQuote(logPath),
@@ -147,13 +148,25 @@ function createPortableUpdateScript({ targetPath, sourcePath, processId, parentP
     '  }',
     '  Write-UpdateLog ($label + " encerrado.")',
     '}',
+  ];
+  if (selfTest) {
+    // O teste executa o mesmo cabeçalho e a mesma inicialização do auxiliar,
+    // mas termina antes de tocar no executável instalado.
+    lines.push(
+      'Write-UpdateLog "AUXILIAR_POWERSHELL_INICIADO"',
+      'Write-UpdateLog "TESTE_ATUALIZADOR_CONCLUIDO"',
+      'exit 0'
+    );
+    return lines.join(os.EOL);
+  }
+  lines.push(
     '$replacementComplete = $false',
     '$launchConfirmed = $false',
     'try {',
     '  Write-UpdateLog "AUXILIAR_POWERSHELL_INICIADO"',
     '  Write-UpdateLog ("Executável portátil: " + $target)',
-    '  Write-UpdateLog ("PID Electron: " + $processId + "; PID pai (diagnóstico, não bloqueante): " + $parentProcessId)',
-    '  Wait-ForProcessExit -id $processId -label "Processo principal do WeedLab" -timeoutSeconds 120',
+    '  Write-UpdateLog ("PID Electron: " + $weedLabProcessId + "; PID pai (diagnóstico, não bloqueante): " + $parentProcessId)',
+    '  Wait-ForProcessExit -id $weedLabProcessId -label "Processo principal do WeedLab" -timeoutSeconds 120',
     '  if (-not (Test-Path -LiteralPath $source)) { throw "O arquivo baixado não foi encontrado." }',
     '  Copy-Item -LiteralPath $source -Destination $staging -Force',
     '  $sourceSize = (Get-Item -LiteralPath $source).Length',
@@ -216,10 +229,10 @@ function createPortableUpdateScript({ targetPath, sourcePath, processId, parentP
     '    catch { Write-UpdateLog ("ERRO AO RESTAURAR A VERSÃO ANTERIOR: " + $_.Exception.Message) }',
     '  }',
     '  exit 1',
-    '}',
-  ].join(os.EOL);
+    '}'
+  );
+  return lines.join(os.EOL);
 }
-
 function appendUpdaterLog(logPath, message) {
   try {
     const timestamp = new Date().toISOString();
@@ -243,11 +256,16 @@ function waitForUpdaterReady(child, logPath, timeoutMs = 15000) {
       else resolve(true);
     };
     const onError = error => finish(new Error('O PowerShell não conseguiu iniciar: ' + error.message));
-    const onExit = code => finish(new Error('O PowerShell encerrou antes de confirmar o início do atualizador (código ' + code + ').'));
+    const readLog = () => {
+      try { return fs.readFileSync(logPath, 'utf8'); } catch { return ''; }
+    };
+    const ready = () => readLog().includes('AUXILIAR_POWERSHELL_INICIADO');
+    const onExit = code => {
+      if (ready()) return finish();
+      finish(new Error('O PowerShell encerrou antes de confirmar o início do atualizador (código ' + code + ').'));
+    };
     const check = () => {
-      let log = '';
-      try { log = fs.readFileSync(logPath, 'utf8'); } catch {}
-      if (log.includes('AUXILIAR_POWERSHELL_INICIADO')) return finish();
+      if (ready()) return finish();
       if (child.exitCode !== null) return onExit(child.exitCode);
     };
     child.once('error', onError);
@@ -401,7 +419,57 @@ function createWindowsUpdater({ app }) {
     });
   }
 
-  return { check, download, install };
+  async function test() {
+    if (process.platform !== 'win32' || !app.isPackaged)
+      return { ok: false, message: 'O teste do atualizador está disponível na versão portátil do Windows.' };
+
+    const suffix = Date.now();
+    const scriptPath = path.join(app.getPath('temp'), 'WeedLab-updater-self-test-' + suffix + '.ps1');
+    const logPath = path.join(app.getPath('temp'), 'WeedLab-updater-self-test.log');
+    try {
+      fs.rmSync(logPath, { force: true });
+      const script = createPortableUpdateScript({
+        targetPath: process.env.PORTABLE_EXECUTABLE_FILE || process.execPath,
+        sourcePath: '',
+        processId: process.pid,
+        parentProcessId: process.ppid,
+        expectedSha256: '',
+        logPath,
+        selfTest: true,
+      });
+      fs.writeFileSync(scriptPath, '\uFEFF' + script, 'utf8');
+
+      const child = spawn('powershell.exe', [
+        '-NoProfile',
+        '-NonInteractive',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-File',
+        scriptPath,
+      ], { windowsHide: true, stdio: 'ignore' });
+
+      await waitForUpdaterReady(child, logPath, 10000);
+      const exitCode = child.exitCode !== null ? child.exitCode : await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          try { child.kill(); } catch {}
+          reject(new Error('O PowerShell não encerrou o teste no tempo esperado.'));
+        }, 10000);
+        child.once('error', error => { clearTimeout(timer); reject(error); });
+        child.once('exit', code => { clearTimeout(timer); resolve(code); });
+      });
+
+      const log = fs.readFileSync(logPath, 'utf8');
+      if (exitCode !== 0 || !log.includes('TESTE_ATUALIZADOR_CONCLUIDO'))
+        throw new Error('O PowerShell abriu, mas não concluiu o teste. Consulte o log: ' + logPath);
+      return { ok: true, message: 'Teste concluído: o PowerShell iniciou o auxiliar e confirmou a resposta.', logPath };
+    } catch (error) {
+      return { ok: false, message: error.message || 'Não foi possível testar o atualizador.', logPath };
+    } finally {
+      try { fs.rmSync(scriptPath, { force: true }); } catch {}
+    }
+  }
+
+  return { check, download, install, test };
 }
 
 module.exports = { createWindowsUpdater, createPortableUpdateScript, waitForUpdaterReady };
