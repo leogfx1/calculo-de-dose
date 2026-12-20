@@ -21,15 +21,20 @@ assert.strictEqual(exampleUpdateManifest.version, '2.2.0');
 assert.throws(() => updateUtils.validateManifest({ ...exampleUpdateManifest, assetUrl: 'https://example.com/WeedLab.exe' }), /não é confiável/, 'O atualizador deve rejeitar endereços fora do canal público esperado.');
 assert.throws(() => updateUtils.validateManifest({ ...exampleUpdateManifest, sha256: 'invalid' }), /SHA-256 válido/, 'O atualizador deve validar o hash SHA-256.');
 const updateScript = createPortableUpdateScript({ targetPath: 'C:\\Apps\\WeedLab.exe', sourcePath: 'C:\\Temp\\update.exe', processId: 1234, parentProcessId: 5678, expectedSha256: 'a'.repeat(64), logPath: 'C:\\Temp\\update.log' });
+const updaterSelfTestScript = createPortableUpdateScript({ targetPath: 'C:\\Apps\\WeedLab.exe', sourcePath: '', processId: 1234, parentProcessId: 5678, expectedSha256: '', logPath: 'C:\\Temp\\update-test.log', selfTest: true });
 assert(updateScript.includes("$backup = $target + '.previous'") && updateScript.includes('Start-Process -FilePath $target'), 'O auxiliar de atualização deve guardar backup e reiniciar o WeedLab.');
+assert(updateScript.includes('$weedLabProcessId = 1234') && updateScript.includes('Wait-ForProcessExit -id $weedLabProcessId') && !updateScript.includes('$processId = 1234'), 'O auxiliar não pode usar o nome reservado $PID do PowerShell.');
+assert(updaterSelfTestScript.includes('AUXILIAR_POWERSHELL_INICIADO') && updaterSelfTestScript.includes('TESTE_ATUALIZADOR_CONCLUIDO') && !updaterSelfTestScript.includes('Move-Item -LiteralPath $target -Destination $backup'), 'O teste permanente deve confirmar a inicialização sem substituir o executável instalado.');
 if (process.platform === 'win32') {
-  const syntaxFile = path.join(os.tmpdir(), 'weedlab-updater-syntax-' + process.pid + '.ps1');
-  fs.writeFileSync(syntaxFile, updateScript, 'utf8');
-  const escapedSyntaxFile = syntaxFile.replace(/'/g, "''");
-  const syntaxCommand = "try { [void][scriptblock]::Create([System.IO.File]::ReadAllText('" + escapedSyntaxFile + "')); exit 0 } catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }";
-  const syntaxCheck = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', syntaxCommand], { encoding: 'utf8', windowsHide: true });
-  try { fs.rmSync(syntaxFile, { force: true }); } catch {}
-  assert.strictEqual(syntaxCheck.status, 0, 'O script PowerShell do atualizador precisa passar pela análise de sintaxe: ' + (syntaxCheck.stderr || syntaxCheck.stdout || syntaxCheck.error?.message || 'sem detalhes'));
+  for (const [label, script] of [['instalação', updateScript], ['autoteste', updaterSelfTestScript]]) {
+    const syntaxFile = path.join(os.tmpdir(), 'weedlab-updater-syntax-' + label + '-' + process.pid + '.ps1');
+    fs.writeFileSync(syntaxFile, script, 'utf8');
+    const escapedSyntaxFile = syntaxFile.replace(/'/g, "''");
+    const syntaxCommand = "try { [void][scriptblock]::Create([System.IO.File]::ReadAllText('" + escapedSyntaxFile + "')); exit 0 } catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }";
+    const syntaxCheck = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', syntaxCommand], { encoding: 'utf8', windowsHide: true });
+    try { fs.rmSync(syntaxFile, { force: true }); } catch {}
+    assert.strictEqual(syntaxCheck.status, 0, 'O script PowerShell de ' + label + ' precisa passar pela análise de sintaxe: ' + (syntaxCheck.stderr || syntaxCheck.stdout || syntaxCheck.error?.message || 'sem detalhes'));
+  }
 }
 
 assert(updateScript.includes('$parentProcessId = 5678') && !updateScript.includes('Wait-ForProcessExit -id $parentProcessId'), 'O PID pai deve ser apenas diagnóstico; não pode bloquear a instalação.');
@@ -90,11 +95,13 @@ const updateWorkflow = fs.readFileSync(path.join(__dirname, '.github', 'workflow
 assert(windowsUpdaterSource.includes('PORTABLE_EXECUTABLE_FILE') && windowsUpdaterSource.includes('WeedLab-update.log'), 'O atualizador deve localizar o executável portátil e registrar falhas do auxiliar.');
 assert(windowsUpdaterSource.includes('parentProcessId: process.ppid') && windowsUpdaterSource.includes('waitForUpdaterReady'), 'O atualizador deve registrar o PID pai sem bloqueio e aguardar confirmação de execução do PowerShell.');
 assert(windowsUpdaterSource.includes('AUXILIAR_POWERSHELL_INICIADO') && windowsUpdaterSource.includes('FALHA NA CONFIRMAÇÃO DO ATUALIZADOR'), 'O atualizador deve diferenciar o processo criado do script efetivamente iniciado.');
+assert(windowsUpdaterSource.includes('$weedLabProcessId') && windowsUpdaterSource.includes('async function test()') && windowsUpdaterSource.includes('selfTest: true'), 'O atualizador deve evitar a variável reservada do PowerShell e oferecer um autoteste repetível.');
+assert(windowsUpdaterSource.includes('if (ready()) return finish();'), 'A confirmação gravada no log deve prevalecer mesmo quando o processo PowerShell encerra antes da próxima verificação.');
 assert(windowsUpdaterSource.includes("stdio: ['ignore', stdoutFd, stderrFd]") && windowsUpdaterSource.includes("fs.openSync(logPath, 'a')") && windowsUpdaterSource.includes('fs.closeSync(stderrFd)'), 'A saída do PowerShell deve ir diretamente ao arquivo de log, sem manter pipes conectados ao processo principal.');
 assert(windowsUpdaterSource.includes("'\\uFEFF' + script"), 'O script PowerShell deve ser escrito em UTF-8 com BOM para preservar caracteres acentuados no Windows PowerShell 5.1.');
 assert(windowsUpdaterSource.includes("crypto.createHash('sha256')") && windowsUpdaterSource.includes('createPortableUpdateScript'), 'O atualizador deve conferir integridade e utilizar o auxiliar externo do Windows.');
-assert(preloadSource.includes("ipcRenderer.invoke('updates:check')") && preloadSource.includes("ipcRenderer.invoke('updates:download')") && preloadSource.includes("ipcRenderer.invoke('updates:install')"), 'O preload deve expor as três ações controladas de atualização.');
-assert(updaterMainSource.includes("ipcMain.handle('updates:check'") && updaterMainSource.includes("ipcMain.handle('updates:download'") && updaterMainSource.includes("ipcMain.handle('updates:install'"), 'O processo principal deve atender às três etapas da atualização.');
+assert(preloadSource.includes("ipcRenderer.invoke('updates:check')") && preloadSource.includes("ipcRenderer.invoke('updates:download')") && preloadSource.includes("ipcRenderer.invoke('updates:install')") && preloadSource.includes("ipcRenderer.invoke('updates:test')"), 'O preload deve expor as ações de atualização e autoteste.');
+assert(updaterMainSource.includes("ipcMain.handle('updates:check'") && updaterMainSource.includes("ipcMain.handle('updates:download'") && updaterMainSource.includes("ipcMain.handle('updates:install'") && updaterMainSource.includes("ipcMain.handle('updates:test'"), 'O processo principal deve atender às etapas de atualização e autoteste.');
 assert(updateWorkflow.includes('WEEDLAB_RELEASE_TOKEN') && updateWorkflow.includes('latest.json') && updateWorkflow.includes('weedlab-updates'), 'A workflow deve publicar executável e manifesto no canal público.');
 const packageConfig = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8'));
 assert(/^\d+\.\d+\.\d+$/.test(packageConfig.version), 'A versão do aplicativo deve seguir o formato semântico X.Y.Z.');
@@ -103,6 +110,7 @@ assert(packageConfig.build.files.includes('windows-updater.js') && packageConfig
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 
 assert(html.includes('id="sidebar-update-button"') && html.includes('id="sidebar-update-label"') && html.includes('openUpdatesFromSidebar()'), 'O acesso manual às atualizações deve ficar discreto no rodapé da barra lateral.');
+assert(html.includes('id="sidebar-update-test-button"') && html.includes('testUpdaterFromSidebar()'), 'O rodapé deve permitir testar o mecanismo do atualizador sempre que necessário.');
 assert(!html.includes('homeUpdatePanel()') && !html.includes('home-update-button'), 'A tela Início não deve exibir o painel de atualização.');
 assert(!html.includes('id="updates-button"'), 'O acesso às atualizações não deve ficar na barra superior.');
 assert(html.includes('function updateModalView()') && html.includes('Agora não') && html.includes('Atualizar agora') && html.includes('Instalar e reiniciar'), 'A janela deve pedir confirmação e apresentar as etapas de atualização.');
