@@ -2052,6 +2052,7 @@ function conversionPage(){
     <button class="primary" onclick="convertDose()">Converter dose</button>
   </div>
   ${conv.out?`<div class="card conversion-result"><div class="eyebrow">RESULTADO · ${resultLabel}</div><div class="conversion-number">${esc(conv.out.text)} ${esc(conv.out.unit)}</div><div class="conversion-caption">${resultCaption}</div></div>`:''}
+  <button class="calc-help-fab" type="button" onclick="openCalculationHelp('conversion')" aria-label="Como funciona o conversor de dose?" title="Entenda os cálculos"><span>?</span></button>
   `;
 }
 function productModal(){
@@ -2081,7 +2082,7 @@ function saveCurveProtocolModalView(){return `<div class="overlay" onclick="if(e
 function saveProtocolModalView(){return `<div class="overlay" onclick="if(event.target===this)closeSaveProtocolModal()"><div class="modal"><div class="modalhead"><h3>Salvar protocolo</h3><button class="close" onclick="closeSaveProtocolModal()" aria-label="Fechar">×</button></div><div class="modaldesc">Dê um nome para identificar este conjunto de tratamentos.</div><div class="field"><label for="protocol-name">Nome do protocolo</label><input id="protocol-name" value="${esc(saveProtocolName)}" placeholder="" oninput="saveProtocolName=this.value" onkeydown="if(event.key==='Enter')confirmSaveProtocol()"></div><div class="modalactions"><button class="secondary" onclick="closeSaveProtocolModal()">Cancelar</button><button class="primary" onclick="confirmSaveProtocol()">Salvar protocolo</button></div></div></div>`}
 function detailsModal(){const c=S.db.calculations.find(x=>x.id===detailId);if(!c)return '';return `<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal wide"><div class="modalhead"><h3>Detalhes do tratamento ${esc(c.treatment)}</h3><button class="close" onclick="closeModal()" aria-label="Fechar">×</button></div><div class="modaldesc">Volume de calda: ${fmt(c.sprayVolume)} L/ha · ${c.createdAt?new Date(c.createdAt).toLocaleString('pt-BR'):'Data não informada'}</div>${c.products.map(p=>`<div class="detail-block"><div class="detail-title">${esc(p.name)}</div><div class="detail-meta">${esc(p.activeIngredient||'')} ${p.activeIngredient?'· ':''}${esc(p.formulationCode)} · ${esc(p.form)}</div><div class="detail-amounts"><span>100 mL: <strong>${fmt(p.q100)} ${esc(p.unit)}</strong></span><span>2 L: <strong>${fmt(p.q2000)} ${esc(p.unit)}</strong></span></div></div>`).join('')}<div class="modalactions"><button class="secondary" onclick="closeModal()">Fechar</button><button class="primary" onclick="reuseCalculation(${js(c.id)})">Reutilizar tratamento</button></div></div></div>`}
 function openCalculationHelp(type){
-  if(!['calc','curve'].includes(type))return;
+  if(!['calc','curve','conversion'].includes(type))return;
   calculationHelpType=type;
   draw();
 }
@@ -2092,12 +2093,33 @@ function closeCalculationHelp(){
 function calculationHelpView(){
   if(!calculationHelpType)return '';
   const isCurve=calculationHelpType==='curve';
-  const title=isCurve?'Como a curva dose-resposta é calculada':'Como o cálculo de doses é feito';
-  const intro=isCurve
-    ?'O WeedLab usa a dose de referência de cada produto e multiplica pelos fatores informados para montar os níveis de dose. Depois, calcula a quantidade necessária em cada recipiente.'
-    :'O WeedLab converte a dose comercial por hectare na quantidade de produto necessária para preparar o volume do recipiente selecionado. Cada produto do tratamento é calculado individualmente.';
-  const body=isCurve
-    ?`<div class="calc-help-section">
+  const isConversion=calculationHelpType==='conversion';
+  const title=isConversion?'Como o conversor de dose funciona':(isCurve?'Como a curva dose-resposta é calculada':'Como o cálculo de doses é feito');
+  const intro=isConversion
+    ?'O conversor permite calcular nos dois sentidos. Informe a dose, a concentração do ingrediente ativo (ou equivalente ácido) e a unidade correspondente ao estado físico do produto.'
+    :(isCurve
+      ?'O WeedLab usa a dose de referência de cada produto e multiplica pelos fatores informados para montar os níveis de dose. Depois, calcula a quantidade necessária em cada recipiente.'
+      :'O WeedLab converte a dose comercial por hectare na quantidade de produto necessária para preparar o volume do recipiente selecionado. Cada produto do tratamento é calculado individualmente.');
+  const body=isConversion
+    ?'<div class="calc-help-grid">' +
+      '<div class="calc-help-section"><h4>1. Produto líquido · concentração em g/L</h4>' +
+      '<p><strong>i.a. → p.c.</strong> Divide-se a dose do ingrediente ativo pela concentração do produto.</p>' +
+      '<div class="calc-help-equation">Dose de p.c. (L/ha) = dose de i.a. (g/ha) ÷ concentração (g/L)</div>' +
+      '<p><strong>p.c. → i.a.</strong> Multiplica-se a dose do produto comercial pela concentração.</p>' +
+      '<div class="calc-help-equation">Dose de i.a. (g/ha) = dose de p.c. (L/ha) × concentração (g/L)</div>' +
+      '<div class="calc-help-example"><strong>Exemplo inverso</strong><p>2 L/ha × 200 g/L = <b>400 g i.a./ha</b></p></div></div>' +
+      '<div class="calc-help-section"><h4>2. Produto sólido · concentração em g/kg</h4>' +
+      '<p><strong>i.a. → p.c.</strong> Divide-se a dose do ingrediente ativo pela concentração e multiplica-se por 1.000.</p>' +
+      '<div class="calc-help-equation">Dose de p.c. (g/ha) = dose de i.a. (g/ha) ÷ concentração (g/kg) × 1.000</div>' +
+      '<p><strong>p.c. → i.a.</strong> Multiplica-se a dose do produto comercial pela concentração e divide-se por 1.000.</p>' +
+      '<div class="calc-help-equation">Dose de i.a. (g/ha) = dose de p.c. (g/ha) × concentração (g/kg) ÷ 1.000</div>' +
+      '<div class="calc-help-example"><strong>Exemplo inverso</strong><p>50 g/ha × 800 g/kg ÷ 1.000 = <b>40 g i.a./ha</b></p></div></div></div>' +
+      '<div class="calc-help-section"><h4>3. Concentração em % m/m</h4>' +
+      '<p>Para produtos sólidos, o percentual é convertido para g/kg antes de aplicar a fórmula. Cada 1% m/m equivale a 10 g/kg.</p>' +
+      '<div class="calc-help-equation">Concentração (g/kg) = concentração (% m/m) × 10</div>' +
+      '<div class="calc-help-example"><strong>Exemplo</strong><p>8% m/m = <b>80 g/kg</b></p></div></div>' +
+      '<div class="calc-help-callout"><strong>Atenção à base</strong><span>Escolha i.a. ou e.a. conforme a concentração informada no rótulo. O conversor usa exatamente essa concentração; ele não transforma automaticamente a concentração de sal em equivalente ácido por conversão de massa molecular.</span></div>'
+    :(isCurve<div class="calc-help-section">
         <h4>1. Dose de referência (1×)</h4>
         <p>Você informa uma dose de referência para cada produto. Essa dose é a base da sequência e corresponde ao fator <strong>1×</strong>.</p>
       </div>

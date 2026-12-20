@@ -50,6 +50,7 @@ const conversionMarkup = html.slice(conversionStart, conversionEnd);
 assert(conversionMarkup.includes("setConversionDirection('ia-to-pc')") && conversionMarkup.includes("setConversionDirection('pc-to-ia')"), 'As duas direções devem estar disponíveis na tela do conversor.');
 assert(conversionMarkup.includes("Dose do produto comercial"), 'No sentido inverso, o campo de entrada deve pedir a dose do produto comercial.');
 assert(conversionMarkup.includes("RESULTADO · ${resultLabel}"), 'O resultado deve identificar qual grandeza está sendo exibida.');
+assert(conversionMarkup.includes("openCalculationHelp('conversion')") && conversionMarkup.includes('calc-help-fab'), 'O conversor deve exibir o botão de ajuda com ponto de interrogação.');
 
 const productPageStart = html.indexOf('function productPage(){');
 const productPageEnd = html.indexOf('\nfunction parseCurveNumber(', productPageStart);
@@ -59,6 +60,12 @@ assert(productPageMarkup.includes('<th>PRODUTO COMERCIAL</th>'), 'O cabeçalho d
 assert(!productPageMarkup.includes('<span class="subcell">Produto comercial</span>'), 'O texto redundante abaixo do nome do produto deve ser removido.');
 assert(productPageMarkup.includes("return '<tr><td><strong>'+esc(p.name)+'</strong></td><td>'"), 'A célula deve exibir apenas o nome comercial, sem uma segunda linha.');
 
+assert(html.includes("if(!['calc','curve','conversion'].includes(type))return;"), 'A ajuda deve aceitar a tela de conversão.');
+assert(html.includes('Como o conversor de dose funciona'), 'A ajuda deve explicar o conversor.');
+assert(html.includes('Dose de p.c. (L/ha) = dose de i.a. (g/ha) ÷ concentração (g/L)'), 'A ajuda deve apresentar a fórmula de conversão líquida.');
+assert(html.includes('Dose de p.c. (g/ha) = dose de i.a. (g/ha) ÷ concentração (g/kg) × 1.000'), 'A ajuda deve apresentar a fórmula de conversão sólida.');
+assert(html.includes('Cada 1% m/m equivale a 10 g/kg.'), 'A ajuda deve explicar a conversão de porcentagem para g/kg.');
+assert(html.includes('não transforma automaticamente a concentração de sal em equivalente ácido'), 'A ajuda deve esclarecer a necessidade de selecionar a base de concentração correta.');
 const inlineScripts = [...html.matchAll(new RegExp('<script>([\\s\\S]*?)<\\/script>', 'g'))];
 assert(inlineScripts.length > 0, 'A interface deve conter seu script principal.');
 inlineScripts.forEach((match, i) => new vm.Script(match[1], { filename: `index.html inline script ${i + 1}` }));
