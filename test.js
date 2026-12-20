@@ -1,4 +1,5 @@
 const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path'), vm = require('vm'), c = require('./core');
+const { spawnSync } = require('child_process');
 const ExcelJS = require('exceljs-community');
 
 const updateUtils = require('./update-utils');
@@ -21,6 +22,16 @@ assert.throws(() => updateUtils.validateManifest({ ...exampleUpdateManifest, ass
 assert.throws(() => updateUtils.validateManifest({ ...exampleUpdateManifest, sha256: 'invalid' }), /SHA-256 válido/, 'O atualizador deve validar o hash SHA-256.');
 const updateScript = createPortableUpdateScript({ targetPath: 'C:\\Apps\\WeedLab.exe', sourcePath: 'C:\\Temp\\update.exe', processId: 1234, parentProcessId: 5678, expectedSha256: 'a'.repeat(64), logPath: 'C:\\Temp\\update.log' });
 assert(updateScript.includes("$backup = $target + '.previous'") && updateScript.includes('Start-Process -FilePath $target'), 'O auxiliar de atualização deve guardar backup e reiniciar o WeedLab.');
+if (process.platform === 'win32') {
+  const syntaxFile = path.join(os.tmpdir(), 'weedlab-updater-syntax-' + process.pid + '.ps1');
+  fs.writeFileSync(syntaxFile, updateScript, 'utf8');
+  const escapedSyntaxFile = syntaxFile.replace(/'/g, "''");
+  const syntaxCommand = "try { [void][scriptblock]::Create([System.IO.File]::ReadAllText('" + escapedSyntaxFile + "')); exit 0 } catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }";
+  const syntaxCheck = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', syntaxCommand], { encoding: 'utf8', windowsHide: true });
+  try { fs.rmSync(syntaxFile, { force: true }); } catch {}
+  assert.strictEqual(syntaxCheck.status, 0, 'O script PowerShell do atualizador precisa passar pela análise de sintaxe: ' + (syntaxCheck.stderr || syntaxCheck.stdout || syntaxCheck.error?.message || 'sem detalhes'));
+}
+
 assert(updateScript.includes('$parentProcessId = 5678') && !updateScript.includes('Wait-ForProcessExit -id $parentProcessId'), 'O PID pai deve ser apenas diagnóstico; não pode bloquear a instalação.');
 assert(updateScript.includes('[System.IO.FileShare]::None') && updateScript.includes('unlockDeadline'), 'O auxiliar deve aguardar a liberação real do executável bloqueado antes de movê-lo.');
 assert(updateScript.includes('Get-FileHash -LiteralPath $staging -Algorithm SHA256') && updateScript.includes('$installedHash -ne $expectedSha256'), 'O auxiliar deve validar o hash do executável copiado e do arquivo instalado.');
@@ -79,12 +90,13 @@ const updateWorkflow = fs.readFileSync(path.join(__dirname, '.github', 'workflow
 assert(windowsUpdaterSource.includes('PORTABLE_EXECUTABLE_FILE') && windowsUpdaterSource.includes('WeedLab-update.log'), 'O atualizador deve localizar o executável portátil e registrar falhas do auxiliar.');
 assert(windowsUpdaterSource.includes('parentProcessId: process.ppid') && windowsUpdaterSource.includes('waitForUpdaterReady'), 'O atualizador deve registrar o PID pai sem bloqueio e aguardar confirmação de execução do PowerShell.');
 assert(windowsUpdaterSource.includes('AUXILIAR_POWERSHELL_INICIADO') && windowsUpdaterSource.includes('FALHA NA CONFIRMAÇÃO DO ATUALIZADOR'), 'O atualizador deve diferenciar o processo criado do script efetivamente iniciado.');
+assert(windowsUpdaterSource.includes("stdio: ['ignore', 'pipe', 'pipe']") && windowsUpdaterSource.includes('capturePowerShellOutput(child.stderr'), 'A saída de erro do PowerShell deve ser gravada no log para diagnosticar falhas antes do marcador de inicialização.');
 assert(windowsUpdaterSource.includes("crypto.createHash('sha256')") && windowsUpdaterSource.includes('createPortableUpdateScript'), 'O atualizador deve conferir integridade e utilizar o auxiliar externo do Windows.');
 assert(preloadSource.includes("ipcRenderer.invoke('updates:check')") && preloadSource.includes("ipcRenderer.invoke('updates:download')") && preloadSource.includes("ipcRenderer.invoke('updates:install')"), 'O preload deve expor as três ações controladas de atualização.');
 assert(updaterMainSource.includes("ipcMain.handle('updates:check'") && updaterMainSource.includes("ipcMain.handle('updates:download'") && updaterMainSource.includes("ipcMain.handle('updates:install'"), 'O processo principal deve atender às três etapas da atualização.');
 assert(updateWorkflow.includes('WEEDLAB_RELEASE_TOKEN') && updateWorkflow.includes('latest.json') && updateWorkflow.includes('weedlab-updates'), 'A workflow deve publicar executável e manifesto no canal público.');
 const packageConfig = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8'));
-assert.strictEqual(packageConfig.version, '2.1.8', 'A versão 2.1.8 é uma atualização de teste para validar a instalação automática a partir da 2.1.7.');
+assert.strictEqual(packageConfig.version, '2.1.9', 'A versão 2.1.9 inclui diagnóstico de saída do PowerShell e validação de sintaxe do script de atualização.');
 assert(packageConfig.build.files.includes('windows-updater.js') && packageConfig.build.files.includes('update-utils.js'), 'O empacotamento do Windows deve incluir os dois módulos importados pelo atualizador.');
 
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
