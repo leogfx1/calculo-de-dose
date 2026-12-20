@@ -1,1 +1,1 @@
-REPUBLICAÇÃO 2.1.14 — autoteste simplificado: PowerShell confirma pela saída padrão, WeedLab persiste stdout/stderr no log iniciado previamente.
+PUBLICAÇÃO 2.1.15 — teste real de atualização automática a partir da versão 2.1.14.
