@@ -1,1 +1,1 @@
-Diagnóstico aprimorado do atualizador automático do Windows: o log agora registra a saída de erro do PowerShell, e a compilação valida a sintaxe do script antes da publicação. Sem alterações nos cálculos ou nos dados do usuário.
+Diagnóstico aprimorado do atualizador automático do Windows. A saída padrão e de erro do PowerShell é gravada diretamente no log, sem manter pipes ligados ao processo principal; o script auxiliar é salvo em UTF-8 com BOM e passa por validação de sintaxe no Windows. Sem alterações nos cálculos ou nos dados do usuário.
