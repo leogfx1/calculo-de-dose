@@ -68,12 +68,12 @@ html[data-theme="dark"] .home-hero{background-image:linear-gradient(90deg,#12172
 .ingredient-info-chemical{font-size:12px;font-weight:700}
 .ingredient-info-note{margin-top:9px;padding:9px 11px;border:1px solid var(--line);background:var(--surface-2);border-radius:9px;font-size:10px;line-height:1.5}
 .ingredient-info-caveat,.ingredient-info-physical-note{font-size:9px;line-height:1.5;color:var(--muted2);margin-top:9px}
-.ingredient-info-physchem{border:1px solid var(--line);border-radius:11px;padding:0 12px;margin-top:12px;background:var(--surface-2)}
-.ingredient-info-physchem summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;cursor:pointer;font-size:11px;font-weight:750}
+.ingredient-info-physchem{border:0;border-radius:0;padding:0;margin:0;background:transparent}
+.ingredient-info-physchem summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-top:1px solid var(--line-soft);cursor:pointer;font-size:9px;font-weight:800;letter-spacing:.08em;color:var(--muted2)}
 .ingredient-info-physchem summary::-webkit-details-marker{display:none}
 .ingredient-info-physchem summary:after{content:'⌄';font-size:17px;color:var(--muted2);margin-left:auto}
 .ingredient-info-physchem[open] summary:after{content:'⌃'}
-.ingredient-info-properties{border-top:1px solid var(--line-soft)}
+.ingredient-info-properties{border-top:0}
 .ingredient-property-row{display:grid;grid-template-columns:155px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line-soft)}
 .ingredient-property-label{font-size:10px;font-weight:700;color:var(--text)}
 .ingredient-property-value{font-size:10px;line-height:1.5;min-width:0}
@@ -1291,7 +1291,7 @@ function activeIngredientInfoModal(){
     '<section class="ingredient-info-section"><div class="ingredient-info-section-title">ÉPOCA DE APLICAÇÃO</div><div class="ingredient-info-line"><b>Plantas daninhas</b><div class="ingredient-info-tags">'+badgeList(info.weedStages,'stage')+'</div></div><div class="ingredient-info-line"><b>Espectro de controle</b><div class="ingredient-info-tags">'+badgeList(info.spectrum,'spectrum')+'</div></div>'+(info.applicationNote?'<div class="ingredient-info-note">'+esc(info.applicationNote)+'</div>':'')+'<div class="ingredient-info-caveat">Perfil geral do ingrediente ativo. O uso efetivo depende da cultura, formulação, dose, espécie-alvo e bula do produto registrado.</div></section>'+
     '<section class="ingredient-info-section"><div class="ingredient-info-section-title">MECANISMO DE AÇÃO</div><div class="ingredient-info-line"><b>Classificação HRAC atual</b><span class="ingredient-info-hrac">Grupo '+esc(info.hrac)+'</span></div><div class="ingredient-info-line"><b>Alvo bioquímico</b><span>'+esc(info.target)+'</span></div><p class="ingredient-info-description">'+esc(info.mechanism)+'</p></section>'+
     '<section class="ingredient-info-section"><div class="ingredient-info-section-title">GRUPO QUÍMICO</div><div class="ingredient-info-chemical">'+esc(info.chemicalGroup)+'</div></section>'+
-    '<details class="ingredient-info-physchem"><summary><span>Propriedades físico-químicas</span></summary><div class="ingredient-info-properties">'+propertyRows+'</div><div class="ingredient-info-physical-note">Os valores são apresentados com a condição experimental e a fonte disponíveis. A ausência de um valor significa que ele ainda não foi validado para esta ficha; não representa valor zero.</div></details>'+
+    '<details class="ingredient-info-physchem"><summary><span>PROPRIEDADES FÍSICO-QUÍMICAS</span></summary><div class="ingredient-info-properties">'+propertyRows+'</div><div class="ingredient-info-physical-note">Os valores são apresentados com a condição experimental e a fonte disponíveis. A ausência de um valor significa que ele ainda não foi validado para esta ficha; não representa valor zero.</div></details>'+
     references+
     '<div class="modalactions"><button class="primary" onclick="closeActiveIngredientInfo()">Fechar</button></div>'+
     '</div></div>';
