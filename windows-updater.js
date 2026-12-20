@@ -123,22 +123,23 @@ function psQuote(value) {
   return "'" + String(value).replace(/'/g, "''") + "'";
 }
 
-function createPortableUpdateScript({ targetPath, sourcePath, processId, launcherProcessId, logPath }) {
+function createPortableUpdateScript({ targetPath, sourcePath, processId, parentProcessId, expectedSha256, logPath }) {
   return [
     "$ErrorActionPreference = 'Stop'",
     '$target = ' + psQuote(targetPath),
     '$source = ' + psQuote(sourcePath),
     '$staging = $target + \'.update\'',
     '$backup = $target + \'.previous\'',
+    '$targetDirectory = Split-Path -LiteralPath $target -Parent',
     '$processId = ' + Number(processId),
-    '$launcherProcessId = ' + Number(launcherProcessId || 0),
+    '$parentProcessId = ' + Number(parentProcessId || 0),
+    '$expectedSha256 = ' + psQuote(expectedSha256 || ''),
     '$logPath = ' + psQuote(logPath),
     'function Write-UpdateLog([string]$message) {',
-    "  $timestamp = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')",
-    "  Add-Content -LiteralPath $logPath -Value ('[' + $timestamp + '] ' + $message) -Encoding UTF8",
+    "  try { $timestamp = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss'); Add-Content -LiteralPath $logPath -Value ('[' + $timestamp + '] ' + $message) -Encoding UTF8 } catch {}",
     '}',
     'function Wait-ForProcessExit([int]$id, [string]$label, [int]$timeoutSeconds) {',
-    '  if ($id -le 0) { return }',
+    '  if ($id -le 0) { throw ("PID inválido para " + $label + ".") }',
     '  $deadline = (Get-Date).AddSeconds($timeoutSeconds)',
     '  while (Get-Process -Id $id -ErrorAction SilentlyContinue) {',
     "    if ((Get-Date) -gt $deadline) { throw ($label + ' não encerrou no tempo esperado.') }",
@@ -147,33 +148,34 @@ function createPortableUpdateScript({ targetPath, sourcePath, processId, launche
     '  Write-UpdateLog ($label + " encerrado.")',
     '}',
     '$replacementComplete = $false',
-    '$launchStarted = $false',
+    '$launchConfirmed = $false',
     'try {',
-    '  Write-UpdateLog "Início do processo de atualização."',
+    '  Write-UpdateLog "AUXILIAR_POWERSHELL_INICIADO"',
     '  Write-UpdateLog ("Executável portátil: " + $target)',
+    '  Write-UpdateLog ("PID Electron: " + $processId + "; PID pai (diagnóstico, não bloqueante): " + $parentProcessId)',
     '  Wait-ForProcessExit -id $processId -label "Processo principal do WeedLab" -timeoutSeconds 120',
-    '  if ($launcherProcessId -gt 0 -and $launcherProcessId -ne $processId) {',
-    '    Wait-ForProcessExit -id $launcherProcessId -label "Lançador portátil do WeedLab" -timeoutSeconds 60',
-    '  }',
     '  if (-not (Test-Path -LiteralPath $source)) { throw "O arquivo baixado não foi encontrado." }',
     '  Copy-Item -LiteralPath $source -Destination $staging -Force',
     '  $sourceSize = (Get-Item -LiteralPath $source).Length',
-    '  $stagingSize = (Get-Item -LiteralPath $staging).Length',
-    '  if ($stagingSize -ne $sourceSize) { throw "A cópia temporária do executável ficou incompleta." }',
-    '  Write-UpdateLog ("Cópia temporária validada: " + $stagingSize + " bytes.")',
+    '  $stagingItem = Get-Item -LiteralPath $staging',
+    '  if ($stagingItem.Length -ne $sourceSize) { throw "A cópia temporária do executável ficou incompleta." }',
+    '  $stagingHash = (Get-FileHash -LiteralPath $staging -Algorithm SHA256).Hash.ToLowerInvariant()',
+    '  if ($expectedSha256 -and $stagingHash -ne $expectedSha256) { throw "A cópia temporária não passou na verificação SHA-256." }',
+    '  Write-UpdateLog ("Cópia temporária validada: " + $sourceSize + " bytes; SHA-256 conferido.")',
     '  $unlocked = $false',
-    '  $unlockDeadline = (Get-Date).AddSeconds(45)',
+    '  $unlockDeadline = (Get-Date).AddSeconds(90)',
     '  while (-not $unlocked) {',
+    '    if (-not (Test-Path -LiteralPath $target)) { throw "O executável original desapareceu antes da substituição." }',
     '    try {',
     '      $stream = [System.IO.File]::Open($target, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::None)',
     '      $stream.Dispose()',
     '      $unlocked = $true',
     '    } catch {',
-    '      if ((Get-Date) -gt $unlockDeadline) { throw "O executável portátil continua em uso pelo Windows e não pôde ser substituído." }',
+    '      if ((Get-Date) -gt $unlockDeadline) { throw ("O executável continua bloqueado pelo Windows. Detalhe: " + $_.Exception.Message) }',
     '      Start-Sleep -Milliseconds 500',
     '    }',
     '  }',
-    '  Write-UpdateLog "Executável portátil liberado para substituição."',
+    '  Write-UpdateLog "Executável original liberado para substituição."',
     '  if (Test-Path -LiteralPath $backup) { Remove-Item -LiteralPath $backup -Force }',
     '  Move-Item -LiteralPath $target -Destination $backup -Force',
     '  try {',
@@ -183,24 +185,29 @@ function createPortableUpdateScript({ targetPath, sourcePath, processId, launche
     '    Move-Item -LiteralPath $backup -Destination $target -Force',
     '    throw',
     '  }',
-    '  if ((Get-Item -LiteralPath $target).Length -ne $sourceSize) { throw "O executável instalado não passou na verificação de tamanho." }',
-    '  Write-UpdateLog "Executável substituído; cópia anterior mantida como WeedLab.exe.previous."',
-    '  $launched = Start-Process -FilePath $target -PassThru',
+    '  $installedItem = Get-Item -LiteralPath $target',
+    '  if ($installedItem.Length -ne $sourceSize) { throw "O executável instalado não passou na verificação de tamanho." }',
+    '  $installedHash = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLowerInvariant()',
+    '  if ($expectedSha256 -and $installedHash -ne $expectedSha256) { throw "O executável instalado não passou na verificação SHA-256." }',
+    '  Write-UpdateLog "Executável substituído e validado; backup anterior preservado."',
+    '  $launched = Start-Process -FilePath $target -WorkingDirectory $targetDirectory -PassThru',
     '  if (-not $launched) { throw "O Windows não confirmou a abertura da nova versão." }',
-    '  $launchStarted = $true',
-    '  Write-UpdateLog ("Nova versão aberta pelo Windows. PID do lançador: " + $launched.Id)',
+    '  Start-Sleep -Seconds 5',
+    '  if (-not (Get-Process -Id $launched.Id -ErrorAction SilentlyContinue)) { throw "O novo executável iniciou, mas encerrou imediatamente. A instalação será revertida." }',
+    '  $launchConfirmed = $true',
+    '  Write-UpdateLog ("Nova versão permaneceu ativa após a inicialização. PID: " + $launched.Id)',
     '  Remove-Item -LiteralPath $source -Force -ErrorAction SilentlyContinue',
     '  Remove-Item -LiteralPath $staging -Force -ErrorAction SilentlyContinue',
-    '  Write-UpdateLog "Atualização concluída."',
+    '  Write-UpdateLog "ATUALIZACAO_CONCLUIDA"',
     '} catch {',
     '  $failure = $_.Exception.Message',
     '  Write-UpdateLog ("FALHA: " + $failure)',
-    '  if ($replacementComplete -and (-not $launchStarted) -and (Test-Path -LiteralPath $backup)) {',
+    '  if ((Test-Path -LiteralPath $backup) -and (-not $launchConfirmed)) {',
     '    try {',
     '      if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Force }',
     '      Move-Item -LiteralPath $backup -Destination $target -Force',
     '      Write-UpdateLog "A versão anterior foi restaurada."',
-    '      Start-Process -FilePath $target',
+    '      Start-Process -FilePath $target -WorkingDirectory $targetDirectory',
     '    } catch {',
     '      Write-UpdateLog ("ERRO AO RESTAURAR A VERSÃO ANTERIOR: " + $_.Exception.Message)',
     '    }',
@@ -211,6 +218,44 @@ function createPortableUpdateScript({ targetPath, sourcePath, processId, launche
     '  exit 1',
     '}',
   ].join(os.EOL);
+}
+
+function appendUpdaterLog(logPath, message) {
+  try {
+    const timestamp = new Date().toISOString();
+    fs.appendFileSync(logPath, '[' + timestamp + '] ' + message + os.EOL, 'utf8');
+  } catch {}
+}
+
+function waitForUpdaterReady(child, logPath, timeoutMs = 15000) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    let interval = null;
+    let timeout = null;
+    const finish = error => {
+      if (settled) return;
+      settled = true;
+      if (interval) clearInterval(interval);
+      if (timeout) clearTimeout(timeout);
+      child.removeListener('error', onError);
+      child.removeListener('exit', onExit);
+      if (error) reject(error);
+      else resolve(true);
+    };
+    const onError = error => finish(new Error('O PowerShell não conseguiu iniciar: ' + error.message));
+    const onExit = code => finish(new Error('O PowerShell encerrou antes de confirmar o início do atualizador (código ' + code + ').'));
+    const check = () => {
+      let log = '';
+      try { log = fs.readFileSync(logPath, 'utf8'); } catch {}
+      if (log.includes('AUXILIAR_POWERSHELL_INICIADO')) return finish();
+      if (child.exitCode !== null) return onExit(child.exitCode);
+    };
+    child.once('error', onError);
+    child.once('exit', onExit);
+    interval = setInterval(check, 150);
+    timeout = setTimeout(() => finish(new Error('O PowerShell foi aberto, mas não confirmou o início do atualizador em 15 segundos. O WeedLab permanecerá aberto.')), timeoutMs);
+    check();
+  });
 }
 
 function createWindowsUpdater({ app }) {
@@ -294,11 +339,18 @@ function createWindowsUpdater({ app }) {
     const scriptPath = path.join(app.getPath('temp'), 'WeedLab-update-' + Date.now() + '.ps1');
     const logPath = path.join(app.getPath('temp'), 'WeedLab-update.log');
     try { fs.rmSync(logPath, { force: true }); } catch {}
+    appendUpdaterLog(logPath, 'Solicitação de instalação recebida.');
+    appendUpdaterLog(logPath, 'Versão de destino: ' + (availableManifest ? availableManifest.version : 'desconhecida'));
+    appendUpdaterLog(logPath, 'PID Electron: ' + process.pid + '; PID pai (diagnóstico): ' + process.ppid);
+    appendUpdaterLog(logPath, 'Executável portátil: ' + targetPath);
+    appendUpdaterLog(logPath, 'Arquivo baixado: ' + downloadedPath);
+
     const script = createPortableUpdateScript({
       targetPath,
       sourcePath: downloadedPath,
       processId: process.pid,
-      launcherProcessId: process.ppid,
+      parentProcessId: process.ppid,
+      expectedSha256: availableManifest ? availableManifest.sha256 : '',
       logPath,
     });
     fs.writeFileSync(scriptPath, script, 'utf8');
@@ -312,14 +364,25 @@ function createWindowsUpdater({ app }) {
         '-File',
         scriptPath,
       ], { detached: true, stdio: 'ignore', windowsHide: true });
-      child.once('spawn', () => {
-        child.unref();
-        setTimeout(() => app.quit(), 700);
-        resolve({ restarting: true, version: availableManifest ? availableManifest.version : '' });
-      });
+
       child.once('error', error => {
-        try { fs.rmSync(scriptPath, { force: true }); } catch {}
-        reject(new Error('Não foi possível iniciar o atualizador do Windows: ' + error.message));
+        appendUpdaterLog(logPath, 'FALHA AO INICIAR POWERSHELL: ' + error.message);
+        reject(new Error('Não foi possível iniciar o atualizador do Windows: ' + error.message + '. O arquivo de log está em ' + logPath));
+      });
+
+      child.once('spawn', async () => {
+        child.unref();
+        appendUpdaterLog(logPath, 'Processo PowerShell criado (PID ' + child.pid + '). Aguardando confirmação do script.');
+        try {
+          await waitForUpdaterReady(child, logPath);
+          appendUpdaterLog(logPath, 'Script auxiliar confirmou inicialização. O aplicativo será encerrado para liberar o executável.');
+          setTimeout(() => app.quit(), 900);
+          resolve({ restarting: true, version: availableManifest ? availableManifest.version : '' });
+        } catch (error) {
+          appendUpdaterLog(logPath, 'FALHA NA CONFIRMAÇÃO DO ATUALIZADOR: ' + error.message);
+          try { child.kill(); } catch {}
+          reject(new Error(error.message + ' Consulte o log: ' + logPath));
+        }
       });
     });
   }
@@ -327,4 +390,4 @@ function createWindowsUpdater({ app }) {
   return { check, download, install };
 }
 
-module.exports = { createWindowsUpdater, createPortableUpdateScript };
+module.exports = { createWindowsUpdater, createPortableUpdateScript, waitForUpdaterReady };
