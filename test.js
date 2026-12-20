@@ -107,7 +107,17 @@ assert(packageConfig.build.extraResources.some(item => item.from === 'updater-he
 
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 const herbicideDatabase = require('./herbicide-database');
-assert(herbicideDatabase.ingredients.length === 35, 'A base inicial deve conter os 35 ingredientes ativos selecionados.');
+assert(herbicideDatabase.ingredients.length === 36, 'A base deve conter os 35 ingredientes anteriores e o novo registro de halauxifeno-metílico.');
+assert(herbicideDatabase.find('Halauxifen')?.id === 'halauxifen', 'Halauxifen deve ser reconhecido como forma abreviada de halauxifeno-metílico.');
+assert(herbicideDatabase.find('Halauxifeno')?.id === 'halauxifen', 'A variação em português Halauxifeno deve ser reconhecida.');
+assert(herbicideDatabase.find('Halauxifeno-metílico')?.id === 'halauxifen', 'A forma portuguesa completa deve ser reconhecida.');
+assert(herbicideDatabase.find('Halauxifen-methyl')?.id === 'halauxifen', 'A grafia internacional halauxifen-methyl deve ser reconhecida.');
+assert(herbicideDatabase.find('Arylex')?.id === 'halauxifen', 'O nome associado Arylex deve localizar o ingrediente ativo.');
+assert(herbicideDatabase.ingredients.filter(item => item.id === 'haloxyfop').length === 1, 'Haloxifop deve manter um único registro, sem duplicação.');
+assert(herbicideDatabase.find('Haloxifop')?.id === 'haloxyfop', 'A grafia Haloxifop deve ser reconhecida.');
+assert(herbicideDatabase.find('Haloxifope')?.id === 'haloxyfop', 'A grafia Haloxifope deve ser reconhecida.');
+assert(herbicideDatabase.find('Haloxyfop-P-methyl')?.id === 'haloxyfop', 'A variação internacional Haloxyfop-P-methyl deve ser reconhecida.');
+assert(herbicideDatabase.find('Haloxifope-P-metílico 124,7 g/L')?.id === 'haloxyfop', 'A forma portuguesa com hífen, acento e concentração deve ser reconhecida.');
 assert(herbicideDatabase.find('GLYPHOSATE-ISOPROPYLAMINE')?.id === 'glyphosate', 'O reconhecimento deve aceitar sinônimos internacionais e sais de glifosato.');
 assert(herbicideDatabase.find('Cletodim')?.id === 'clethodim', 'O reconhecimento deve aceitar o nome em português e a forma internacional.');
 assert(herbicideDatabase.find('Imazetapir')?.id === 'imazethapyr', 'O reconhecimento deve localizar imazetapir.');

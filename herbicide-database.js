@@ -101,7 +101,18 @@
       }
     },
     {
-      id:"haloxyfop", name:"Haloxifope-P", aliases:["haloxyfop-p","haloxyfop-p-methyl","haloxyfop-p-metil","haloxifope-p-metilico"],
+      id:"halauxifen", name:"Halauxifeno-metílico", aliases:["halauxifen","halauxifen-methyl","halauxifen methyl","halauxifeno","halauxifeno metil","halauxifeno metilico","halauxifen metilico","halauxifen-methyl ester","halauxifen methyl ester","arylex"],
+      hrac:"4", mechanism:"Atua como auxina sintética, desregulando a sinalização hormonal e o crescimento de plantas daninhas suscetíveis.", target:"Sinalização de auxina (mimetismo de auxina)", chemicalGroup:"6-arilpicolinatos",
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas"],
+      physicochemicalSource:"https://sitem.herts.ac.uk/aeru/iupac/Reports/2631.htm",
+      physicochemical:{
+        solubility:{value:"3.070",unit:"mg/L",conditions:"20 °C; pH 7; halauxifeno-metílico",interpretation:"Alta (PPDB)",consequence:"Indica capacidade elevada de dissolução em água na condição reportada. A mobilidade no solo também depende da sorção, do pH e da degradação."},
+        logKow:{value:"3,76",unit:"Log P",conditions:"pH 7; 20 °C; forma metílica",interpretation:"Lipofilicidade moderada a alta (PPDB)",consequence:"Indica partição relevante para a fase orgânica. Não deve ser interpretado isoladamente como medida de sorção ou mobilidade no solo."},
+        koc:{value:"1.417",unit:"mL/g",conditions:"Dados regulatórios de adsorção ao carbono orgânico do solo (PPDB)",interpretation:"PPDB classifica a substância como ligeiramente móvel",consequence:"O valor indica retenção relevante pelo carbono orgânico do solo; a mobilidade real depende também das propriedades do solo e das condições ambientais."},
+        vaporPressure:{value:"0,000015",unit:"mPa",conditions:"20 °C; forma metílica",interpretation:"Muito baixa volatilidade (PPDB)",consequence:"Indica tendência muito baixa de passagem à fase gasosa nas condições de referência. Deriva de gotas durante a pulverização é um fenômeno distinto."}
+      }
+    },
+      id:"haloxyfop", name:"Haloxifope-P", aliases:["haloxifop","haloxifope","haloxyfop","haloxyfope","haloxifop-p","haloxifope-p","haloxyfop-p","haloxyfope-p","haloxifop-p-metil","haloxifop-p-metilico","haloxifope-p-metilico","haloxyfop-p-methyl","haloxyfop-p-metil","haloxifop-methyl","haloxifop-metilico","haloxyfop-methyl","haloxyfop-metilico"],
       hrac:"1", mechanism:"Inibição da ACCase, interrompendo a biossíntese de lipídios em gramíneas suscetíveis.", target:"Acetil-CoA carboxilase (ACCase)", chemicalGroup:"Ariloxifenoxipropionatos (FOPs)",
       weedStages:["Pós-emergência"], spectrum:["Folhas estreitas"]
     },
