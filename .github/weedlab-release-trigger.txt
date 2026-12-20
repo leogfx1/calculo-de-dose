@@ -1,1 +1,1 @@
-Atualização de teste do mecanismo automático do WeedLab: pequena versão informativa para validar a notificação, o download e a instalação pelo aplicativo.
+Atualização de interface do WeedLab: ao iniciar, pergunta se deseja atualizar agora ou depois; inclui botão para verificar atualizações na tela Início.
