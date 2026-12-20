@@ -75,14 +75,15 @@ assert(preloadSource.includes("ipcRenderer.invoke('updates:check')") && preloadS
 assert(updaterMainSource.includes("ipcMain.handle('updates:check'") && updaterMainSource.includes("ipcMain.handle('updates:download'") && updaterMainSource.includes("ipcMain.handle('updates:install'"), 'O processo principal deve atender às três etapas da atualização.');
 assert(updateWorkflow.includes('WEEDLAB_RELEASE_TOKEN') && updateWorkflow.includes('latest.json') && updateWorkflow.includes('weedlab-updates'), 'A workflow deve publicar executável e manifesto no canal público.');
 const packageConfig = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8'));
-assert.strictEqual(packageConfig.version, '2.1.3', 'A versão de teste com atualizador deve ser 2.1.3.');
+assert.strictEqual(packageConfig.version, '2.1.4', 'A versão com confirmação automática de atualização deve ser 2.1.4.');
 assert(packageConfig.build.files.includes('windows-updater.js') && packageConfig.build.files.includes('update-utils.js'), 'O empacotamento do Windows deve incluir os dois módulos importados pelo atualizador.');
 
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 
-assert(html.includes('id="updates-button"') && html.includes('checkForAppUpdates(true)'), 'A barra superior deve oferecer acesso manual às atualizações.');
-assert(html.includes('function updateModalView()') && html.includes('Baixar atualização') && html.includes('Instalar e reiniciar'), 'A interface deve apresentar as etapas de download e instalação.');
-assert(html.includes('checkForAppUpdates(false)'), 'O aplicativo deve consultar atualizações ao iniciar.');
+assert(html.includes('id="home-update-button"') && html.includes('function homeUpdatePanel()') && html.includes('openUpdatesFromHome()'), 'A tela Início deve oferecer acesso manual às atualizações.');
+assert(!html.includes('id="updates-button"'), 'O acesso às atualizações não deve ficar na barra superior.');
+assert(html.includes('function updateModalView()') && html.includes('Agora não') && html.includes('Atualizar agora') && html.includes('Instalar e reiniciar'), 'A janela deve pedir confirmação e apresentar as etapas de atualização.');
+assert(html.includes('checkForAppUpdates(true,false)'), 'O aplicativo deve abrir a confirmação automaticamente na inicialização quando houver atualização.');
 
 const conversionStart = html.indexOf('function conversionPage(){');
 const conversionEnd = html.indexOf('\nfunction productModal(){', conversionStart);
