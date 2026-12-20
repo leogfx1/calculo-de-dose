@@ -6,7 +6,6 @@ contextBridge.exposeInMainWorld('api', {
   checkForUpdates: () => ipcRenderer.invoke('updates:check'),
   downloadUpdate: () => ipcRenderer.invoke('updates:download'),
   installUpdate: () => ipcRenderer.invoke('updates:install'),
-  testUpdater: () => ipcRenderer.invoke('updates:test'),
   onUpdateProgress: callback => {
     const listener = (_event, progress) => callback(progress);
     ipcRenderer.on('updates:progress', listener);

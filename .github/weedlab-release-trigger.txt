@@ -1,1 +1,1 @@
-PUBLICAÇÃO 2.1.17 — autoteste de inicialização do PowerShell validado no Windows; arquivo-sinal independente e captura separada de stdout/stderr.
+PUBLICAÇÃO 2.1.18 — atualização de teste a partir da 2.1.17; removido o botão e a rotina de autoteste manual do atualizador na interface.

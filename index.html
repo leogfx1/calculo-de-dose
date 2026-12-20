@@ -660,10 +660,6 @@ html[data-theme="dark"] .home-hero .subtitle{color:var(--muted)}
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5.6 9a7 7 0 0 1 11.7-2L20 12M4 12l2.7 5a7 7 0 0 0 11.7-2"/></svg>
       <span id="sidebar-update-label">Atualizações</span>
     </button>
-    <button id="sidebar-update-test-button" class="sidebar-update" type="button" onclick="testUpdaterFromSidebar()" aria-label="Testar atualizador" title="Testa a inicialização do auxiliar sem substituir o executável" hidden>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 12l2 2 4-4M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z"/></svg>
-      <span id="sidebar-update-test-label">Testar atualizador</span>
-    </button>
   </div>
 </aside>
 <main>
@@ -690,7 +686,7 @@ function sanitizeNumericInput(input){
 }
 const blank=()=>({name:'',formulationCode:'',dose:''});
 let S=null,page='home',edit={},modalTargetIndex=null,detailId=null,queryHistory='',queryProducts='',querySession='',formulationFilter='all',expandedProtocolId=null,saveProtocolModal=false,saveProtocolName='',calculationHelpType=null;
-let updateInfo=null,updateModalVisible=false,updateChecking=false,updateDownloading=false,updateDownloaded=false,updateTesting=false,updateProgress=0,updateError='';
+let updateInfo=null,updateModalVisible=false,updateChecking=false,updateDownloading=false,updateDownloaded=false,updateProgress=0,updateError='';
 let F={treatment:'',volume:'',products:[blank()]};
 let curveModalTargetIndex=null;
 let conv={state:'Líquido',basis:'ia',unit:'g/L',ia:'',conc:'',out:null,direction:'ia-to-pc'};
@@ -762,27 +758,7 @@ function refreshSidebarUpdateButton(){
   label.textContent=updateChecking?'Verificando...':available?(updateDownloaded?'Instalar atualização':'Atualização disponível'):'Atualizações';
   button.title=available?'Há uma nova versão do WeedLab disponível.':'Verificar atualizações do WeedLab.';
   button.setAttribute('aria-label',button.title);
-  const testButton=$('sidebar-update-test-button');
-  if(testButton){
-    testButton.hidden=typeof api.testUpdater!=='function';
-    testButton.disabled=updateTesting;
-  }
-}
-async function testUpdaterFromSidebar(){
-  if(typeof api.testUpdater!=='function')return;
-  updateTesting=true;
-  refreshSidebarUpdateButton();
-  try{
-    const result=await api.testUpdater();
-    if(result&&result.ok)toast('Teste concluído: o PowerShell iniciou o auxiliar e confirmou a resposta.');
-    else toast(result&&result.message?result.message:'O teste do atualizador não foi concluído.');
-  }catch(error){
-    toast(error.message||'Não foi possível testar o atualizador.');
-  }finally{
-    updateTesting=false;
-    refreshSidebarUpdateButton();
-  }
-}
+ }
 async function openUpdatesFromSidebar(){
   if(updateInfo&&updateInfo.available){
     updateModalVisible=true;

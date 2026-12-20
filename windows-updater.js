@@ -3,7 +3,7 @@ const path = require('path');
 const os = require('os');
 const https = require('https');
 const crypto = require('crypto');
-const { spawn, spawnSync } = require('child_process');
+const { spawn } = require('child_process');
 const {
   UPDATE_MANIFEST_URL,
   isNewerVersion,
@@ -464,83 +464,8 @@ function createWindowsUpdater({ app }) {
     });
   }
 
-  async function test() {
-    if (process.platform !== 'win32' || !app.isPackaged)
-      return { ok: false, message: 'O teste do atualizador está disponível na versão portátil do Windows.' };
 
-    const suffix = Date.now();
-    const scriptPath = path.join(app.getPath('temp'), 'WeedLab-updater-self-test-' + suffix + '.ps1');
-    const logPath = path.join(app.getPath('temp'), 'WeedLab-updater-self-test.log');
-    try {
-      // Cria o arquivo no Node.js antes de iniciar o PowerShell.
-      // Assim sempre há um registro, mesmo se powershell.exe não abrir ou o script falhar no parsing.
-      fs.mkdirSync(path.dirname(logPath), { recursive: true });
-      fs.writeFileSync(logPath, '[' + new Date().toISOString() + '] Teste do atualizador solicitado.' + os.EOL, 'utf8');
-      appendUpdaterLog(logPath, 'Arquivo de diagnóstico criado pelo WeedLab.');
-      appendUpdaterLog(logPath, 'Script auxiliar: ' + scriptPath);
-
-      const readyPath = logPath + '.ready';
-      try { fs.rmSync(readyPath, { force: true }); } catch {}
-      const script = createPortableUpdateScript({
-        targetPath: process.env.PORTABLE_EXECUTABLE_FILE || process.execPath,
-        sourcePath: '',
-        processId: process.pid,
-        parentProcessId: process.ppid,
-        expectedSha256: '',
-        logPath,
-        readyPath,
-        selfTest: true,
-      });
-      fs.writeFileSync(scriptPath, '\uFEFF' + script, 'utf8');
-      appendUpdaterLog(logPath, 'Script PowerShell salvo. Iniciando powershell.exe...');
-
-      const execution = spawnSync('powershell.exe', [
-        '-NoProfile',
-        '-NonInteractive',
-        '-ExecutionPolicy',
-        'Bypass',
-        '-File',
-        scriptPath,
-      ], {
-        encoding: 'utf8',
-        windowsHide: true,
-        timeout: 15000,
-        maxBuffer: 2 * 1024 * 1024,
-      });
-
-      if (execution.stdout) appendUpdaterLog(logPath, 'STDOUT: ' + execution.stdout.trim());
-      if (execution.stderr) appendUpdaterLog(logPath, 'STDERR: ' + execution.stderr.trim());
-      if (execution.error) appendUpdaterLog(logPath, 'ERRO DO PROCESSO: ' + execution.error.message);
-      appendUpdaterLog(logPath, 'Código de saída do PowerShell: ' + String(execution.status));
-
-      if (execution.error)
-        throw new Error('Não foi possível executar powershell.exe: ' + execution.error.message);
-      if (execution.status !== 0)
-        throw new Error('O PowerShell encerrou com código ' + String(execution.status) + '.');
-      const output = String(execution.stdout || '');
-      if (!output.includes('AUXILIAR_POWERSHELL_INICIADO') || !output.includes('TESTE_ATUALIZADOR_CONCLUIDO'))
-        throw new Error('O PowerShell abriu, mas não confirmou a inicialização e a conclusão pela saída padrão.');
-      if (!fs.existsSync(readyPath) || !fs.readFileSync(readyPath, 'utf8').includes('AUXILIAR_POWERSHELL_INICIADO'))
-        throw new Error('O PowerShell não criou o arquivo-sinal de inicialização usado pelo instalador real.');
-      // O log é verificado separadamente do sinal de inicialização.
-      const log = fs.readFileSync(logPath, 'utf8');
-      if (!log.includes('AUXILIAR_POWERSHELL_INICIADO') || !log.includes('TESTE_ATUALIZADOR_CONCLUIDO'))
-        throw new Error('A saída do PowerShell não foi persistida no arquivo de diagnóstico.');
-      return { ok: true, message: 'Teste concluído: o PowerShell iniciou o auxiliar e confirmou a resposta.', logPath };
-    } catch (error) {
-      appendUpdaterLog(logPath, 'FALHA NO TESTE: ' + (error.message || String(error)));
-      return {
-        ok: false,
-        message: (error.message || 'Não foi possível testar o atualizador.') + ' Log: ' + logPath,
-        logPath,
-      };
-    } finally {
-      try { fs.rmSync(scriptPath, { force: true }); } catch {}
-      try { fs.rmSync(logPath + '.ready', { force: true }); } catch {}
-    }
-  }
-
-  return { check, download, install, test };
+  return { check, download, install };
 }
 
 module.exports = { createWindowsUpdater, createPortableUpdateScript, waitForUpdaterReady };
