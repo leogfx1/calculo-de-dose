@@ -299,7 +299,7 @@ ipcMain.handle('updates:download', async () => {
   } catch (error) { return { error: error.message || 'Não foi possível baixar a atualização.' }; }
 });
 ipcMain.handle('updates:install', async () => {
-  try { return windowsUpdater.install(); }
+  try { return await windowsUpdater.install(); }
   catch (error) { return { error: error.message || 'Não foi possível instalar a atualização.' }; }
 });
 
