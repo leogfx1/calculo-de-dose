@@ -1,1 +1,1 @@
-Atualização de interface do WeedLab: ao iniciar, pergunta se deseja atualizar agora ou depois; inclui botão para verificar atualizações na tela Início.
+Correção do atualizador portátil Windows: aguarda o processo Electron e o lançador NSIS encerrarem antes de substituir WeedLab.exe, valida desbloqueio, preserva backup e registra o resultado no log.
