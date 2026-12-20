@@ -1,1 +1,1 @@
-Correção do atualizador portátil Windows: aguarda o processo Electron e o lançador NSIS encerrarem antes de substituir WeedLab.exe, valida desbloqueio, preserva backup e registra o resultado no log.
+Melhoria de interface: acesso às atualizações movido para o rodapé da barra lateral, removendo o painel da tela Início. Mantida a verificação automática na inicialização.
