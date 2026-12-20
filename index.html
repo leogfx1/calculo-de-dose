@@ -821,7 +821,7 @@ async function installAppUpdate(){
   if(typeof api.installUpdate!=='function')return;
   const result=await api.installUpdate();
   if(result&&result.error){updateError=result.error;draw();return}
-  toast('O WeedLab será fechado para concluir a atualização e será aberto novamente.');
+  toast('O atualizador do Windows foi iniciado. O WeedLab será fechado enquanto o executável é substituído e a nova versão é aberta.');
 }
 function updateModalView(){
   if(!updateInfo||!updateInfo.available)return '';
