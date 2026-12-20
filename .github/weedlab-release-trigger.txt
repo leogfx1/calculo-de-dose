@@ -1,1 +1,1 @@
-PUBLICAÇÃO 2.1.19 — republicar com o build mais recente do auxiliar nativo, incluindo reforço de rollback e teste de prontidão do processo.
+PUBLICAÇÃO 2.1.20 — versão de teste para validar o fluxo completo de atualização automática a partir da 2.1.19 com auxiliar nativo Windows.
