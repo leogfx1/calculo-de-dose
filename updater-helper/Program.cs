@@ -59,7 +59,8 @@ internal static class Program
             WaitForParentExit(parentProcessId);
             Log("Processo principal encerrado. Iniciando substituição.");
 
-            backupPath = ReplaceFileWithBackup(targetPath, sourcePath, expectedSize, expectedSha256);
+            backupPath = targetPath + ".previous";
+            ReplaceFileWithBackup(targetPath, sourcePath, expectedSize, expectedSha256);
             Log("Executável substituído e hash conferido. Backup: " + backupPath);
 
             using Process? launched = Process.Start(new ProcessStartInfo

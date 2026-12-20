@@ -1,5 +1,7 @@
 const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path'), vm = require('vm'), c = require('./core');
 const { spawnSync } = require('child_process');
+const { EventEmitter } = require('events');
+const { waitForNativeHelper } = require('./windows-updater');
 const ExcelJS = require('exceljs-community');
 
 const updateUtils = require('./update-utils');
@@ -57,6 +59,28 @@ assert.throws(() => c.assertUniqueTreatmentName('T1', [{ treatment: 'T1' }]), /j
 assert.throws(() => c.assertUniqueTreatmentName(' t1 ', [{ treatment: 'T1' }]), /já foi adicionado/, 'A comparação de identificações deve ignorar espaços e maiúsculas/minúsculas.');
 
 async function main() {
+const handshakeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'weedlab-native-updater-test-'));
+try {
+  const readyPath = path.join(handshakeDir, 'helper.ready');
+  const logPath = path.join(handshakeDir, 'helper.log');
+  const stderrPath = path.join(handshakeDir, 'helper.stderr');
+  fs.writeFileSync(readyPath, 'WEEDLAB_UPDATER_READY', 'utf8');
+  const readyChild = new EventEmitter();
+  readyChild.exitCode = null;
+  await waitForNativeHelper(readyChild, readyPath, logPath, stderrPath, 500);
+
+  fs.rmSync(readyPath, { force: true });
+  fs.writeFileSync(logPath, 'O auxiliar encerrou sem criar o sinal de pronto.', 'utf8');
+  const exitedChild = new EventEmitter();
+  exitedChild.exitCode = 0;
+  await assert.rejects(
+    waitForNativeHelper(exitedChild, readyPath, logPath, stderrPath, 500),
+    /encerrou antes de confirmar.*código 0/,
+    'O código de saída 0 sem arquivo-sinal precisa ser tratado como falha, não como inicialização bem-sucedida.'
+  );
+} finally {
+  fs.rmSync(handshakeDir, { recursive: true, force: true });
+}
 let mobileXlsxBuffer = null;
 const mobileTestTreatment = c.treatment('T1', '200', [{ name: 'Produto teste', formulationCode: 'SC', dose: '0,6' }]);
 await c.exportXlsx([mobileTestTreatment], async buffer => { mobileXlsxBuffer = buffer; }, '100');
@@ -79,6 +103,7 @@ assert(updateWorkflow.includes('WEEDLAB_RELEASE_TOKEN') && updateWorkflow.includ
 const packageConfig = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8'));
 assert(/^\d+\.\d+\.\d+$/.test(packageConfig.version), 'A versão do aplicativo deve seguir o formato semântico X.Y.Z.');
 assert(packageConfig.build.files.includes('windows-updater.js') && packageConfig.build.files.includes('update-utils.js'), 'O empacotamento do Windows deve incluir os dois módulos importados pelo atualizador.');
+assert(packageConfig.build.extraResources.some(item => item.from === 'updater-helper/publish/WeedLabUpdater.exe' && item.to === 'WeedLabUpdater.exe'), 'O executável auxiliar nativo deve ser copiado para resources no pacote portátil.');
 
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 

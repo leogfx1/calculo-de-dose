@@ -234,7 +234,7 @@ function createWindowsUpdater({ app }) {
     const logPath = path.join(app.getPath('temp'), 'WeedLab-update.log');
     const stdoutPath = path.join(app.getPath('temp'), 'WeedLab-updater-' + suffix + '.stdout.log');
     const stderrPath = path.join(app.getPath('temp'), 'WeedLab-updater-' + suffix + '.stderr.log');
-    for (const file of [readyPath, stdoutPath, stderrPath]) {
+    for (const file of [readyPath, stdoutPath, stderrPath, logPath]) {
       try { fs.rmSync(file, { force: true }); } catch {}
     }
 
