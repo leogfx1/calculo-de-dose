@@ -1,1 +1,1 @@
-PUBLICAÇÃO 2.1.19 — substituição do atualizador PowerShell por auxiliar nativo Windows com validação SHA-256, backup, troca de executável e recuperação.
+PUBLICAÇÃO 2.1.19 — republicar com o build mais recente do auxiliar nativo, incluindo reforço de rollback e teste de prontidão do processo.

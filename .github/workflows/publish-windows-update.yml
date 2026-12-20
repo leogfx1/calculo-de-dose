@@ -111,8 +111,22 @@ jobs:
           }
           $version = node -p "require('./package.json').version"
           $tag = "v$version"
-          gh release create $tag "dist/WeedLab.exe" "latest.json" `
-            --repo "leogfx1/weedlab-updates" `
-            --title "WeedLab $version" `
-            --notes "$($notes.Trim())" `
-            --latest
+          $repo = "leogfx1/weedlab-updates"
+          $title = "WeedLab $version"
+          $releaseBody = $notes.Trim()
+          gh release view $tag --repo $repo 2>$null | Out-Null
+          $releaseExists = ($LASTEXITCODE -eq 0)
+          if ($releaseExists) {
+            Write-Host "Release $tag já existe. Atualizando os dois assets publicados."
+            gh release upload $tag "dist/WeedLab.exe" "latest.json" --repo $repo --clobber
+            if ($LASTEXITCODE -ne 0) { throw 'Não foi possível substituir os assets da release existente.' }
+            gh release edit $tag --repo $repo --title $title --notes "$releaseBody" --latest
+            if ($LASTEXITCODE -ne 0) { throw 'Os assets foram enviados, mas não foi possível atualizar os metadados da release.' }
+          } else {
+            gh release create $tag "dist/WeedLab.exe" "latest.json" `
+              --repo $repo `
+              --title $title `
+              --notes "$releaseBody" `
+              --latest
+            if ($LASTEXITCODE -ne 0) { throw 'Não foi possível criar a release no canal público.' }
+          }
