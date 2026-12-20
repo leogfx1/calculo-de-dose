@@ -1,1 +1,1 @@
-ATUALIZAÇÃO DE TESTE 2.1.11 — teste de detecção do atualizador: confirmar se a versão instalada identifica a nova versão e exibe o botão/aviso de atualização. Sem alterações nos cálculos ou nos dados do usuário.
+ATUALIZAÇÃO DE TESTE 2.1.12 — verificar se o WeedLab 2.1.11 detecta uma versão superior e exibe o botão/aviso de atualização. Sem alterações funcionais nos cálculos ou nos dados do usuário.
