@@ -165,7 +165,12 @@ assert(productPageMarkup.includes('<th>PRODUTO COMERCIAL</th>'), 'O cabeçalho d
 assert(!productPageMarkup.includes('<span class="subcell">Produto comercial</span>'), 'O texto redundante abaixo do nome do produto deve ser removido.');
 assert(productPageMarkup.includes("return '<tr><td><strong>'+esc(p.name)+'</strong></td><td>'"), 'A célula deve exibir apenas o nome comercial, sem uma segunda linha.');
 assert(productPageMarkup.includes('productIngredientSummary(item)'), 'Cada ingrediente ativo deve exibir seu resumo individual e o acesso à ficha técnica.');
-assert(html.includes("const mechanism=String(info.mechanism||'Mecanismo não cadastrado');") && html.includes("esc(mechanism)"), 'A lista de ingredientes deve exibir apenas o mecanismo de ação no resumo.');
+assert(html.includes("const mechanismLabel=String(info.mechanismLabel||'Mecanismo não cadastrado');") && html.includes("esc(mechanismLabel)") && !html.includes("esc(mechanism)</div></div>"), 'A lista de ingredientes deve exibir somente o nome curto da classe de mecanismo.');
+assert(herbicideDatabase.find('Saflufenacil')?.mechanismLabel === 'Inibidor da PPO', 'Saflufenacil deve aparecer como inibidor da PPO.');
+assert(herbicideDatabase.find('Glufosinato')?.mechanismLabel === 'Inibidor da GS', 'Glufosinato deve aparecer como inibidor da GS.');
+assert(herbicideDatabase.find('Haloxifop')?.mechanismLabel === 'Inibidor da ACCase', 'Haloxifop deve aparecer como inibidor da ACCase.');
+assert(herbicideDatabase.find('Glifosato')?.mechanismLabel === 'Inibidor da EPSPS', 'Glifosato deve aparecer como inibidor da EPSPS.');
+assert(herbicideDatabase.ingredients.every(item => item.mechanismLabel && item.mechanismLabel !== 'Mecanismo não cadastrado'), 'Todos os ingredientes devem ter uma classificação curta de mecanismo.');
 assert(!html.includes('Expandir / recolher') && html.includes('<summary><span>PROPRIEDADES FÍSICO-QUÍMICAS</span></summary>'), 'A seção físico-química deve indicar expansão somente pela seta.');
 assert(html.includes('Classificação HRAC:</b> Grupo ') && !html.includes('Classificação HRAC atual'), 'A ficha deve identificar o HRAC com o rótulo simplificado e o grupo em texto.');
 assert(html.includes('ingredient-info-mechanism-pill') && html.includes("'+esc(info.mechanism)+'</div></section>"), 'O mecanismo de ação deve receber destaque em formato de pílula, não o grupo HRAC.');

@@ -112,6 +112,7 @@
         vaporPressure:{value:"0,000015",unit:"mPa",conditions:"20 °C; forma metílica",interpretation:"Muito baixa volatilidade (PPDB)",consequence:"Indica tendência muito baixa de passagem à fase gasosa nas condições de referência. Deriva de gotas durante a pulverização é um fenômeno distinto."}
       }
     },
+    {
       id:"haloxyfop", name:"Haloxifope-P", aliases:["haloxifop","haloxifope","haloxyfop","haloxyfope","haloxifop-p","haloxifope-p","haloxyfop-p","haloxyfope-p","haloxifop-p-metil","haloxifop-p-metilico","haloxifope-p-metilico","haloxyfop-p-methyl","haloxyfop-p-metil","haloxifop-methyl","haloxifop-metilico","haloxyfop-methyl","haloxyfop-metilico"],
       hrac:"1", mechanism:"Inibição da ACCase, interrompendo a biossíntese de lipídios em gramíneas suscetíveis.", target:"Acetil-CoA carboxilase (ACCase)", chemicalGroup:"Ariloxifenoxipropionatos (FOPs)",
       weedStages:["Pós-emergência"], spectrum:["Folhas estreitas"]
@@ -237,6 +238,26 @@
       weedStages:["Pré-emergência"], spectrum:["Folhas largas","Folhas estreitas"]
     }
   ];
+
+  function mechanismLabelFor(ingredient) {
+    const target = normalize(ingredient.target);
+    if (target.includes("epsps")) return "Inibidor da EPSPS";
+    if (target.includes("glutamina sintetase")) return "Inibidor da GS";
+    if (target.includes("acetil coa carboxilase")) return "Inibidor da ACCase";
+    if (target.includes("protoporfirinogenio oxidase")) return "Inibidor da PPO";
+    if (target.includes("acetolactato sintase")) return "Inibidor da ALS";
+    if (target.includes("4 hidroxifenilpiruvato dioxigenase")) return "Inibidor da HPPD";
+    if (target.includes("proteina d1 do fotossistema ii")) return "Inibidor do FSII";
+    if (target.includes("fotossistema i")) return "Desviador de elétrons do FSI";
+    if (target.includes("alongamento de acidos graxos")) return "Inibidor da síntese de VLCFA";
+    if (target.includes("desoxi d xilulose")) return "Inibidor da síntese de carotenoides";
+    if (target.includes("sinalizacao de auxina")) return "Herbicida auxínico";
+    return "Mecanismo não cadastrado";
+  }
+
+  ingredients.forEach(function (ingredient) {
+    ingredient.mechanismLabel = mechanismLabelFor(ingredient);
+  });
 
   function normalize(value) {
     return String(value == null ? "" : value)

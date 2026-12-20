@@ -1265,8 +1265,8 @@ function productIngredientSummary(item){
   const info=findActiveIngredientInfo(item.name);
   const button='<button type="button" class="ingredient-info-button" title="Consultar ficha técnica de '+esc(item.name)+'" aria-label="Consultar ficha técnica de '+esc(item.name)+'" onclick="openActiveIngredientInfo('+js(item.name)+')">i</button>';
   if(!info)return '<div class="product-ai-item"><div class="product-ai-head"><span>'+esc(item.name)+'</span>'+button+'</div><div class="product-ai-unavailable">Ficha técnica ainda não cadastrada</div></div>';
-  const mechanism=String(info.mechanism||'Mecanismo não cadastrado');
-  return '<div class="product-ai-item"><div class="product-ai-head"><span>'+esc(item.name)+'</span>'+button+'</div><div class="product-ai-meta">'+esc(mechanism)+'</div></div>';
+  const mechanismLabel=String(info.mechanismLabel||'Mecanismo não cadastrado');
+  return '<div class="product-ai-item"><div class="product-ai-head"><span>'+esc(item.name)+'</span>'+button+'</div><div class="product-ai-meta">'+esc(mechanismLabel)+'</div></div>';
 }
 function activeIngredientInfoModal(){
   const info=findActiveIngredientInfo(activeIngredientInfoName);
