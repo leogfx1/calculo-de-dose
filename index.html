@@ -2119,7 +2119,8 @@ function calculationHelpView(){
       '<div class="calc-help-equation">Concentração (g/kg) = concentração (% m/m) × 10</div>' +
       '<div class="calc-help-example"><strong>Exemplo</strong><p>8% m/m = <b>80 g/kg</b></p></div></div>' +
       '<div class="calc-help-callout"><strong>Atenção à base</strong><span>Escolha i.a. ou e.a. conforme a concentração informada no rótulo. O conversor usa exatamente essa concentração; ele não transforma automaticamente a concentração de sal em equivalente ácido por conversão de massa molecular.</span></div>'
-    :(isCurve<div class="calc-help-section">
+    :(isCurve
+      ?`<div class="calc-help-section">
         <h4>1. Dose de referência (1×)</h4>
         <p>Você informa uma dose de referência para cada produto. Essa dose é a base da sequência e corresponde ao fator <strong>1×</strong>.</p>
       </div>
@@ -2163,7 +2164,7 @@ function calculationHelpView(){
         </ul>
         <p class="calc-help-note">Para o recipiente de 100 mL, o programa usa 0,1 L no cálculo de produtos sólidos. Para o recipiente de 2 L, usa 2 L. Nos produtos líquidos, usa 100 mL ou 2.000 mL, respectivamente.</p>
       </div>
-      <div class="calc-help-callout"><strong>Quando há mistura</strong><span>Cada produto é calculado separadamente, com sua própria dose e formulação. O resultado mostra quanto de cada produto deve ser colocado no recipiente; não soma as doses dos produtos.</span></div>`;
+      <div class="calc-help-callout"><strong>Quando há mistura</strong><span>Cada produto é calculado separadamente, com sua própria dose e formulação. O resultado mostra quanto de cada produto deve ser colocado no recipiente; não soma as doses dos produtos.</span></div>`);
   return `<div class="overlay calc-help-overlay" onclick="if(event.target===this)closeCalculationHelp()">
     <div class="modal wide calc-help-modal" role="dialog" aria-modal="true" aria-labelledby="calc-help-title">
       <div class="modalhead"><div><div class="eyebrow">WEEDLAB · AJUDA</div><h3 id="calc-help-title">${title}</h3></div><button class="close" onclick="closeCalculationHelp()" aria-label="Fechar">×</button></div>
