@@ -106,6 +106,21 @@ assert(packageConfig.build.files.includes('windows-updater.js') && packageConfig
 assert(packageConfig.build.extraResources.some(item => item.from === 'updater-helper/publish/WeedLabUpdater.exe' && item.to === 'WeedLabUpdater.exe'), 'O executável auxiliar nativo deve ser copiado para resources no pacote portátil.');
 
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+const curveSorterStart = html.indexOf('function sortCurveRuns(records){');
+const curveSorterEnd = html.indexOf('\\n}', curveSorterStart) + 2;
+assert(curveSorterStart >= 0 && curveSorterEnd > curveSorterStart, 'A ordenação das curvas deve ter uma função própria testável.');
+const curveSorterContext = {};
+vm.runInNewContext(html.slice(curveSorterStart, curveSorterEnd) + '\\nthis.sortCurveRuns=sortCurveRuns;', curveSorterContext);
+const orderedCurveRuns = curveSorterContext.sortCurveRuns([
+  {id:'t2',treatment:'T2'},
+  {id:'t10',treatment:'T10'},
+  {id:'t1a',treatment:'T1'},
+  {id:'t1b',treatment:'T1'}
+]);
+assert.deepStrictEqual(Array.from(orderedCurveRuns, item => item.id), ['t1a','t1b','t2','t10'], 'As curvas devem ficar em ordem natural T1, T2, T10, preservando a ordem entre produtos do mesmo tratamento.');
+assert(html.includes("curveRuns=sortCurveRuns([...curveRuns,...records]);") && html.includes("sortCurveRuns(curveRuns).map"), 'Novas curvas e a lista atual devem ser exibidas em ordem crescente de tratamento.');
+assert(html.includes("const curves=sortCurveRuns(protocol.curves||[]);"), 'Protocolos de curva salvos também devem exibir os tratamentos em ordem crescente.');
+
 
 assert(html.includes('id="sidebar-update-button"') && html.includes('id="sidebar-update-label"') && html.includes('openUpdatesFromSidebar()'), 'O acesso manual às atualizações deve ficar discreto no rodapé da barra lateral.');
 assert(!html.includes('sidebar-update-test-button') && !html.includes('testUpdaterFromSidebar') && !html.includes('updateTesting'), 'A interface não deve exibir nem executar um botão de teste do atualizador.');

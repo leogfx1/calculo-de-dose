@@ -1157,7 +1157,7 @@ function calcPage(){
 }
 function savedCurveProtocolMarkup(protocol){
   const id=js(protocol.id),open=expandedCurveProtocolId===protocol.id;
-  const curves=protocol.curves||[];
+  const curves=sortCurveRuns(protocol.curves||[]);
   return `<section class="card protocol-card ${open?'is-open':''}">
     <div class="protocol-card-head">
       <button class="protocol-toggle" onclick="toggleSavedCurveProtocol(${id})" aria-expanded="${open?'true':'false'}">
@@ -1411,7 +1411,7 @@ function calculateDoseCurve(){
       };
       return {id:makeCurveId(),treatment,product,factors:factors.slice(),results,container:curveContainer,createdAt:new Date().toISOString()};
     });
-    curveRuns=[...records,...curveRuns];
+    curveRuns=sortCurveRuns([...curveRuns,...records]);
     expandedCurveRunId=records[0]?.id||null;
     const nextVolume=curve.volume,nextFactors=curve.factors;
     curve={treatment:'',products:[blankCurveProduct()],volume:nextVolume,factors:nextFactors};
@@ -1441,11 +1441,14 @@ function curveResultCard(record,expanded,mode='current'){
     </div>`:''}
   </section>`;
 }
+function sortCurveRuns(records){
+  return [...(records||[])].sort((a,b)=>String(a?.treatment||'').localeCompare(String(b?.treatment||''),'pt-BR',{numeric:true,sensitivity:'base'}));
+}
 function curveResultsPanel(){
   if(!curveRuns.length)return `<section class="card curve-output"><div class="curve-empty">Depois de calcular uma curva, ela aparecerá aqui em um bloco recolhível pelo nome do herbicida. Você poderá adicionar outras curvas e salvá-las juntas em um protocolo.</div></section>`;
   return `<section class="curve-collection">
     <div class="curve-collection-head"><h2>Curvas calculadas <small>${curveRuns.length} herbicida(s) neste conjunto</small></h2><div class="curve-collection-actions"><button class="unified-smallbtn" onclick="clearCurveRuns()">Limpar curvas</button><button class="unified-smallbtn primary-lite" onclick="openSaveCurveProtocolModal()">Salvar protocolo de curva</button></div></div>
-    ${curveRuns.map(r=>curveResultCard(r,expandedCurveRunId===r.id,'current')).join('')}
+    ${sortCurveRuns(curveRuns).map(r=>curveResultCard(r,expandedCurveRunId===r.id,'current')).join('')}
   </section>`;
 }
 function renderCurveOutput(){const output=$('curve-output-root');if(!output)return;output.innerHTML=curveResultsPanel();const count=$('curve-factor-count');if(count){const n=String(curve.factors||'').split(';').filter(x=>x.trim()).length;count.textContent=`${n} níveis configurados`;}}
