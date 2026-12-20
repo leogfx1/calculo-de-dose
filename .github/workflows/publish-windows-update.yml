@@ -45,6 +45,20 @@ jobs:
           $env:WEEDLAB_VERSION = $version
           node -e "const fs=require('fs'); const p=require('./package.json'); const u=require('./update-utils'); if(u.compareVersions(process.env.WEEDLAB_VERSION,p.version)<0) throw new Error('A versão de publicação não pode ser menor que a versão do código.'); p.version=process.env.WEEDLAB_VERSION; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');"
 
+      - name: Configurar .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Compilar e testar auxiliar nativo
+        shell: pwsh
+        run: |
+          dotnet publish updater-helper/WeedLabUpdater.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:PublishTrimmed=false -o updater-helper/publish
+          $helper = Join-Path $PWD 'updater-helper/publish/WeedLabUpdater.exe'
+          if (-not (Test-Path $helper)) { throw 'WeedLabUpdater.exe não foi compilado.' }
+          & $helper --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'O autoteste do auxiliar nativo falhou.' }
+
       - name: Instalar dependências
         run: npm install --no-audit --no-fund
 

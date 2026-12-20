@@ -1,1 +1,1 @@
-PUBLICAÇÃO 2.1.18 — atualização de teste a partir da 2.1.17; removido o botão e a rotina de autoteste manual do atualizador na interface.
+PUBLICAÇÃO 2.1.19 — substituição do atualizador PowerShell por auxiliar nativo Windows com validação SHA-256, backup, troca de executável e recuperação.

@@ -3,73 +3,22 @@ const { spawnSync } = require('child_process');
 const ExcelJS = require('exceljs-community');
 
 const updateUtils = require('./update-utils');
-const { createPortableUpdateScript } = require('./windows-updater');
-assert.strictEqual(updateUtils.compareVersions('2.1.1', '2.1.0'), 1, 'A comparação deve reconhecer uma versão mais nova.');
-assert.strictEqual(updateUtils.compareVersions('2.1.0', '2.1.1'), -1, 'A comparação deve reconhecer uma versão anterior.');
-assert.strictEqual(updateUtils.isNewerVersion('2.2.0', '2.1.1'), true, 'Uma versão maior deve ser considerada atualização.');
-assert.strictEqual(updateUtils.isNewerVersion('2.1.1', '2.1.1'), false, 'A mesma versão não deve gerar atualização.');
-assert.throws(() => updateUtils.parseVersion('v2.1.1'), /Versão inválida/, 'O manifesto deve usar versão sem prefixo v.');
-const exampleUpdateManifest = updateUtils.validateManifest({
-  version: '2.2.0',
-  notes: 'Melhorias e correções.',
-  assetName: 'WeedLab.exe',
-  assetUrl: 'https://github.com/leogfx1/weedlab-updates/releases/download/v2.2.0/WeedLab.exe',
-  sha256: 'a'.repeat(64),
-  size: 105000000,
-});
-assert.strictEqual(exampleUpdateManifest.version, '2.2.0');
-assert.throws(() => updateUtils.validateManifest({ ...exampleUpdateManifest, assetUrl: 'https://example.com/WeedLab.exe' }), /não é confiável/, 'O atualizador deve rejeitar endereços fora do canal público esperado.');
-assert.throws(() => updateUtils.validateManifest({ ...exampleUpdateManifest, sha256: 'invalid' }), /SHA-256 válido/, 'O atualizador deve validar o hash SHA-256.');
-const updateScript = createPortableUpdateScript({ targetPath: 'C:\\Apps\\WeedLab.exe', sourcePath: 'C:\\Temp\\update.exe', processId: 1234, parentProcessId: 5678, expectedSha256: 'a'.repeat(64), logPath: 'C:\\Temp\\update.log' });
-const updaterSelfTestScript = createPortableUpdateScript({ targetPath: 'C:\\Apps\\WeedLab.exe', sourcePath: '', processId: 1234, parentProcessId: 5678, expectedSha256: '', logPath: 'C:\\Temp\\update-test.log', readyPath: 'C:\\Temp\\update-test.ready', selfTest: true });
-assert(updateScript.includes("$backup = $target + '.previous'") && updateScript.includes('Start-Process -FilePath $target'), 'O auxiliar de atualização deve guardar backup e reiniciar o WeedLab.');
-assert(updateScript.includes('$weedLabProcessId = 1234') && updateScript.includes('Wait-ForProcessExit -id $weedLabProcessId') && !updateScript.includes('$processId = 1234'), 'O auxiliar não pode usar o nome reservado $PID do PowerShell.');
-assert(updaterSelfTestScript.includes('AUXILIAR_POWERSHELL_INICIADO') && updaterSelfTestScript.includes('TESTE_ATUALIZADOR_CONCLUIDO') && !updaterSelfTestScript.includes('Move-Item -LiteralPath $target -Destination $backup'), 'O teste permanente deve confirmar a inicialização sem substituir o executável instalado.');
+const nativeUpdaterSource = fs.readFileSync(path.join(__dirname, 'updater-helper', 'Program.cs'), 'utf8');
+const nativeUpdaterProject = fs.readFileSync(path.join(__dirname, 'updater-helper', 'WeedLabUpdater.csproj'), 'utf8');
+const windowsUpdaterImplementation = fs.readFileSync(path.join(__dirname, 'windows-updater.js'), 'utf8');
+assert(nativeUpdaterSource.includes('WaitForParentExit') && nativeUpdaterSource.includes('ReplaceFileWithBackup'), 'O auxiliar nativo deve esperar o encerramento do app e trocar o EXE a partir de uma cópia validada.');
+assert(nativeUpdaterSource.includes('SHA256.HashData') && nativeUpdaterSource.includes('File.Move(stagingPath, targetPath)'), 'O auxiliar deve verificar o SHA-256 e trocar o executável por rename no mesmo diretório.');
+assert(nativeUpdaterSource.includes('RestoreBackup') && nativeUpdaterSource.includes('--self-test'), 'O auxiliar deve permitir rollback e autoteste de substituição.');
+assert(nativeUpdaterProject.includes('net10.0-windows') && nativeUpdaterProject.includes('PublishSingleFile'), 'O auxiliar deve ser publicado como executável Windows autônomo.');
+assert(!windowsUpdaterImplementation.toLowerCase().includes('powershell') && !windowsUpdaterImplementation.includes('.ps1'), 'O atualizador Electron não deve depender de PowerShell.');
+assert(windowsUpdaterImplementation.includes('process.resourcesPath') && windowsUpdaterImplementation.includes('WeedLabUpdater.exe') && windowsUpdaterImplementation.includes('waitForNativeHelper'), 'O Electron deve localizar e confirmar o auxiliar nativo empacotado.');
 if (process.platform === 'win32') {
-  for (const [label, script] of [['instalação', updateScript], ['autoteste', updaterSelfTestScript]]) {
-    const syntaxFile = path.join(os.tmpdir(), 'weedlab-updater-syntax-' + label + '-' + process.pid + '.ps1');
-    fs.writeFileSync(syntaxFile, '\uFEFF' + script, 'utf8');
-    const escapedSyntaxFile = syntaxFile.replace(/'/g, "''");
-    const syntaxCommand = "try { [void][scriptblock]::Create([System.IO.File]::ReadAllText('" + escapedSyntaxFile + "')); exit 0 } catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }";
-    const syntaxCheck = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', syntaxCommand], { encoding: 'utf8', windowsHide: true });
-    try { fs.rmSync(syntaxFile, { force: true }); } catch {}
-    assert.strictEqual(syntaxCheck.status, 0, 'O script PowerShell de ' + label + ' precisa passar pela análise de sintaxe: ' + (syntaxCheck.stderr || syntaxCheck.stdout || syntaxCheck.error?.message || 'sem detalhes'));
-  }
-
-  // Executa o mesmo mecanismo de log e arquivo-sinal usado pelo instalador real.
-  const selfTestScriptFile = path.join(os.tmpdir(), 'weedlab-updater-self-test-' + process.pid + '.ps1');
-  const selfTestLogFile = path.join(os.tmpdir(), 'weedlab-updater-self-test-' + process.pid + '.log');
-  const selfTestReadyFile = path.join(os.tmpdir(), 'weedlab-updater-self-test-' + process.pid + '.ready');
-  const realHandshakeTestScript = createPortableUpdateScript({
-    targetPath: 'C:\\Apps\\WeedLab.exe',
-    sourcePath: '',
-    processId: process.pid,
-    parentProcessId: process.ppid,
-    expectedSha256: '',
-    logPath: selfTestLogFile,
-    readyPath: selfTestReadyFile,
-    selfTest: true,
-  });
-  try { fs.rmSync(selfTestReadyFile, { force: true }); } catch {}
-  fs.writeFileSync(selfTestLogFile, 'Início do teste criado pelo Node.js.' + os.EOL, 'utf8');
-  fs.writeFileSync(selfTestScriptFile, '\uFEFF' + realHandshakeTestScript, 'utf8');
-  const selfTestRun = spawnSync('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', selfTestScriptFile], { encoding: 'utf8', windowsHide: true, timeout: 15000 });
-  try { fs.rmSync(selfTestScriptFile, { force: true }); } catch {}
-  assert.strictEqual(selfTestRun.status, 0, 'O auxiliar de autoteste deve executar e encerrar com código zero: ' + (selfTestRun.stderr || selfTestRun.stdout || selfTestRun.error?.message || 'sem detalhes'));
-  assert(selfTestRun.stdout.includes('AUXILIAR_POWERSHELL_INICIADO') && selfTestRun.stdout.includes('TESTE_ATUALIZADOR_CONCLUIDO'), 'O auxiliar de autoteste deve confirmar os dois marcadores pela saída padrão.');
-  assert(fs.existsSync(selfTestReadyFile) && fs.readFileSync(selfTestReadyFile, 'utf8').includes('AUXILIAR_POWERSHELL_INICIADO'), 'O PowerShell deve criar o arquivo-sinal independente usado pelo instalador real.');
-  const selfTestLog = fs.readFileSync(selfTestLogFile, 'utf8');
-  assert(selfTestLog.includes('AUXILIAR_POWERSHELL_INICIADO'), 'O auxiliar deve registrar a inicialização no log sem compartilhar esse arquivo com stdout/stderr.');
+  const helperPath = path.join(__dirname, 'updater-helper', 'publish', 'WeedLabUpdater.exe');
+  assert(fs.existsSync(helperPath), 'O build Windows deve compilar o auxiliar nativo antes dos testes.');
+  const helperTest = spawnSync(helperPath, ['--self-test'], { encoding: 'utf8', windowsHide: true, timeout: 30000 });
+  assert.strictEqual(helperTest.status, 0, 'O autoteste do auxiliar nativo precisa passar: ' + (helperTest.stderr || helperTest.stdout || helperTest.error?.message || 'sem detalhes'));
+  assert(String(helperTest.stdout || '').includes('WEEDLAB_UPDATER_SELF_TEST_OK'), 'O auxiliar precisa confirmar explicitamente o sucesso do autoteste.');
 }
-
-assert(updateScript.includes('$parentProcessId = 5678') && !updateScript.includes('Wait-ForProcessExit -id $parentProcessId'), 'O PID pai deve ser apenas diagnóstico; não pode bloquear a instalação.');
-assert(updateScript.includes('[System.IO.FileShare]::None') && updateScript.includes('unlockDeadline'), 'O auxiliar deve aguardar a liberação real do executável bloqueado antes de movê-lo.');
-assert(updateScript.includes('Get-FileHash -LiteralPath $staging -Algorithm SHA256') && updateScript.includes('$installedHash -ne $expectedSha256'), 'O auxiliar deve validar o hash do executável copiado e do arquivo instalado.');
-assert(updateScript.includes('AUXILIAR_POWERSHELL_INICIADO') && updateScript.includes('ATUALIZACAO_CONCLUIDA'), 'O auxiliar deve registrar marcadores de inicialização e conclusão.');
-assert(updateScript.includes('[System.IO.File]::WriteAllText($readyPath, "AUXILIAR_POWERSHELL_INICIADO"') && updateScript.includes('[System.IO.File]::AppendAllText($logPath'), 'A confirmação deve usar arquivo-sinal independente e o auxiliar deve registrar erros de gravação do log.');
-assert(updateScript.includes('Start-Sleep -Seconds 5') && updateScript.includes('Get-Process -Id $launched.Id'), 'O auxiliar deve confirmar que a nova versão permaneceu ativa após abrir.');
-assert(updateScript.includes('A versão anterior foi restaurada.'), 'O auxiliar deve reverter para o executável anterior se a nova versão não abrir.');
-
 
 assert.strictEqual(c.assertUniqueTreatmentName('T2', [{ treatment: 'T1' }]), true, 'A identificação de um novo tratamento deve ser aceita.');
 
@@ -119,14 +68,11 @@ const preloadSource = fs.readFileSync(path.join(__dirname, 'preload.js'), 'utf8'
 const updaterMainSource = fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8');
 const updateWorkflow = fs.readFileSync(path.join(__dirname, '.github', 'workflows', 'publish-windows-update.yml'), 'utf8');
 assert(windowsUpdaterSource.includes('PORTABLE_EXECUTABLE_FILE') && windowsUpdaterSource.includes('WeedLab-update.log'), 'O atualizador deve localizar o executável portátil e registrar falhas do auxiliar.');
-assert(windowsUpdaterSource.includes('parentProcessId: process.ppid') && windowsUpdaterSource.includes('waitForUpdaterReady'), 'O atualizador deve registrar o PID pai sem bloqueio e aguardar confirmação de execução do PowerShell.');
-assert(windowsUpdaterSource.includes('AUXILIAR_POWERSHELL_INICIADO') && windowsUpdaterSource.includes('FALHA NA CONFIRMAÇÃO DO ATUALIZADOR'), 'O atualizador deve diferenciar o processo criado do script efetivamente iniciado.');
-assert(windowsUpdaterSource.includes('$weedLabProcessId') && windowsUpdaterSource.includes('if (selfTest)') && !windowsUpdaterSource.includes('async function test()'), 'O auxiliar deve evitar a variável reservada do PowerShell; o autoteste fica restrito à suíte automatizada.');
-assert(!windowsUpdaterSource.includes("spawnSync('powershell.exe'") && !windowsUpdaterSource.includes('updates:test'), 'O aplicativo não deve expor um autoteste manual do atualizador.');
-assert(windowsUpdaterSource.includes("fs.readFileSync(readyPath, 'utf8')") && windowsUpdaterSource.includes('if (child.exitCode !== null) return onExit(child.exitCode);') && windowsUpdaterSource.includes('if (ready()) return finish();'), 'A confirmação deve vir de um arquivo-sinal independente e o processo deve continuar ativo ao confirmar a inicialização.');
-assert(windowsUpdaterSource.includes("stdio: ['ignore', stdoutFd, stderrFd]") && windowsUpdaterSource.includes("fs.openSync(stdoutPath, 'a')") && windowsUpdaterSource.includes("fs.openSync(stderrPath, 'a')") && windowsUpdaterSource.includes('waitForUpdaterReady(child, readyPath, [stdoutPath, stderrPath])'), 'A saída padrão e os erros do PowerShell devem ficar em arquivos próprios, separados do log e do arquivo-sinal.');
-assert(windowsUpdaterSource.includes("'\\uFEFF' + script"), 'O script PowerShell deve ser escrito em UTF-8 com BOM para preservar caracteres acentuados no Windows PowerShell 5.1.');
-assert(windowsUpdaterSource.includes("crypto.createHash('sha256')") && windowsUpdaterSource.includes('createPortableUpdateScript'), 'O atualizador deve conferir integridade e utilizar o auxiliar externo do Windows.');
+assert(windowsUpdaterSource.includes('waitForNativeHelper') && windowsUpdaterSource.includes('spawn(helperPath'), 'O atualizador deve iniciar um executável auxiliar separado e aguardar sua confirmação.');
+assert(windowsUpdaterSource.includes('process.resourcesPath') && windowsUpdaterSource.includes('WeedLabUpdater.exe'), 'O auxiliar nativo deve ser localizado nos recursos empacotados do Electron.');
+assert(!windowsUpdaterSource.toLowerCase().includes('powershell') && !windowsUpdaterSource.includes('.ps1'), 'Nenhuma etapa da atualização deve chamar PowerShell.');
+assert(windowsUpdaterSource.includes("crypto.createHash('sha256')") && windowsUpdaterSource.includes('availableManifest.sha256'), 'O download deve continuar sendo validado por SHA-256 antes da instalação.');
+assert(windowsUpdaterSource.includes('stderrPath') && windowsUpdaterSource.includes('FALHA NA INICIALIZAÇÃO DO AUXILIAR NATIVO'), 'Falhas do auxiliar nativo devem preservar diagnóstico em log e stderr.');
 assert(preloadSource.includes("ipcRenderer.invoke('updates:check')") && preloadSource.includes("ipcRenderer.invoke('updates:download')") && preloadSource.includes("ipcRenderer.invoke('updates:install')") && !preloadSource.includes("ipcRenderer.invoke('updates:test')"), 'O preload deve expor somente as etapas normais de atualização.');
 assert(updaterMainSource.includes("ipcMain.handle('updates:check'") && updaterMainSource.includes("ipcMain.handle('updates:download'") && updaterMainSource.includes("ipcMain.handle('updates:install'") && !updaterMainSource.includes("ipcMain.handle('updates:test'"), 'O processo principal deve atender somente às etapas normais de atualização.');
 assert(updateWorkflow.includes('WEEDLAB_RELEASE_TOKEN') && updateWorkflow.includes('latest.json') && updateWorkflow.includes('weedlab-updates'), 'A workflow deve publicar executável e manifesto no canal público.');

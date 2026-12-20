@@ -1,6 +1,6 @@
 {
   "name": "weedlab",
-  "version": "2.1.18",
+  "version": "2.1.19",
   "description": "Pesquisa e experimentação em plantas daninhas",
   "author": "leogfx1",
   "main": "main.js",
@@ -44,6 +44,12 @@
     },
     "portable": {
       "artifactName": "WeedLab.exe"
-    }
+    },
+    "extraResources": [
+      {
+        "from": "updater-helper/publish/WeedLabUpdater.exe",
+        "to": "WeedLabUpdater.exe"
+      }
+    ]
   }
 }
