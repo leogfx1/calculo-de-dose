@@ -107,10 +107,10 @@ assert(packageConfig.build.extraResources.some(item => item.from === 'updater-he
 
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 const curveSorterStart = html.indexOf('function sortCurveRuns(records){');
-const curveSorterEnd = html.indexOf('\\n}', curveSorterStart) + 2;
+const curveSorterEnd = html.indexOf('function curveResultsPanel(){', curveSorterStart);
 assert(curveSorterStart >= 0 && curveSorterEnd > curveSorterStart, 'A ordenação das curvas deve ter uma função própria testável.');
 const curveSorterContext = {};
-vm.runInNewContext(html.slice(curveSorterStart, curveSorterEnd) + '\\nthis.sortCurveRuns=sortCurveRuns;', curveSorterContext);
+vm.runInNewContext(html.slice(curveSorterStart, curveSorterEnd) + ';this.sortCurveRuns=sortCurveRuns;', curveSorterContext);
 const orderedCurveRuns = curveSorterContext.sortCurveRuns([
   {id:'t2',treatment:'T2'},
   {id:'t10',treatment:'T10'},
