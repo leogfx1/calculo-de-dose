@@ -1,1 +1,1 @@
-ATUALIZAÇÃO DE TESTE 2.1.12 — verificar se o WeedLab 2.1.11 detecta uma versão superior e exibe o botão/aviso de atualização. Sem alterações funcionais nos cálculos ou nos dados do usuário.
+CORREÇÃO 2.1.13 — corrigida a inicialização do auxiliar PowerShell (variável reservada $PID) e adicionado diagnóstico repetível do atualizador no rodapé do WeedLab. Sem alterações nos cálculos ou nos dados salvos.
