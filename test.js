@@ -106,6 +106,15 @@ assert(packageConfig.build.files.includes('windows-updater.js') && packageConfig
 assert(packageConfig.build.extraResources.some(item => item.from === 'updater-helper/publish/WeedLabUpdater.exe' && item.to === 'WeedLabUpdater.exe'), 'O executável auxiliar nativo deve ser copiado para resources no pacote portátil.');
 
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+const herbicideDatabase = require('./herbicide-database');
+assert(herbicideDatabase.ingredients.length === 35, 'A base inicial deve conter os 35 ingredientes ativos selecionados.');
+assert(herbicideDatabase.find('GLYPHOSATE-ISOPROPYLAMINE')?.id === 'glyphosate', 'O reconhecimento deve aceitar sinônimos internacionais e sais de glifosato.');
+assert(herbicideDatabase.find('Cletodim')?.id === 'clethodim', 'O reconhecimento deve aceitar o nome em português e a forma internacional.');
+assert(herbicideDatabase.find('Imazetapir')?.id === 'imazethapyr', 'O reconhecimento deve localizar imazetapir.');
+assert(herbicideDatabase.find('Piroxasulfona')?.hrac === '15', 'A piroxasulfona deve estar na base com o grupo HRAC atual.');
+assert(herbicideDatabase.ingredients.every(item => item.hrac && item.mechanism && item.target && item.chemicalGroup && item.weedStages?.length && item.spectrum?.length), 'Cada ingrediente cadastrado deve ter HRAC, mecanismo, alvo, grupo químico, época e espectro.');
+assert(herbicideDatabase.ingredients.some(item => item.id === 'clomazone' && item.applicationNote?.includes('microencapsulada')), 'A ficha da clomazona deve diferenciar o uso pós-inicial de formulações CS específicas.');
+
 const curveSorterStart = html.indexOf('function sortCurveRuns(records){');
 const curveSorterEnd = html.indexOf('function curveResultsPanel(){', curveSorterStart);
 assert(curveSorterStart >= 0 && curveSorterEnd > curveSorterStart, 'A ordenação das curvas deve ter uma função própria testável.');
@@ -145,6 +154,10 @@ const productPageMarkup = html.slice(productPageStart, productPageEnd);
 assert(productPageMarkup.includes('<th>PRODUTO COMERCIAL</th>'), 'O cabeçalho da coluna de produto comercial deve permanecer.');
 assert(!productPageMarkup.includes('<span class="subcell">Produto comercial</span>'), 'O texto redundante abaixo do nome do produto deve ser removido.');
 assert(productPageMarkup.includes("return '<tr><td><strong>'+esc(p.name)+'</strong></td><td>'"), 'A célula deve exibir apenas o nome comercial, sem uma segunda linha.');
+assert(productPageMarkup.includes('productIngredientSummary(item)'), 'Cada ingrediente ativo deve exibir seu resumo individual e o acesso à ficha técnica.');
+assert(html.includes('function activeIngredientInfoModal()') && html.includes('<details class="ingredient-info-physchem">'), 'A ficha individual deve ser acessível e manter propriedades físico-químicas recolhidas.');
+assert(productPageMarkup.includes('productIngredientSummary(item)'), 'Cada ingrediente ativo deve exibir seu resumo individual e o acesso à ficha técnica.');
+assert(html.includes('function activeIngredientInfoModal()') && html.includes('openActiveIngredientInfo('+"'+js(item.name)+'"+')') && html.includes('<details class="ingredient-info-physchem">'), 'A ficha individual deve ser acessível por ingrediente e manter propriedades físico-químicas recolhidas.');
 
 assert(html.includes("if(!['calc','curve','conversion'].includes(type))return;"), 'A ajuda deve aceitar a tela de conversão.');
 assert(html.includes('Como o conversor de dose funciona'), 'A ajuda deve explicar o conversor.');

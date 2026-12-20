@@ -14,6 +14,7 @@ async function main() {
   fs.rmSync(webDir, { recursive: true, force: true });
   fs.mkdirSync(webDir, { recursive: true });
   copyFile('index.html', path.join(webDir, 'index.html'));
+  copyFile('herbicide-database.js', path.join(webDir, 'herbicide-database.js'));
 
   // Keep the shared core's top-level const/let declarations out of the
   // HTML application's global lexical scope (which also declares names

@@ -1,0 +1,256 @@
+(function (root) {
+  "use strict";
+
+  const sources = {
+    hrac: "https://hracglobal.com/tools/2026-hrac-global-herbicide-moa-classification",
+    hracLookup: "https://hracglobal.com/tools/classification-lookup",
+    agrofit: "https://agrofit.agricultura.gov.br/agrofit_cons/principal_agrofit_cons",
+    ppdb: "https://sitem.herts.ac.uk/aeru/ppdb/en/"
+  };
+
+  const ingredients = [
+    {
+      id:"glyphosate", name:"Glifosato", aliases:["glyphosate","glifosato sal de isopropilamina","glifosato sal de potassio","glifosato sal de amonio","glifosato sal de dimetilamina","glyphosate isopropylamine","glyphosate potassium salt","glyphosate ammonium salt"],
+      hrac:"9", mechanism:"Inibição da enzima EPSPS, interrompendo a via do chiquimato e a síntese de aminoácidos aromáticos.", target:"EPSPS (5-enolpiruvilchiquimato-3-fosfato sintase)", chemicalGroup:"Derivados de glicina",
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas"]
+    },
+    {
+      id:"2-4-d", name:"2,4-D", aliases:["2,4-dichlorophenoxyacetic acid","acido 2,4-diclorofenoxiacetico","2,4-d sal de amina","2,4-d sal de colina","2,4-d sal de dimetilamina","2,4-d sal de isopropilamina","2,4-d sal de colina"],
+      hrac:"4", mechanism:"Herbicida auxínico sintético: provoca sinalização e respostas de crescimento desreguladas nas plantas suscetíveis.", target:"Sinalização de auxina (receptores TIR1/AFB)", chemicalGroup:"Fenoxicarboxilatos",
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas"]
+    },
+    {
+      id:"glufosinate", name:"Glufosinato de amônio", aliases:["glufosinate-ammonium","glufosinate ammonium","glufosinate","glufosinato","glufosinato de amonio","glufosinate-p-ammonium"],
+      hrac:"10", mechanism:"Inibição da glutamina sintetase, levando ao acúmulo de amônia e à interrupção de processos essenciais à fotossíntese.", target:"Glutamina sintetase (GS)", chemicalGroup:"Ácidos fosfínicos",
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas"]
+    },
+    {
+      id:"picloram", name:"Picloram", aliases:["picloram potassium","picloram sal de potassio"],
+      hrac:"4", mechanism:"Herbicida auxínico sintético que desregula o crescimento e o desenvolvimento de plantas suscetíveis.", target:"Sinalização de auxina (receptores TIR1/AFB)", chemicalGroup:"6-cloropicolinatos",
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas"]
+    },
+    {
+      id:"atrazine", name:"Atrazina", aliases:["atrazine"],
+      hrac:"5", mechanism:"Inibição do transporte de elétrons no fotossistema II, impedindo a transferência de elétrons na proteína D1.", target:"Proteína D1 do fotossistema II (sítio Serine 264 / QB)", chemicalGroup:"Triazinas",
+      weedStages:["Pré-emergência","Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas"]
+    },
+    {
+      id:"clethodim", name:"Cletodim", aliases:["clethodim"],
+      hrac:"1", mechanism:"Inibição da ACCase, bloqueando a síntese de lipídios necessária ao crescimento de gramíneas suscetíveis.", target:"Acetil-CoA carboxilase (ACCase)", chemicalGroup:"Ciclohexanodionas (DIMs)",
+      weedStages:["Pós-emergência"], spectrum:["Folhas estreitas"],
+      physicochemicalSource:"https://sitem.herts.ac.uk/aeru/ppdb/en/Reports/164.htm",
+      physicochemical:{
+        solubility:{value:"5.450",unit:"mg/L",conditions:"20 °C; pH 7",interpretation:"Alta (PPDB)",consequence:"Apresenta elevada capacidade de dissolução em água. Isso, isoladamente, não determina lixiviação: sorção, degradação e características do solo também interferem."},
+        logKow:{value:"1,50",unit:"Log P",conditions:"pH 7; 20 °C",interpretation:"Lipofilicidade baixa a intermediária",consequence:"Indica partição moderada para a fase orgânica. Não deve ser usado isoladamente para prever sorção no solo ou bioacumulação."},
+        pKa:{value:"4,47",unit:"",conditions:"25 °C; ácido fraco",interpretation:"Composto ionizável",consequence:"Para a forma ácida, pH acima do pKa favorece a forma ionizada; isso pode modificar solubilidade e interação com o solo."},
+        vaporPressure:{value:"0,0268",unit:"mPa",conditions:"20 °C",interpretation:"Baixa volatilidade (PPDB)",consequence:"Indica baixa tendência de passagem à fase gasosa nas condições de referência; não elimina deriva de gotas durante a pulverização."}
+      }
+    },
+    {
+      id:"diquat", name:"Diquate", aliases:["diquat","diquat dibromide","diquat dichloride","diquat dibrometo"],
+      hrac:"22", mechanism:"Desvia elétrons do fotossistema I, promovendo a formação de espécies reativas de oxigênio e rápida destruição de membranas.", target:"Fotossistema I (desvio de elétrons)", chemicalGroup:"Bipiridílios (piridínios)",
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas"]
+    },
+    {
+      id:"s-metolachlor", name:"S-metolacloro", aliases:["s-metolachlor","metolacloro","metolachlor"],
+      hrac:"15", mechanism:"Inibição da síntese de ácidos graxos de cadeia muito longa (VLCFA), comprometendo a emergência e o crescimento inicial.", target:"Alongamento de ácidos graxos de cadeia muito longa (VLCFA)", chemicalGroup:"Cloroacetamidas",
+      weedStages:["Pré-emergência"], spectrum:["Folhas largas","Folhas estreitas"]
+    },
+    {
+      id:"ametryn", name:"Ametrina", aliases:["ametryn"],
+      hrac:"5", mechanism:"Inibição do transporte de elétrons no fotossistema II, interferindo na atividade da proteína D1.", target:"Proteína D1 do fotossistema II (sítio Serine 264 / QB)", chemicalGroup:"Triazinas",
+      weedStages:["Pré-emergência","Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas"]
+    },
+    {
+      id:"aminopyralid", name:"Aminopiralide", aliases:["aminopyralid","aminopyralid-potassium","aminopiralide potassico"],
+      hrac:"4", mechanism:"Herbicida auxínico sintético que desregula o crescimento de plantas suscetíveis.", target:"Sinalização de auxina (receptores TIR1/AFB)", chemicalGroup:"6-cloropicolinatos",
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas"]
+    },
+    {
+      id:"triclopyr", name:"Triclopir", aliases:["triclopyr","triclopyr butoxyethyl ester","triclopyr butotilico"],
+      hrac:"4", mechanism:"Herbicida auxínico sintético, sistêmico, que provoca crescimento anormal e desregulação do desenvolvimento.", target:"Sinalização de auxina (receptores TIR1/AFB)", chemicalGroup:"Ácidos piridinocarboxílicos",
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas"]
+    },
+    {
+      id:"fluroxypyr", name:"Fluroxipir", aliases:["fluroxypyr","fluroxypyr-meptyl","fluroxipir-meptil"],
+      hrac:"4", mechanism:"Herbicida auxínico sintético utilizado principalmente para o controle de plantas daninhas de folhas largas.", target:"Sinalização de auxina (receptores TIR1/AFB)", chemicalGroup:"Ácidos piridinocarboxílicos",
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas"],
+      physicochemicalSource:"https://sitem.herts.ac.uk/aeru/ppdb/en/Reports/347.htm",
+      physicochemical:{
+        solubility:{value:"6.500",unit:"mg/L",conditions:"20 °C; pH 7",interpretation:"Alta (PPDB)",consequence:"Indica elevada capacidade de dissolução em água. O potencial de mobilidade depende também de sorção, pH e degradação."},
+        pKa:{value:"2,94",unit:"",conditions:"25 °C; ácido forte",interpretation:"Composto ácido ionizável",consequence:"Em pH acima do pKa, predomina a forma ionizada; isso pode alterar solubilidade e interação com superfícies do solo."},
+        vaporPressure:{value:"0,0000038",unit:"mPa",conditions:"20 °C",interpretation:"Baixa volatilidade (PPDB)",consequence:"Indica baixa tendência de volatilização nas condições de referência. A deriva de gotas continua sendo um risco distinto."}
+      }
+    },
+    {
+      id:"terbuthylazine", name:"Terbutilazina", aliases:["terbuthylazine"],
+      hrac:"5", mechanism:"Inibição do transporte de elétrons no fotossistema II, interferindo na proteína D1.", target:"Proteína D1 do fotossistema II (sítio Serine 264 / QB)", chemicalGroup:"Triazinas",
+      weedStages:["Pré-emergência","Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas"]
+    },
+    {
+      id:"clomazone", name:"Clomazona", aliases:["clomazone"],
+      hrac:"13", mechanism:"Inibição da síntese de carotenoides, causando branqueamento de tecidos em desenvolvimento.", target:"1-desoxi-D-xilulose-5-fosfato sintase (DOXP sintase)", chemicalGroup:"Isoxazolidinonas",
+      weedStages:["Pré-emergência"], spectrum:["Folhas largas","Folhas estreitas"],
+      applicationNote:"A classificação de referência considera as plantas daninhas em pré-emergência. Algumas formulações específicas de clomazona microencapsulada (CS), como produtos cuja bula autoriza a aplicação em pós-emergência inicial da cultura, podem ser aplicadas com as plantas daninhas ainda não emergidas. Essa condição é vinculada à formulação e à bula, não deve ser generalizada para toda clomazona.",
+      physicochemicalSource:"https://sitem.herts.ac.uk/aeru/iupac/Reports/168.htm",
+      physicochemical:{
+        solubility:{value:"1.212",unit:"mg/L",conditions:"20 °C; pH 7",interpretation:"Alta (PPDB)",consequence:"Apresenta capacidade relevante de dissolução em água; a mobilidade real depende também da sorção e das condições do solo."},
+        logKow:{value:"2,58",unit:"Log P",conditions:"pH 7; 20 °C",interpretation:"Lipofilicidade intermediária",consequence:"Indica partição para a fase orgânica maior que a de compostos com Log P baixo; não determina sozinho retenção ou bioacumulação."},
+        pKa:{value:"Não aplicável",unit:"",conditions:"A ficha PPDB informa ausência de dissociação",interpretation:"Não ionizável nas condições reportadas",consequence:"A interpretação por pH/pKa não se aplica como para ácidos ou bases ionizáveis."},
+        vaporPressure:{value:"1,91",unit:"mPa",conditions:"20 °C",interpretation:"A tabela PPDB reporta baixa volatilidade; o resumo da mesma ficha também recomenda atenção a deriva em aplicações diretas sobre solo/planta.",consequence:"Não usar apenas esse valor para prever deriva. Formulação, temperatura, superfície de aplicação e condições meteorológicas também importam."}
+      }
+    },
+    {
+      id:"haloxyfop", name:"Haloxifope-P", aliases:["haloxyfop-p","haloxyfop-p-methyl","haloxyfop-p-metil","haloxifope-p-metilico"],
+      hrac:"1", mechanism:"Inibição da ACCase, interrompendo a biossíntese de lipídios em gramíneas suscetíveis.", target:"Acetil-CoA carboxilase (ACCase)", chemicalGroup:"Ariloxifenoxipropionatos (FOPs)",
+      weedStages:["Pós-emergência"], spectrum:["Folhas estreitas"]
+    },
+    {
+      id:"quizalofop", name:"Quizalofope-P", aliases:["quizalofop-p","quizalofop-p-ethyl","quizalofop-p-etil","quizalofope-p-etilico","quizalofop-ethyl"],
+      hrac:"1", mechanism:"Inibição da ACCase, comprometendo a síntese de lipídios em gramíneas suscetíveis.", target:"Acetil-CoA carboxilase (ACCase)", chemicalGroup:"Ariloxifenoxipropionatos (FOPs)",
+      weedStages:["Pós-emergência"], spectrum:["Folhas estreitas"]
+    },
+    {
+      id:"fluazifop", name:"Fluazifope-P", aliases:["fluazifop-p","fluazifop-p-butyl","fluazifop-p-butil","fluazifope-p-butilico"],
+      hrac:"1", mechanism:"Inibição da ACCase, bloqueando a síntese de lipídios em gramíneas suscetíveis.", target:"Acetil-CoA carboxilase (ACCase)", chemicalGroup:"Ariloxifenoxipropionatos (FOPs)",
+      weedStages:["Pós-emergência"], spectrum:["Folhas estreitas"]
+    },
+    {
+      id:"imazethapyr", name:"Imazetapir", aliases:["imazethapyr","imazethapyr ammonium","imazetapir amonio"],
+      hrac:"2", mechanism:"Inibição da ALS, interrompendo a síntese dos aminoácidos de cadeia ramificada.", target:"Acetolactato sintase (ALS/AHAS)", chemicalGroup:"Imidazolinonas",
+      weedStages:["Pré-emergência","Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas"]
+    },
+    {
+      id:"chlorimuron", name:"Clorimurom-etílico", aliases:["chlorimuron-ethyl","chlorimuron ethyl","clorimurom etilico"],
+      hrac:"2", mechanism:"Inibição da ALS, interrompendo a síntese dos aminoácidos de cadeia ramificada.", target:"Acetolactato sintase (ALS/AHAS)", chemicalGroup:"Sulfonilureias",
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas"]
+    },
+    {
+      id:"diclosulam", name:"Diclosulam", aliases:["diclosulam"],
+      hrac:"2", mechanism:"Inibição da ALS, interrompendo a síntese dos aminoácidos de cadeia ramificada.", target:"Acetolactato sintase (ALS/AHAS)", chemicalGroup:"Triazolopirimidinas",
+      weedStages:["Pré-emergência"], spectrum:["Folhas largas"],
+      physicochemicalSource:"https://sitem.herts.ac.uk/aeru/iupac/Reports/1154.htm",
+      physicochemical:{
+        solubility:{value:"6,32",unit:"mg/L",conditions:"20 °C; pH 7",interpretation:"Baixa (PPDB)",consequence:"Baixa solubilidade na condição de referência; o comportamento pode mudar com pH e propriedades do solo, portanto não permite concluir sozinho sobre mobilidade."},
+        logKow:{value:"0,85",unit:"Log P",conditions:"pH 7; 20 °C",interpretation:"Baixa lipofilicidade relativa (PPDB)",consequence:"Indica partição moderada entre água e fase orgânica; não substitui a avaliação de sorção específica no solo."},
+        pKa:{value:"4,0",unit:"",conditions:"25 °C; ácido fraco",interpretation:"Composto ácido ionizável",consequence:"Em pH acima do pKa, a forma ionizada tende a predominar; isso pode modificar solubilidade e interação com o solo."},
+        vaporPressure:{value:"0,000000000667",unit:"mPa",conditions:"20 °C",interpretation:"Baixa volatilidade (PPDB)",consequence:"Indica tendência muito baixa de passar à fase gasosa nas condições de referência."}
+      }
+    },
+    {
+      id:"fomesafen", name:"Fomesafem", aliases:["fomesafen","fomesafen acid","fomesafene"],
+      hrac:"14", mechanism:"Inibição da PPO, causando acúmulo de protoporfirina IX e peroxidação de membranas celulares.", target:"Protoporfirinogênio oxidase (PPO)", chemicalGroup:"Éteres difenílicos",
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas"],
+      physicochemicalSource:"https://sitem.herts.ac.uk/aeru/iupac/Reports/355.htm",
+      physicochemical:{
+        solubility:{value:"50",unit:"mg/L",conditions:"20 °C; pH 7",interpretation:"Moderada (PPDB)",consequence:"Capacidade de dissolução intermediária na condição reportada. O transporte pela água também depende de pH, sorção e degradação."},
+        logKow:{value:"-1,2",unit:"Log P",conditions:"pH 7; 20 °C",interpretation:"Baixa lipofilicidade (PPDB)",consequence:"Indica maior preferência relativa pela fase aquosa que compostos com Log P elevado; verificar a forma química avaliada."},
+        pKa:{value:"2,83",unit:"",conditions:"25 °C; forma ácida",interpretation:"Ácido forte (PPDB)",consequence:"Em pH acima do pKa, predomina a forma ionizada, o que pode alterar solubilidade e comportamento de sorção."},
+        vaporPressure:{value:"0,004",unit:"mPa",conditions:"20 °C",interpretation:"Baixa volatilidade (PPDB)",consequence:"Indica baixa tendência de volatilização nas condições de referência; não elimina deriva de gotas."}
+      }
+    },
+    {
+      id:"sulfentrazone", name:"Sulfentrazona", aliases:["sulfentrazone"],
+      hrac:"14", mechanism:"Inibição da PPO, levando ao acúmulo de protoporfirina IX e à destruição oxidativa de membranas.", target:"Protoporfirinogênio oxidase (PPO)", chemicalGroup:"Triazolinonas",
+      weedStages:["Pré-emergência"], spectrum:["Folhas largas"]
+    },
+    {
+      id:"flumioxazin", name:"Flumioxazina", aliases:["flumioxazin"],
+      hrac:"14", mechanism:"Inibição da PPO, provocando peroxidação de lipídios e ruptura de membranas celulares.", target:"Protoporfirinogênio oxidase (PPO)", chemicalGroup:"N-fenilftalimidas",
+      weedStages:["Pré-emergência"], spectrum:["Folhas largas"]
+    },
+    {
+      id:"saflufenacil", name:"Saflufenacil", aliases:["saflufenacil"],
+      hrac:"14", mechanism:"Inibição da PPO, promovendo acúmulo de protoporfirina IX e peroxidação de membranas.", target:"Protoporfirinogênio oxidase (PPO)", chemicalGroup:"Piridinedionas",
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas"]
+    },
+    {
+      id:"metribuzin", name:"Metribuzim", aliases:["metribuzin"],
+      hrac:"5", mechanism:"Inibição do transporte de elétrons no fotossistema II, interferindo na proteína D1.", target:"Proteína D1 do fotossistema II (sítio Serine 264 / QB)", chemicalGroup:"Triazinonas",
+      weedStages:["Pré-emergência","Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas"]
+    },
+    {
+      id:"mesotrione", name:"Mesotriona", aliases:["mesotrione"],
+      hrac:"27", mechanism:"Inibição da HPPD, reduzindo a formação de plastoquinona e carotenoides e causando branqueamento.", target:"4-hidroxifenilpiruvato dioxigenase (HPPD)", chemicalGroup:"Tricetonas",
+      weedStages:["Pré-emergência","Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas"]
+    },
+    {
+      id:"nicosulfuron", name:"Nicossulfurom", aliases:["nicosulfuron"],
+      hrac:"2", mechanism:"Inibição da ALS, interrompendo a síntese dos aminoácidos de cadeia ramificada.", target:"Acetolactato sintase (ALS/AHAS)", chemicalGroup:"Sulfonilureias",
+      weedStages:["Pós-emergência"], spectrum:["Folhas estreitas","Folhas largas"]
+    },
+    {
+      id:"isoxaflutole", name:"Isoxaflutol", aliases:["isoxaflutole"],
+      hrac:"27", mechanism:"Inibição da HPPD, reduzindo a síntese de carotenoides e provocando branqueamento de tecidos.", target:"4-hidroxifenilpiruvato dioxigenase (HPPD)", chemicalGroup:"Isoxazóis",
+      weedStages:["Pré-emergência","Pós-emergência inicial"], spectrum:["Folhas largas","Folhas estreitas"]
+    },
+    {
+      id:"tembotrione", name:"Tembotriona", aliases:["tembotrione"],
+      hrac:"27", mechanism:"Inibição da HPPD, comprometendo a produção de carotenoides e a proteção da clorofila.", target:"4-hidroxifenilpiruvato dioxigenase (HPPD)", chemicalGroup:"Tricetonas",
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas"]
+    },
+    {
+      id:"diuron", name:"Diurom", aliases:["diuron"],
+      hrac:"7", mechanism:"Inibição do transporte de elétrons no fotossistema II, com ligação ao sítio da proteína D1.", target:"Proteína D1 do fotossistema II (sítio Histidine 215 / QB)", chemicalGroup:"Fenilureias",
+      weedStages:["Pré-emergência"], spectrum:["Folhas largas","Folhas estreitas"],
+      physicochemicalSource:"https://sitem.herts.ac.uk/aeru/iupac/Reports/260.htm",
+      physicochemical:{
+        solubility:{value:"35,6",unit:"mg/L",conditions:"20 °C; pH 7",interpretation:"Moderada (PPDB)",consequence:"Dissolução intermediária em água na condição de referência. A possibilidade de transporte depende também da sorção e da persistência."},
+        logKow:{value:"2,87",unit:"Log P",conditions:"pH 7; 20 °C",interpretation:"Lipofilicidade intermediária (PPDB)",consequence:"Indica partição relativa para a fase orgânica; não substitui medidas de Koc ou estudos específicos de sorção."},
+        pKa:{value:"Não aplicável",unit:"",conditions:"PPDB informa ausência de dissociação",interpretation:"Não ionizável nas condições reportadas",consequence:"A interpretação por pH/pKa não se aplica como para ácidos ou bases ionizáveis."}
+      }
+    },
+    {
+      id:"hexazinone", name:"Hexazinona", aliases:["hexazinone"],
+      hrac:"5", mechanism:"Inibição do transporte de elétrons no fotossistema II, interferindo na proteína D1.", target:"Proteína D1 do fotossistema II (sítio Serine 264 / QB)", chemicalGroup:"Triazinonas",
+      weedStages:["Pré-emergência","Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas"]
+    },
+    {
+      id:"tebuthiuron", name:"Tebutiurom", aliases:["tebuthiuron"],
+      hrac:"7", mechanism:"Inibição do transporte de elétrons no fotossistema II, interferindo na proteína D1.", target:"Proteína D1 do fotossistema II (sítio Histidine 215 / QB)", chemicalGroup:"Ureias substituídas",
+      weedStages:["Pré-emergência"], spectrum:["Folhas largas","Folhas estreitas"]
+    },
+    {
+      id:"amicarbazone", name:"Amicarbazona", aliases:["amicarbazone"],
+      hrac:"5", mechanism:"Inibição do transporte de elétrons no fotossistema II, interferindo na proteína D1.", target:"Proteína D1 do fotossistema II (sítio Serine 264 / QB)", chemicalGroup:"Triazolinonas",
+      weedStages:["Pré-emergência","Pós-emergência inicial"], spectrum:["Folhas largas","Folhas estreitas"]
+    },
+    {
+      id:"metsulfuron", name:"Metsulfurom-metílico", aliases:["metsulfuron-methyl","metsulfurom metilico"],
+      hrac:"2", mechanism:"Inibição da ALS, interrompendo a síntese dos aminoácidos de cadeia ramificada.", target:"Acetolactato sintase (ALS/AHAS)", chemicalGroup:"Sulfonilureias",
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas"]
+    },
+    {
+      id:"pyroxasulfone", name:"Piroxasulfona", aliases:["pyroxasulfone"],
+      hrac:"15", mechanism:"Inibição da síntese de ácidos graxos de cadeia muito longa, afetando o desenvolvimento de plântulas.", target:"Alongamento de ácidos graxos de cadeia muito longa (VLCFA)", chemicalGroup:"Isoxazolinas",
+      weedStages:["Pré-emergência"], spectrum:["Folhas largas","Folhas estreitas"]
+    }
+  ];
+
+  function normalize(value) {
+    return String(value == null ? "" : value)
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim()
+      .replace(/\s+/g, " ");
+  }
+
+  function find(name) {
+    const query = normalize(name);
+    if (!query) return null;
+    for (const ingredient of ingredients) {
+      const names = [ingredient.name].concat(ingredient.aliases || []);
+      for (const alias of names) {
+        const candidate = normalize(alias);
+        if (candidate && (query === candidate || query.indexOf(candidate + " ") === 0)) return ingredient;
+      }
+    }
+    return null;
+  }
+
+  const database = { version:"2026-12-20", sources:sources, ingredients:ingredients, normalize:normalize, find:find };
+  root.WEEDLAB_HERBICIDE_DATABASE = database;
+  if (typeof module !== "undefined" && module.exports) module.exports = database;
+})(typeof window !== "undefined" ? window : globalThis);

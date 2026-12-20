@@ -36,7 +36,8 @@
       "xlsx/**",
       "assets/weedlab.ico",
       "assets/weedlab.svg",
-      "assets/vassourinha-dashboard.webp"
+      "assets/vassourinha-dashboard.webp",
+      "herbicide-database.js"
     ],
     "win": {
       "target": "portable",
