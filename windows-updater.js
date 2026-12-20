@@ -256,12 +256,12 @@ function createWindowsUpdater({ app }) {
       '-File',
       scriptPath,
     ], { detached: true, stdio: 'ignore', windowsHide: true });
+    child.once('spawn', () => setTimeout(() => app.quit(), 700));
     child.once('error', error => {
       try { fs.rmSync(scriptPath, { force: true }); } catch {}
       console.error('Não foi possível iniciar o atualizador externo:', error);
     });
     child.unref();
-    setTimeout(() => app.quit(), 700);
     return { restarting: true, version: availableManifest ? availableManifest.version : '' };
   }
 
