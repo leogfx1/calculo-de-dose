@@ -248,21 +248,25 @@ function createWindowsUpdater({ app }) {
     });
     fs.writeFileSync(scriptPath, script, 'utf8');
 
-    const child = spawn('powershell.exe', [
-      '-NoProfile',
-      '-NonInteractive',
-      '-ExecutionPolicy',
-      'Bypass',
-      '-File',
-      scriptPath,
-    ], { detached: true, stdio: 'ignore', windowsHide: true });
-    child.once('spawn', () => setTimeout(() => app.quit(), 700));
-    child.once('error', error => {
-      try { fs.rmSync(scriptPath, { force: true }); } catch {}
-      console.error('Não foi possível iniciar o atualizador externo:', error);
+    return new Promise((resolve, reject) => {
+      const child = spawn('powershell.exe', [
+        '-NoProfile',
+        '-NonInteractive',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-File',
+        scriptPath,
+      ], { detached: true, stdio: 'ignore', windowsHide: true });
+      child.once('spawn', () => {
+        child.unref();
+        setTimeout(() => app.quit(), 700);
+        resolve({ restarting: true, version: availableManifest ? availableManifest.version : '' });
+      });
+      child.once('error', error => {
+        try { fs.rmSync(scriptPath, { force: true }); } catch {}
+        reject(new Error('Não foi possível iniciar o atualizador do Windows: ' + error.message));
+      });
     });
-    child.unref();
-    return { restarting: true, version: availableManifest ? availableManifest.version : '' };
   }
 
   return { check, download, install };
