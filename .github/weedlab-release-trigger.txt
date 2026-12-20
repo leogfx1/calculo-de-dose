@@ -1,1 +1,1 @@
-ATUALIZAÇÃO DE TESTE 2.1.11 — validar detecção, exibição do aviso, download e instalação pelo atualizador automático do Windows. Nenhuma alteração funcional nos cálculos ou nos dados do usuário.
+ATUALIZAÇÃO DE TESTE 2.1.11 — teste de detecção do atualizador: confirmar se a versão instalada identifica a nova versão e exibe o botão/aviso de atualização. Sem alterações nos cálculos ou nos dados do usuário.
