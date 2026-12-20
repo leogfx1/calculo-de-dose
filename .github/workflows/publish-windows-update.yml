@@ -1,0 +1,87 @@
+name: Publish WeedLab Windows Update
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Nova versão sem prefixo v (ex.: 2.1.1)"
+        required: true
+        type: string
+        default: "2.1.1"
+      notes:
+        description: "Notas da versão exibidas dentro do aplicativo"
+        required: true
+        type: string
+        default: "Melhorias e correções."
+
+permissions:
+  contents: read
+
+jobs:
+  publish-windows-update:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validar e definir versão
+        shell: pwsh
+        env:
+          WEEDLAB_VERSION: \${{ inputs.version }}
+        run: |
+          node -e "const fs=require('fs'); const p=require('./package.json'); const u=require('./update-utils'); if(!u.isNewerVersion(process.env.WEEDLAB_VERSION,p.version)) throw new Error('A nova versão precisa ser maior que a versão atual do código.'); p.version=process.env.WEEDLAB_VERSION; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');"
+
+      - name: Instalar dependências
+        run: npm install --no-audit --no-fund
+
+      - name: Testar aplicativo
+        run: npm test
+
+      - name: Compilar EXE portátil
+        run: npm run dist
+
+      - name: Gerar manifesto e hash
+        shell: pwsh
+        env:
+          RELEASE_NOTES: \${{ inputs.notes }}
+        run: |
+          $version = node -p "require('./package.json').version"
+          $exe = Join-Path $PWD 'dist\WeedLab.exe'
+          if (-not (Test-Path $exe)) { throw 'WeedLab.exe não foi gerado.' }
+          $item = Get-Item $exe
+          if ($item.Length -lt 10000000) { throw 'O executável parece incompleto.' }
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          $manifest = @{
+            version = $version
+            notes = $env:RELEASE_NOTES
+            publishedAt = (Get-Date).ToUniversalTime().ToString('o')
+            assetName = 'WeedLab.exe'
+            assetUrl = "https://github.com/leogfx1/weedlab-updates/releases/download/v$version/WeedLab.exe"
+            sha256 = $hash
+            size = $item.Length
+          } | ConvertTo-Json -Depth 4
+          Set-Content -Path latest.json -Value $manifest -Encoding utf8
+          Write-Host "Versão: $version"
+          Write-Host "Tamanho: $($item.Length)"
+          Write-Host "SHA256: $hash"
+
+      - name: Publicar Release no canal público
+        shell: pwsh
+        env:
+          GH_TOKEN: \${{ secrets.WEEDLAB_RELEASE_TOKEN }}
+          RELEASE_NOTES: \${{ inputs.notes }}
+        run: |
+          if (-not $env:GH_TOKEN) { throw 'Configure o secret WEEDLAB_RELEASE_TOKEN antes de publicar.' }
+          $version = node -p "require('./package.json').version"
+          $tag = "v$version"
+          gh release create $tag "dist/WeedLab.exe" "latest.json" \`
+            --repo "leogfx1/weedlab-updates" \`
+            --title "WeedLab $version" \`
+            --notes "$env:RELEASE_NOTES" \`
+            --latest
