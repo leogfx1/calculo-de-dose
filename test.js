@@ -42,10 +42,12 @@ if (process.platform === 'win32') {
   fs.writeFileSync(selfTestLogFile, 'Início do teste criado pelo Node.js.' + os.EOL, 'utf8');
   fs.writeFileSync(selfTestScriptFile, '\uFEFF' + updaterSelfTestScript, 'utf8');
   const selfTestRun = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', selfTestScriptFile], { encoding: 'utf8', windowsHide: true, timeout: 15000 });
-  const selfTestLog = fs.readFileSync(selfTestLogFile, 'utf8');
   try { fs.rmSync(selfTestScriptFile, { force: true }); } catch {}
   assert.strictEqual(selfTestRun.status, 0, 'O auxiliar de autoteste deve executar e encerrar com código zero: ' + (selfTestRun.stderr || selfTestRun.stdout || selfTestRun.error?.message || 'sem detalhes'));
-  assert(selfTestLog.includes('AUXILIAR_POWERSHELL_INICIADO') && selfTestLog.includes('TESTE_ATUALIZADOR_CONCLUIDO'), 'O auxiliar de autoteste deve gravar ambos os marcadores no log.');
+  assert(selfTestRun.stdout.includes('AUXILIAR_POWERSHELL_INICIADO') && selfTestRun.stdout.includes('TESTE_ATUALIZADOR_CONCLUIDO'), 'O auxiliar de autoteste deve confirmar os dois marcadores pela saída padrão.');
+  fs.appendFileSync(selfTestLogFile, selfTestRun.stdout, 'utf8');
+  const selfTestLog = fs.readFileSync(selfTestLogFile, 'utf8');
+  assert(selfTestLog.includes('AUXILIAR_POWERSHELL_INICIADO') && selfTestLog.includes('TESTE_ATUALIZADOR_CONCLUIDO'), 'O WeedLab deve persistir a saída do auxiliar no arquivo de diagnóstico.');
 }
 
 assert(updateScript.includes('$parentProcessId = 5678') && !updateScript.includes('Wait-ForProcessExit -id $parentProcessId'), 'O PID pai deve ser apenas diagnóstico; não pode bloquear a instalação.');

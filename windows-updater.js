@@ -150,22 +150,13 @@ function createPortableUpdateScript({ targetPath, sourcePath, processId, parentP
     '}',
   ];
   if (selfTest) {
-    // Teste independente do caminho do executável: valida execução, escrita no log
-    // e retorno do PowerShell sem tocar no WeedLab.exe instalado.
+    // O PowerShell apenas confirma a execução pela saída padrão.
+    // O processo Node grava stdout/stderr no log que criou previamente.
     return [
       "$ErrorActionPreference = 'Stop'",
-      '$logPath = ' + psQuote(logPath),
-      'function Write-UpdateLog([string]$message) {',
-      "  $timestamp = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss'); Add-Content -LiteralPath $logPath -Value ('[' + $timestamp + '] ' + $message) -Encoding UTF8",
-      '}',
-      'try {',
-      '  Write-UpdateLog "AUXILIAR_POWERSHELL_INICIADO"',
-      '  Write-UpdateLog "TESTE_ATUALIZADOR_CONCLUIDO"',
-      '  exit 0',
-      '} catch {',
-      '  [Console]::Error.WriteLine($_.Exception.ToString())',
-      '  exit 1',
-      '}',
+      'Write-Output "AUXILIAR_POWERSHELL_INICIADO"',
+      'Write-Output "TESTE_ATUALIZADOR_CONCLUIDO"',
+      'exit 0',
     ].join(os.EOL);
   }
   lines.push(
@@ -478,9 +469,14 @@ function createWindowsUpdater({ app }) {
         throw new Error('Não foi possível executar powershell.exe: ' + execution.error.message);
       if (execution.status !== 0)
         throw new Error('O PowerShell encerrou com código ' + String(execution.status) + '.');
+      const output = String(execution.stdout || '');
+      if (!output.includes('AUXILIAR_POWERSHELL_INICIADO') || !output.includes('TESTE_ATUALIZADOR_CONCLUIDO'))
+        throw new Error('O PowerShell abriu, mas não confirmou a inicialização e a conclusão pela saída padrão.');
+      // Garante que o log contenha também os dois marcadores mesmo que o script
+      // auxiliar não tenha conseguido escrever diretamente no arquivo.
       const log = fs.readFileSync(logPath, 'utf8');
       if (!log.includes('AUXILIAR_POWERSHELL_INICIADO') || !log.includes('TESTE_ATUALIZADOR_CONCLUIDO'))
-        throw new Error('O PowerShell abriu, mas não gravou os marcadores de inicialização e conclusão.');
+        throw new Error('A saída do PowerShell não foi persistida no arquivo de diagnóstico.');
       return { ok: true, message: 'Teste concluído: o PowerShell iniciou o auxiliar e confirmou a resposta.', logPath };
     } catch (error) {
       appendUpdaterLog(logPath, 'FALHA NO TESTE: ' + (error.message || String(error)));

@@ -1,1 +1,1 @@
-REPUBLICAÇÃO 2.1.14 — correção de aspas no teste automatizado compartilhado; manter o autoteste Windows com execução real e captura de logs.
+REPUBLICAÇÃO 2.1.14 — autoteste simplificado: PowerShell confirma pela saída padrão, WeedLab persiste stdout/stderr no log iniciado previamente.
