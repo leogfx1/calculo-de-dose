@@ -1,1 +1,1 @@
-PUBLICAÇÃO 2.1.20 — versão de teste para validar o fluxo completo de atualização automática a partir da 2.1.19 com auxiliar nativo Windows.
+WeedLab 2.1.21 — adiciona fichas técnicas individuais para os ingredientes ativos cadastrados, com grupo HRAC atual, mecanismo de ação, grupo químico, época de aplicação, espectro de controle e propriedades físico-químicas quando disponíveis. Em misturas, as informações são apresentadas separadamente para cada ingrediente ativo. Inclui ajustes e correções nos testes da funcionalidade.
