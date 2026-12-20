@@ -1,6 +1,6 @@
 {
   "name": "weedlab",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "description": "Pesquisa e experimentação em plantas daninhas",
   "author": "leogfx1",
   "main": "main.js",
@@ -29,6 +29,8 @@
     "files": [
       "main.js",
       "preload.js",
+      "windows-updater.js",
+      "update-utils.js",
       "core.js",
       "index.html",
       "xlsx/**",
