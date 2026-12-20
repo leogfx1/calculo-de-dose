@@ -1,1 +1,1 @@
-Diagnóstico aprimorado do atualizador automático do Windows. A saída padrão e de erro do PowerShell é gravada diretamente no log, sem manter pipes ligados ao processo principal; o script auxiliar é salvo em UTF-8 com BOM e passa por validação de sintaxe no Windows. Sem alterações nos cálculos ou nos dados do usuário.
+ATUALIZAÇÃO DE TESTE 2.1.11 — validar detecção, exibição do aviso, download e instalação pelo atualizador automático do Windows. Nenhuma alteração funcional nos cálculos ou nos dados do usuário.
