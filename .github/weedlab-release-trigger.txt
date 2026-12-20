@@ -1,1 +1,1 @@
-Melhoria de interface: acesso às atualizações movido para o rodapé da barra lateral, removendo o painel da tela Início. Mantida a verificação automática na inicialização.
+Correção do atualizador portátil: handshake com PowerShell antes de fechar o app, substituição baseada no desbloqueio real do .exe (sem espera pelo PID pai), verificação SHA-256 após instalação, confirmação de que a nova versão permanece aberta e restauração automática em caso de falha.
