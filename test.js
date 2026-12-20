@@ -74,7 +74,9 @@ assert(windowsUpdaterSource.includes("crypto.createHash('sha256')") && windowsUp
 assert(preloadSource.includes("ipcRenderer.invoke('updates:check')") && preloadSource.includes("ipcRenderer.invoke('updates:download')") && preloadSource.includes("ipcRenderer.invoke('updates:install')"), 'O preload deve expor as três ações controladas de atualização.');
 assert(updaterMainSource.includes("ipcMain.handle('updates:check'") && updaterMainSource.includes("ipcMain.handle('updates:download'") && updaterMainSource.includes("ipcMain.handle('updates:install'"), 'O processo principal deve atender às três etapas da atualização.');
 assert(updateWorkflow.includes('WEEDLAB_RELEASE_TOKEN') && updateWorkflow.includes('latest.json') && updateWorkflow.includes('weedlab-updates'), 'A workflow deve publicar executável e manifesto no canal público.');
-assert(JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')).version === '2.1.1', 'A versão-base com atualizador deve ser 2.1.1.');
+const packageConfig = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8'));
+assert.strictEqual(packageConfig.version, '2.1.2', 'A versão corrigida com atualizador deve ser 2.1.2.');
+assert(packageConfig.build.files.includes('windows-updater.js') && packageConfig.build.files.includes('update-utils.js'), 'O empacotamento do Windows deve incluir os dois módulos importados pelo atualizador.');
 
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 
