@@ -67,12 +67,12 @@ assert(mobileXlsxBuffer && (Buffer.isBuffer(mobileXlsxBuffer) || mobileXlsxBuffe
 
 const windowsUpdaterSource = fs.readFileSync(path.join(__dirname, 'windows-updater.js'), 'utf8');
 const preloadSource = fs.readFileSync(path.join(__dirname, 'preload.js'), 'utf8');
-const mainSource = fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8');
+const updaterMainSource = fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8');
 const updateWorkflow = fs.readFileSync(path.join(__dirname, '.github', 'workflows', 'publish-windows-update.yml'), 'utf8');
 assert(windowsUpdaterSource.includes('PORTABLE_EXECUTABLE_FILE') && windowsUpdaterSource.includes('WeedLab-update.log'), 'O atualizador deve localizar o executável portátil e registrar falhas do auxiliar.');
 assert(windowsUpdaterSource.includes("crypto.createHash('sha256')") && windowsUpdaterSource.includes('createPortableUpdateScript'), 'O atualizador deve conferir integridade e utilizar o auxiliar externo do Windows.');
 assert(preloadSource.includes("ipcRenderer.invoke('updates:check')") && preloadSource.includes("ipcRenderer.invoke('updates:download')") && preloadSource.includes("ipcRenderer.invoke('updates:install')"), 'O preload deve expor as três ações controladas de atualização.');
-assert(mainSource.includes("ipcMain.handle('updates:check'") && mainSource.includes("ipcMain.handle('updates:download'") && mainSource.includes("ipcMain.handle('updates:install'"), 'O processo principal deve atender às três etapas da atualização.');
+assert(updaterMainSource.includes("ipcMain.handle('updates:check'") && updaterMainSource.includes("ipcMain.handle('updates:download'") && updaterMainSource.includes("ipcMain.handle('updates:install'"), 'O processo principal deve atender às três etapas da atualização.');
 assert(updateWorkflow.includes('WEEDLAB_RELEASE_TOKEN') && updateWorkflow.includes('latest.json') && updateWorkflow.includes('weedlab-updates'), 'A workflow deve publicar executável e manifesto no canal público.');
 assert(JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')).version === '2.1.1', 'A versão-base com atualizador deve ser 2.1.1.');
 
