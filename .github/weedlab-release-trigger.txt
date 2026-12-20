@@ -1,1 +1,1 @@
-Correção do atualizador portátil: handshake com PowerShell antes de fechar o app, substituição baseada no desbloqueio real do .exe (sem espera pelo PID pai), verificação SHA-256 após instalação, confirmação de que a nova versão permanece aberta e restauração automática em caso de falha.
+Atualização rápida de teste do atualizador automático (2.1.8): pacote sem mudanças funcionais, destinado a validar a detecção, o download, a substituição do WeedLab.exe e a reinicialização a partir da versão 2.1.7.
