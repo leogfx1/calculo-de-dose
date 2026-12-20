@@ -302,6 +302,10 @@ ipcMain.handle('updates:install', async () => {
   try { return await windowsUpdater.install(); }
   catch (error) { return { error: error.message || 'Não foi possível instalar a atualização.' }; }
 });
+ipcMain.handle('updates:test', async () => {
+  try { return await windowsUpdater.test(); }
+  catch (error) { return { ok: false, message: error.message || 'Não foi possível testar o atualizador.' }; }
+});
 
 ipcMain.on('preview', (e, f) => {
   try { e.returnValue = core.treatment(f.treatment || 'prévia', f.volume, f.products); } catch { e.returnValue = null; }
