@@ -1,1 +1,1 @@
-Correção do empacotamento do atualizador do Windows: inclusão dos módulos necessários no executável portátil.
+Correção do empacotamento do atualizador do Windows: inclusão dos módulos necessários no executável portátil. Publicação repetida após correção da automação.
