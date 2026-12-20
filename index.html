@@ -71,10 +71,19 @@ html[data-theme="dark"] .home-hero{background-image:linear-gradient(90deg,#12172
 .ingredient-info-note{margin-top:9px;padding:9px 11px;border:1px solid var(--line);background:var(--surface-2);border-radius:9px;font-size:10px;line-height:1.5}
 .ingredient-info-caveat,.ingredient-info-physical-note{font-size:9px;line-height:1.5;color:var(--muted2);margin-top:9px}
 .ingredient-info-physchem{border:0;border-radius:0;padding:0;margin:0;background:transparent}
-.ingredient-info-physchem summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-top:1px solid var(--line-soft);cursor:pointer;font-size:9px;font-weight:800;letter-spacing:.08em;color:var(--muted2)}
+.ingredient-info-physchem summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:11px;background:var(--surface-2);cursor:pointer;text-align:left;color:var(--text);transition:background .15s,border-color .15s}
 .ingredient-info-physchem summary::-webkit-details-marker{display:none}
-.ingredient-info-physchem summary:after{content:'⌄';font-size:17px;color:var(--muted2);margin-left:auto}
-.ingredient-info-physchem[open] summary:after{content:'⌃'}
+.ingredient-info-physchem summary:hover{background:var(--surface-3);border-color:var(--blue)}
+.ingredient-info-physchem summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.ingredient-info-physchem-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ingredient-info-physchem-title{font-size:10px;font-weight:750;letter-spacing:.04em;color:var(--text)}
+.ingredient-info-physchem-hint{font-size:9px;font-weight:450;letter-spacing:0;color:var(--muted);line-height:1.4}
+.ingredient-info-physchem-action{display:inline-flex;align-items:center;gap:7px;flex:none;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--blue);font-size:10px;font-weight:700;white-space:nowrap}
+.ingredient-info-physchem-action .when-open{display:none}
+.ingredient-info-physchem[open] .ingredient-info-physchem-action .when-closed{display:none}
+.ingredient-info-physchem[open] .ingredient-info-physchem-action .when-open{display:inline}
+.ingredient-info-physchem-chevron{display:inline-block;font-size:15px;line-height:1;transition:transform .15s}
+.ingredient-info-physchem[open] .ingredient-info-physchem-chevron{transform:rotate(180deg)}
 .ingredient-info-properties{border-top:0}
 .ingredient-property-row{display:grid;grid-template-columns:155px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line-soft)}
 .ingredient-property-label{font-size:10px;font-weight:700;color:var(--text)}
@@ -1293,7 +1302,7 @@ function activeIngredientInfoModal(){
     '<section class="ingredient-info-section"><div class="ingredient-info-section-title">ÉPOCA DE APLICAÇÃO</div><div class="ingredient-info-line"><b>Plantas daninhas</b><div class="ingredient-info-tags">'+badgeList(info.weedStages,'stage')+'</div></div><div class="ingredient-info-line"><b>Espectro de controle</b><div class="ingredient-info-tags">'+badgeList(info.spectrum,'spectrum')+'</div></div>'+(info.applicationNote?'<div class="ingredient-info-note">'+esc(info.applicationNote)+'</div>':'')+'<div class="ingredient-info-caveat">Perfil geral do ingrediente ativo. O uso efetivo depende da cultura, formulação, dose, espécie-alvo e bula do produto registrado.</div></section>'+
     '<section class="ingredient-info-section"><div class="ingredient-info-section-title">MECANISMO DE AÇÃO</div><div class="ingredient-info-fact"><b>Alvo bioquímico</b><span class="ingredient-info-fact-value">'+esc(info.target)+'</span></div><div class="ingredient-info-mechanism">'+esc(info.mechanism)+'</div></section>'+
     '<section class="ingredient-info-section"><div class="ingredient-info-section-title">GRUPO QUÍMICO</div><div class="ingredient-info-chemical">'+esc(info.chemicalGroup)+'</div></section>'+
-    '<details class="ingredient-info-physchem"><summary><span>PROPRIEDADES FÍSICO-QUÍMICAS</span></summary><div class="ingredient-info-properties">'+propertyRows+'</div><div class="ingredient-info-physical-note">Os valores são apresentados com a condição experimental e a fonte disponíveis. A ausência de um valor significa que ele ainda não foi validado para esta ficha; não representa valor zero.</div></details>'+
+    '<details class="ingredient-info-physchem"><summary><span class="ingredient-info-physchem-copy"><span class="ingredient-info-physchem-title">PROPRIEDADES FÍSICO-QUÍMICAS</span><span class="ingredient-info-physchem-hint">Solubilidade, pressão de vapor, Log Kow, pKa e Koc.</span></span><span class="ingredient-info-physchem-action"><span class="when-closed">Ver propriedades</span><span class="when-open">Ocultar propriedades</span><span class="ingredient-info-physchem-chevron" aria-hidden="true">⌄</span></span></summary><div class="ingredient-info-properties">'+propertyRows+'</div><div class="ingredient-info-physical-note">Os valores são apresentados com a condição experimental e a fonte disponíveis. A ausência de um valor significa que ele ainda não foi validado para esta ficha; não representa valor zero.</div></details>'+
     references+
     '<div class="modalactions"><button class="primary" onclick="closeActiveIngredientInfo()">Fechar</button></div>'+
     '</div></div>';

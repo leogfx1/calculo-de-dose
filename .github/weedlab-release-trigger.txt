@@ -1,1 +1,1 @@
-WeedLab 2.1.23 — simplifica as fichas técnicas: remove a linha de classificação HRAC e apresenta o alvo bioquímico e a explicação do mecanismo em blocos verticais, sem alinhamento em lados opostos. Também ajusta a coluna de concentração: ingrediente único exibe apenas a concentração; misturas identificam cada ingrediente e seu valor.
+WeedLab 2.1.24 — torna intuitiva a seção de propriedades físico-químicas: o controle agora apresenta uma aparência de botão, explica quais dados estão disponíveis e alterna entre “Ver propriedades” e “Ocultar propriedades”.
