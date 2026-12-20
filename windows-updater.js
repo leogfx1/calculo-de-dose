@@ -227,6 +227,24 @@ function appendUpdaterLog(logPath, message) {
   } catch {}
 }
 
+function capturePowerShellOutput(stream, logPath, label) {
+  if (!stream) return;
+  stream.setEncoding('utf8');
+  let pending = '';
+  stream.on('data', chunk => {
+    pending += chunk;
+    const lines = pending.split(/\r?\n/);
+    pending = lines.pop() || '';
+    for (const line of lines) {
+      if (line.trim()) appendUpdaterLog(logPath, 'POWERSHELL ' + label + ': ' + line.trimEnd());
+    }
+  });
+  stream.on('end', () => {
+    if (pending.trim()) appendUpdaterLog(logPath, 'POWERSHELL ' + label + ': ' + pending.trimEnd());
+  });
+  stream.on('error', error => appendUpdaterLog(logPath, 'ERRO AO LER POWERSHELL ' + label + ': ' + error.message));
+}
+
 function waitForUpdaterReady(child, logPath, timeoutMs = 15000) {
   return new Promise((resolve, reject) => {
     let settled = false;
@@ -363,7 +381,10 @@ function createWindowsUpdater({ app }) {
         'Bypass',
         '-File',
         scriptPath,
-      ], { detached: true, stdio: 'ignore', windowsHide: true });
+      ], { detached: true, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+
+      capturePowerShellOutput(child.stdout, logPath, 'STDOUT');
+      capturePowerShellOutput(child.stderr, logPath, 'STDERR');
 
       child.once('error', error => {
         appendUpdaterLog(logPath, 'FALHA AO INICIAR POWERSHELL: ' + error.message);
