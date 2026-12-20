@@ -227,24 +227,6 @@ function appendUpdaterLog(logPath, message) {
   } catch {}
 }
 
-function capturePowerShellOutput(stream, logPath, label) {
-  if (!stream) return;
-  stream.setEncoding('utf8');
-  let pending = '';
-  stream.on('data', chunk => {
-    pending += chunk;
-    const lines = pending.split(/\r?\n/);
-    pending = lines.pop() || '';
-    for (const line of lines) {
-      if (line.trim()) appendUpdaterLog(logPath, 'POWERSHELL ' + label + ': ' + line.trimEnd());
-    }
-  });
-  stream.on('end', () => {
-    if (pending.trim()) appendUpdaterLog(logPath, 'POWERSHELL ' + label + ': ' + pending.trimEnd());
-  });
-  stream.on('error', error => appendUpdaterLog(logPath, 'ERRO AO LER POWERSHELL ' + label + ': ' + error.message));
-}
-
 function waitForUpdaterReady(child, logPath, timeoutMs = 15000) {
   return new Promise((resolve, reject) => {
     let settled = false;
@@ -374,17 +356,28 @@ function createWindowsUpdater({ app }) {
     fs.writeFileSync(scriptPath, script, 'utf8');
 
     return new Promise((resolve, reject) => {
-      const child = spawn('powershell.exe', [
-        '-NoProfile',
-        '-NonInteractive',
-        '-ExecutionPolicy',
-        'Bypass',
-        '-File',
-        scriptPath,
-      ], { detached: true, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
-
-      capturePowerShellOutput(child.stdout, logPath, 'STDOUT');
-      capturePowerShellOutput(child.stderr, logPath, 'STDERR');
+      let child;
+      try {
+        const stdoutFd = fs.openSync(logPath, 'a');
+        const stderrFd = fs.openSync(logPath, 'a');
+        try {
+          child = spawn('powershell.exe', [
+            '-NoProfile',
+            '-NonInteractive',
+            '-ExecutionPolicy',
+            'Bypass',
+            '-File',
+            scriptPath,
+          ], { detached: true, stdio: ['ignore', stdoutFd, stderrFd], windowsHide: true });
+        } finally {
+          fs.closeSync(stdoutFd);
+          fs.closeSync(stderrFd);
+        }
+      } catch (error) {
+        appendUpdaterLog(logPath, 'FALHA AO CRIAR PROCESSO POWERSHELL: ' + error.message);
+        reject(new Error('Não foi possível preparar o atualizador do Windows: ' + error.message + '. O arquivo de log está em ' + logPath));
+        return;
+      }
 
       child.once('error', error => {
         appendUpdaterLog(logPath, 'FALHA AO INICIAR POWERSHELL: ' + error.message);
