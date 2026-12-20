@@ -167,8 +167,9 @@ assert(curvePageMarkup.includes('<div id="curve-output-root">${curveResultsPanel
 assert(html.includes("const treatment=String(curve.treatment||'').trim();") && html.includes('return {id:makeCurveId(),treatment,product'), 'A identificação preenchida deve acompanhar os resultados calculados.');
 assert(html.includes('class="curve-result-treatment-tag"') && html.includes('${esc(record.treatment||\'—\')}'), 'Os resultados devem identificar o tratamento informado no marcador azul do tratamento.');
 assert(html.includes('function registerProductForCurve()'), 'O cadastro de produto pela tela da curva deve continuar disponível.');
-assert((html.match(/class="calc-help-fab"/g) || []).length === 2, 'A calculadora e a curva devem ter um botão de ajuda discreto.');
+assert((html.match(/class="calc-help-fab"/g) || []).length === 3, 'A calculadora, a curva e o conversor devem ter um botão de ajuda discreto cada.');
 assert(html.includes(`onclick="openCalculationHelp('calc')"`) && html.includes(`onclick="openCalculationHelp('curve')"`), 'Cada botão deve abrir a explicação correspondente à sua tela.');
+assert(html.includes(`onclick="openCalculationHelp('conversion')"`), 'O conversor deve abrir sua própria explicação.');
 
 assert(html.includes('.unified-calc{position:relative}') && html.includes('.unified-calc .calc-help-fab{position:absolute;top:0;right:0;bottom:auto;z-index:5;width:34px;height:34px}'), 'O botão de ajuda da calculadora normal deve permanecer no topo direito do formulário.');
 assert(html.includes('.curve-page{position:relative;display:flex;flex-direction:column;gap:12px}') && html.includes('.curve-page .calc-help-fab{position:absolute;top:0;right:0;bottom:auto;z-index:5;width:34px;height:34px}'), 'O botão de ajuda da curva deve ocupar a mesma posição superior da calculadora normal.');
