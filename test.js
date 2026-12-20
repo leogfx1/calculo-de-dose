@@ -1,5 +1,27 @@
 const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path'), vm = require('vm'), c = require('./core');
 const ExcelJS = require('exceljs-community');
+
+const updateUtils = require('./update-utils');
+const { createPortableUpdateScript } = require('./windows-updater');
+assert.strictEqual(updateUtils.compareVersions('2.1.1', '2.1.0'), 1, 'A comparação deve reconhecer uma versão mais nova.');
+assert.strictEqual(updateUtils.compareVersions('2.1.0', '2.1.1'), -1, 'A comparação deve reconhecer uma versão anterior.');
+assert.strictEqual(updateUtils.isNewerVersion('2.2.0', '2.1.1'), true, 'Uma versão maior deve ser considerada atualização.');
+assert.strictEqual(updateUtils.isNewerVersion('2.1.1', '2.1.1'), false, 'A mesma versão não deve gerar atualização.');
+assert.throws(() => updateUtils.parseVersion('v2.1.1'), /Versão inválida/, 'O manifesto deve usar versão sem prefixo v.');
+const exampleUpdateManifest = updateUtils.validateManifest({
+  version: '2.2.0',
+  notes: 'Melhorias e correções.',
+  assetName: 'WeedLab.exe',
+  assetUrl: 'https://github.com/leogfx1/weedlab-updates/releases/download/v2.2.0/WeedLab.exe',
+  sha256: 'a'.repeat(64),
+  size: 105000000,
+});
+assert.strictEqual(exampleUpdateManifest.version, '2.2.0');
+assert.throws(() => updateUtils.validateManifest({ ...exampleUpdateManifest, assetUrl: 'https://example.com/WeedLab.exe' }), /não é confiável/, 'O atualizador deve rejeitar endereços fora do canal público esperado.');
+assert.throws(() => updateUtils.validateManifest({ ...exampleUpdateManifest, sha256: 'invalid' }), /SHA-256 válido/, 'O atualizador deve validar o hash SHA-256.');
+const updateScript = createPortableUpdateScript({ targetPath: 'C:\\Apps\\WeedLab.exe', sourcePath: 'C:\\Temp\\update.exe', processId: 1234, logPath: 'C:\\Temp\\update.log' });
+assert(updateScript.includes('WeedLab.exe.previous') && updateScript.includes('Start-Process -FilePath $target'), 'O auxiliar de atualização deve guardar backup e reiniciar o WeedLab.');
+
 assert.strictEqual(c.assertUniqueTreatmentName('T2', [{ treatment: 'T1' }]), true, 'A identificação de um novo tratamento deve ser aceita.');
 
 const coreSource = fs.readFileSync(path.join(__dirname, 'core.js'), 'utf8');
@@ -42,7 +64,24 @@ const mobileTestTreatment = c.treatment('T1', '200', [{ name: 'Produto teste', f
 await c.exportXlsx([mobileTestTreatment], async buffer => { mobileXlsxBuffer = buffer; }, '100');
 assert(mobileXlsxBuffer && (Buffer.isBuffer(mobileXlsxBuffer) || mobileXlsxBuffer instanceof Uint8Array), 'A exportação móvel deve entregar o XLSX em memória ao adaptador Android.');
 
+
+const windowsUpdaterSource = fs.readFileSync(path.join(__dirname, 'windows-updater.js'), 'utf8');
+const preloadSource = fs.readFileSync(path.join(__dirname, 'preload.js'), 'utf8');
+const mainSource = fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8');
+const updateWorkflow = fs.readFileSync(path.join(__dirname, '.github', 'workflows', 'publish-windows-update.yml'), 'utf8');
+assert(windowsUpdaterSource.includes('PORTABLE_EXECUTABLE_FILE') && windowsUpdaterSource.includes('WeedLab-update.log'), 'O atualizador deve localizar o executável portátil e registrar falhas do auxiliar.');
+assert(windowsUpdaterSource.includes("crypto.createHash('sha256')") && windowsUpdaterSource.includes('createPortableUpdateScript'), 'O atualizador deve conferir integridade e utilizar o auxiliar externo do Windows.');
+assert(preloadSource.includes("ipcRenderer.invoke('updates:check')") && preloadSource.includes("ipcRenderer.invoke('updates:download')") && preloadSource.includes("ipcRenderer.invoke('updates:install')"), 'O preload deve expor as três ações controladas de atualização.');
+assert(mainSource.includes("ipcMain.handle('updates:check'") && mainSource.includes("ipcMain.handle('updates:download'") && mainSource.includes("ipcMain.handle('updates:install'"), 'O processo principal deve atender às três etapas da atualização.');
+assert(updateWorkflow.includes('WEEDLAB_RELEASE_TOKEN') && updateWorkflow.includes('latest.json') && updateWorkflow.includes('weedlab-updates'), 'A workflow deve publicar executável e manifesto no canal público.');
+assert(JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')).version === '2.1.1', 'A versão-base com atualizador deve ser 2.1.1.');
+
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+
+assert(html.includes('id="updates-button"') && html.includes('checkForAppUpdates(true)'), 'A barra superior deve oferecer acesso manual às atualizações.');
+assert(html.includes('function updateModalView()') && html.includes('Baixar atualização') && html.includes('Instalar e reiniciar'), 'A interface deve apresentar as etapas de download e instalação.');
+assert(html.includes('checkForAppUpdates(false)'), 'O aplicativo deve consultar atualizações ao iniciar.');
+
 const conversionStart = html.indexOf('function conversionPage(){');
 const conversionEnd = html.indexOf('\nfunction productModal(){', conversionStart);
 assert(conversionStart >= 0 && conversionEnd > conversionStart, 'A tela do conversor deve estar presente.');
