@@ -112,6 +112,7 @@ assert(html.includes('home-primary-tools') && html.includes('Ferramentas princip
 assert(html.includes('home-support-list') && html.includes('Conversor de dose') && html.includes('Produtos cadastrados'), 'A tela inicial deve separar ferramentas de apoio das ferramentas principais.');
 assert(html.includes('function homeRecentItems()') && html.includes('function openHomeRecent(type,id)'), 'A tela inicial deve listar e abrir trabalhos recentes salvos.');
 assert(html.includes('home-recent-item') && html.includes('Trabalhos recentes'), 'A tela inicial deve apresentar os trabalhos recentes com acesso direto.');
+assert(html.includes('onclick=\"openHomeRecent(&quot;') && html.includes('onclick=\"setPage(&quot;calc&quot;)\"'), 'Os cartões recentes devem usar parâmetros HTML seguros nos eventos inline.');
 assert(html.includes('home-tip') && html.includes('Ctrl + Enter') && html.includes('Ver atalhos'), 'A tela inicial deve mostrar dicas de uso e acesso à central de atalhos.');
 
 assert(herbicideDatabase.ingredients.length === 64, 'A base deve conter 60 ingredientes anteriores e mais quatro inibidores de PPO de nova geração.');

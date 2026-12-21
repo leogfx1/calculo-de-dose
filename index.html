@@ -1381,11 +1381,11 @@ function openHomeRecent(type,id){
 }
 function homeRecentMarkup(){
   const items=homeRecentItems();
-  if(!items.length)return '<div class="home-recent-empty"><div class="home-recent-empty-icon">'+icons.history+'</div><strong>Nenhum trabalho salvo ainda</strong><span>Seus protocolos, curvas e fichas aparecerão aqui para você continuar de onde parou.</span><button class="home-inline-link" type="button" onclick="setPage(\\'calc\\')">Começar um cálculo <span aria-hidden="true">→</span></button></div>';
+  if(!items.length)return '<div class="home-recent-empty"><div class="home-recent-empty-icon">'+icons.history+'</div><strong>Nenhum trabalho salvo ainda</strong><span>Seus protocolos, curvas e fichas aparecerão aqui para você continuar de onde parou.</span><button class="home-inline-link" type="button" onclick="setPage(&quot;calc&quot;)">Começar um cálculo <span aria-hidden="true">→</span></button></div>';
   return '<div class="home-recent-list">'+items.map(item=>{
     const icon=item.type==='application'?icons.bottle:item.type==='curve'?icons.curve:icons.evaluation;
     const tone=item.type==='application'?'i-blue':item.type==='curve'?'i-violet':'i-amber';
-    return '<button class="home-recent-item" type="button" onclick="openHomeRecent(\\''+item.type+'\\','+js(item.id)+')" aria-label="Abrir '+esc(item.title)+'">'+
+    return '<button class="home-recent-item" type="button" onclick="openHomeRecent(&quot;'+item.type+'&quot;,'+js(item.id)+')" aria-label="Abrir '+esc(item.title)+'">'+
       '<span class="home-recent-icon '+tone+'">'+icon+'</span>'+
       '<span class="home-recent-copy"><strong>'+esc(item.title)+'</strong><small>'+esc(item.meta)+' · '+esc(item.detail)+' · '+esc(homeRecentDate(item.dateValue))+'</small></span>'+
       '<span class="home-recent-arrow" aria-hidden="true">›</span></button>';
@@ -1401,12 +1401,12 @@ function home(){
     '</div></section>'+
     '<section class="home-lower-grid">'+
       '<div class="home-support"><div class="home-section-heading"><span class="home-heading-icon">'+icons.product+'</span><h2>Ferramentas de apoio</h2></div><div class="home-support-list">'+
-        '<button class="home-support-item" type="button" onclick="setPage(\\'conversion\\')"><span class="home-support-icon i-blue">'+icons.convert+'</span><span class="home-support-copy"><strong>Conversor de dose</strong><small>Converta ingrediente ativo em produto comercial.</small></span><span class="home-recent-arrow" aria-hidden="true">›</span></button>'+
-        '<button class="home-support-item" type="button" onclick="setPage(\\'products\\')"><span class="home-support-icon i-violet">'+icons.product+'</span><span class="home-support-copy"><strong>Produtos cadastrados</strong><small>Consulte produtos, formulações e ingredientes ativos.</small></span><span class="home-recent-arrow" aria-hidden="true">›</span></button>'+
+        '<button class="home-support-item" type="button" onclick="setPage(&quot;conversion&quot;)"><span class="home-support-icon i-blue">'+icons.convert+'</span><span class="home-support-copy"><strong>Conversor de dose</strong><small>Converta ingrediente ativo em produto comercial.</small></span><span class="home-recent-arrow" aria-hidden="true">›</span></button>'+
+        '<button class="home-support-item" type="button" onclick="setPage(&quot;products&quot;)"><span class="home-support-icon i-violet">'+icons.product+'</span><span class="home-support-copy"><strong>Produtos cadastrados</strong><small>Consulte produtos, formulações e ingredientes ativos.</small></span><span class="home-recent-arrow" aria-hidden="true">›</span></button>'+
       '</div></div>'+
-      '<div class="home-recent"><div class="home-section-heading home-recent-heading"><span class="home-heading-icon">'+icons.history+'</span><h2>Trabalhos recentes</h2><button type="button" class="home-inline-link" onclick="setPage(\\'history\\')">Ver todos <span aria-hidden="true">→</span></button></div>'+homeRecentMarkup()+'</div>'+
+      '<div class="home-recent"><div class="home-section-heading home-recent-heading"><span class="home-heading-icon">'+icons.history+'</span><h2>Trabalhos recentes</h2><button type="button" class="home-inline-link" onclick="setPage(&quot;history&quot;)">Ver todos <span aria-hidden="true">→</span></button></div>'+homeRecentMarkup()+'</div>'+
     '</section>'+
-    '<section class="home-tip"><span class="home-tip-icon" aria-hidden="true">i</span><div class="home-tip-copy"><strong>Dica de uso</strong><span>Ctrl + Enter adiciona tratamentos, Ctrl + S salva protocolos e F1 abre a ajuda.</span></div><button type="button" onclick="setPage(\\'help\\')">Ver atalhos <span aria-hidden="true">→</span></button></section>'+
+    '<section class="home-tip"><span class="home-tip-icon" aria-hidden="true">i</span><div class="home-tip-copy"><strong>Dica de uso</strong><span>Ctrl + Enter adiciona tratamentos, Ctrl + S salva protocolos e F1 abre a ajuda.</span></div><button type="button" onclick="setPage(&quot;help&quot;)">Ver atalhos <span aria-hidden="true">→</span></button></section>'+
   '</div>';
 }
 function liveResults(){
