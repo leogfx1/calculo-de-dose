@@ -733,6 +733,80 @@ html[data-theme="dark"] .home-hero .subtitle{color:var(--muted)}
 .help-note{margin-top:10px!important;font-size:9px!important;color:var(--muted2)!important}
 @media(max-width:760px){.help-grid,.help-lower-grid{grid-template-columns:1fr}.help-card{padding:14px}.help-shortcut{flex-wrap:wrap}}
 
+
+/* Tela inicial: hierarquia entre ferramentas, apoio e trabalhos recentes. */
+.home-dashboard{display:flex;flex-direction:column;gap:20px;max-width:1320px;margin:0 auto}
+.home-dashboard .home-hero{min-height:142px;margin:0;padding:23px 26px 21px;background-position:center,right 48%}
+.home-dashboard .home-hero-copy{max-width:70%}
+.home-dashboard .home-hero .eyebrow{margin:0 0 6px;font-size:9px;letter-spacing:1.15px;font-weight:800;color:var(--blue)}
+.home-dashboard .home-hero .title{font-size:26px;line-height:1.15}
+.home-dashboard .home-hero .subtitle{font-size:12px;max-width:680px;margin-top:7px;line-height:1.5}
+.home-section-heading{display:flex;align-items:center;gap:10px;min-width:0;margin:0 0 12px}
+.home-section-heading h2{font-size:15px;line-height:1.2;font-weight:760;letter-spacing:-.25px;margin:0}
+.home-heading-icon{width:30px;height:30px;display:grid;place-items:center;color:var(--blue);flex:none}
+.home-heading-icon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.home-primary-tools{grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.home-primary-tools .calc-tile{min-height:190px;padding:18px 19px 16px}
+.home-primary-tools .tiletitle{font-size:15px}
+.home-primary-tools .tiletext{font-size:11px;line-height:1.5;min-height:48px}
+.home-primary-tools .icon-tile{width:48px;height:48px}
+.home-lower-grid{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:20px;border-top:1px solid var(--line);padding-top:18px;align-items:stretch}
+.home-support,.home-recent{min-width:0}
+.home-support{padding-right:18px;border-right:1px solid var(--line)}
+.home-support-list{display:grid;gap:10px}
+.home-support-item{width:100%;min-height:76px;display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:13px;background:var(--surface);color:var(--text);cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
+.home-support-item:hover,.home-recent-item:hover{border-color:color-mix(in srgb,var(--blue) 42%,var(--line));background:var(--surface-2);transform:translateY(-1px)}
+.home-support-item:focus-visible,.home-recent-item:focus-visible,.home-tip button:focus-visible,.home-inline-link:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 28%,transparent);outline-offset:2px}
+.home-support-icon{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;flex:none}
+.home-support-icon svg,.home-recent-icon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.home-support-copy,.home-recent-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.home-support-copy strong,.home-recent-copy strong{font-size:12px;line-height:1.3;font-weight:740;overflow-wrap:anywhere}
+.home-support-copy small,.home-recent-copy small{font-size:10px;line-height:1.45;color:var(--muted);font-weight:450}
+.home-recent-heading{margin-bottom:12px}
+.home-recent-heading .home-inline-link{margin-left:auto}
+.home-inline-link{display:inline-flex;align-items:center;gap:6px;flex:none;padding:4px 0;border:0;background:transparent;color:var(--blue);font:700 10px "Segoe UI Variable","Segoe UI",Arial,sans-serif;cursor:pointer}
+.home-inline-link:hover{text-decoration:underline}
+.home-recent-list{display:grid;gap:8px}
+.home-recent-item{width:100%;min-height:62px;display:flex;align-items:center;gap:11px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
+.home-recent-icon{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;flex:none}
+.home-recent-icon svg{width:20px;height:20px}
+.home-recent-copy strong{font-size:11px}
+.home-recent-copy small{font-size:9px}
+.home-recent-arrow{font-size:22px;line-height:1;color:var(--muted2);flex:none;padding:0 3px}
+.home-recent-empty{min-height:154px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:7px;padding:17px 18px;border:1px dashed var(--line);border-radius:13px;background:var(--surface-2)}
+.home-recent-empty-icon{width:30px;height:30px;color:var(--muted)}
+.home-recent-empty-icon svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8}
+.home-recent-empty strong{font-size:12px}
+.home-recent-empty>span{font-size:10px;line-height:1.5;color:var(--muted);max-width:390px}
+.home-recent-empty .home-inline-link{margin-top:3px}
+.home-tip{display:flex;align-items:center;gap:12px;min-height:66px;padding:12px 16px;border-radius:13px;background:var(--blue-soft);color:var(--text)}
+.home-tip-icon{width:29px;height:29px;display:grid;place-items:center;flex:none;border:2px solid var(--blue);border-radius:50%;font-size:16px;font-weight:750;color:var(--blue)}
+.home-tip-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.home-tip-copy strong{font-size:11px}
+.home-tip-copy span{font-size:10px;color:var(--muted);line-height:1.45}
+.home-tip button{display:inline-flex;align-items:center;gap:6px;flex:none;padding:7px 0 7px 14px;border:0;border-left:1px solid color-mix(in srgb,var(--blue) 22%,transparent);background:transparent;color:var(--blue);font:700 10px "Segoe UI Variable","Segoe UI",Arial,sans-serif;cursor:pointer}
+html[data-theme="dark"] .home-tip{background:color-mix(in srgb,var(--blue) 13%,var(--surface))}
+@media(max-width:1050px){
+  .home-primary-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .home-lower-grid{grid-template-columns:1fr;gap:17px}
+  .home-support{padding-right:0;padding-bottom:16px;border-right:0;border-bottom:1px solid var(--line)}
+  .home-support-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:620px){
+  .home-dashboard{gap:15px}
+  .home-dashboard .home-hero{min-height:170px;padding:24px 18px}
+  .home-dashboard .home-hero-copy{max-width:96%}
+  .home-dashboard .home-hero .title{font-size:23px}
+  .home-dashboard .home-hero .subtitle{font-size:11px;max-width:88%}
+  .home-primary-tools{grid-template-columns:1fr}
+  .home-primary-tools .calc-tile{min-height:150px}
+  .home-primary-tools .tiletext{min-height:0}
+  .home-support-list{grid-template-columns:1fr}
+  .home-tip{align-items:flex-start;flex-wrap:wrap}
+  .home-tip-copy{flex-basis:calc(100% - 44px)}
+  .home-tip button{margin-left:41px;border-left:0;padding:2px 0 0}
+}
+
 </style>
 </head>
 <body>
@@ -1270,7 +1344,71 @@ function helpPage(){
     </div>`;
 }
 
-function home(){return `<section class="home-hero" aria-label="WeedLab — pesquisa e experimentação em plantas daninhas"><div class="home-hero-copy"><h1 class="title">Início</h1><div class="subtitle">Calcule doses, monte curvas dose-resposta, organize protocolos e registre avaliações experimentais.</div></div></section><div class="grid-main home-tools">${tile('i-blue','bottle','Cálculo de doses','Calcule quantidades por recipiente e organize tratamentos.',"setPage('calc')")}${tile('i-violet','curve','Curva dose-resposta','Gere sequências de doses e ajuste modelos de curva.',"setPage('curve')")}${tile('i-amber','evaluation','Ficha de avaliação','Registre avaliações por tratamento, época e repetição.',"setPage('evaluations')")}${tile('i-violet','convert','Conversor de dose','Converta ingrediente ativo em produto comercial.',"setPage('conversion')")}</div><div class="shortcut-heading"><div class="sectiontitle">Acesso rápido</div><div class="sectionhint">Consulte e organize seus dados</div></div><div class="shortcut-grid"><div class="card shortcut" role="button" tabindex="0" onclick="setPage('products')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setPage('products')}"><div class="icon-tile i-violet">${icons.product}</div><div class="shortcut-copy"><div class="shortcut-title">Produtos cadastrados</div><div class="shortcut-desc">Gerencie nome comercial, ingrediente ativo e formulação.</div></div><div class="arrow">→</div></div><div class="card shortcut" role="button" tabindex="0" onclick="setPage('history')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setPage('history')}"><div class="icon-tile i-blue">${icons.history}</div><div class="shortcut-copy"><div class="shortcut-title">Protocolos salvos</div><div class="shortcut-desc">Retome tratamentos e curvas anteriores.</div></div><div class="arrow">→</div></div></div>`}
+function homeRecentItems(){
+  const db=S?.db||{},items=[];
+  const add=(type,record,dateValue,title,detail,meta)=>{
+    if(!record||record.id==null)return;
+    const timestamp=dateValue?new Date(dateValue).getTime():0;
+    items.push({type,id:record.id,title:String(title||'Trabalho sem nome'),detail,meta,dateValue:timestamp});
+  };
+  (db.protocols||[]).forEach(record=>{
+    const count=(record.treatments||[]).length;
+    add('application',record,record.updatedAt||record.createdAt,record.name||'Protocolo de aplicação',count+' tratamento(s)','Protocolo de aplicação');
+  });
+  (db.curveProtocols||[]).forEach(record=>{
+    const count=(record.curves||[]).length;
+    add('curve',record,record.updatedAt||record.createdAt,record.name||'Protocolo de curva',count+' curva(s)','Curva dose-resposta');
+  });
+  (db.evaluationSheets||[]).forEach(record=>{
+    const context=[record.species,record.crop].filter(Boolean).join(' · ')||'Experimento';
+    add('evaluation',record,record.updatedAt||record.createdAt,record.title||'Ficha de avaliação',context,'Ficha de avaliação');
+  });
+  return items.sort((a,b)=>b.dateValue-a.dateValue).slice(0,3);
+}
+function homeRecentDate(timestamp){
+  if(!timestamp)return 'Data não informada';
+  const date=new Date(timestamp);
+  return Number.isNaN(date.getTime())?'Data não informada':date.toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'});
+}
+function openHomeRecent(type,id){
+  if(type==='evaluation'){openEvaluation(id);return}
+  if(type==='curve'){
+    historyTab='curves';expandedCurveProtocolId=id;expandedSavedCurveId=null;expandedProtocolId=null;
+  }else{
+    historyTab='application';expandedProtocolId=id;expandedCurveProtocolId=null;expandedSavedCurveId=null;
+  }
+  page='history';detailId=null;draw();
+}
+function homeRecentMarkup(){
+  const items=homeRecentItems();
+  if(!items.length)return '<div class="home-recent-empty"><div class="home-recent-empty-icon">'+icons.history+'</div><strong>Nenhum trabalho salvo ainda</strong><span>Seus protocolos, curvas e fichas aparecerão aqui para você continuar de onde parou.</span><button class="home-inline-link" type="button" onclick="setPage(\\'calc\\')">Começar um cálculo <span aria-hidden="true">→</span></button></div>';
+  return '<div class="home-recent-list">'+items.map(item=>{
+    const icon=item.type==='application'?icons.bottle:item.type==='curve'?icons.curve:icons.evaluation;
+    const tone=item.type==='application'?'i-blue':item.type==='curve'?'i-violet':'i-amber';
+    return '<button class="home-recent-item" type="button" onclick="openHomeRecent(\\''+item.type+'\\','+js(item.id)+')" aria-label="Abrir '+esc(item.title)+'">'+
+      '<span class="home-recent-icon '+tone+'">'+icon+'</span>'+
+      '<span class="home-recent-copy"><strong>'+esc(item.title)+'</strong><small>'+esc(item.meta)+' · '+esc(item.detail)+' · '+esc(homeRecentDate(item.dateValue))+'</small></span>'+
+      '<span class="home-recent-arrow" aria-hidden="true">›</span></button>';
+  }).join('')+'</div>';
+}
+function home(){
+  return '<div class="home-dashboard">'+
+    '<section class="home-hero" aria-label="WeedLab — pesquisa e experimentação em plantas daninhas"><div class="home-hero-copy"><div class="eyebrow">WEEDLAB</div><h1 class="title">Pesquisa e experimentação</h1><div class="subtitle">Ferramentas para cálculos, curvas dose-resposta e organização de avaliações experimentais.</div></div></section>'+
+    '<section class="home-primary-section" aria-labelledby="home-primary-title"><div class="home-section-heading"><span class="home-heading-icon">'+icons.product+'</span><h2 id="home-primary-title">Ferramentas principais</h2></div><div class="grid-main home-tools home-primary-tools">'+
+      tile('i-blue','bottle','Cálculo de doses','Prepare tratamentos e calcule quantidades para o recipiente escolhido.',"setPage('calc')")+
+      tile('i-violet','curve','Curva dose-resposta','Gere sequências de doses e ajuste modelos de curva.',"setPage('curve')")+
+      tile('i-amber','evaluation','Ficha de avaliação','Registre avaliações e prepare os dados para análise estatística.',"setPage('evaluations')")+
+    '</div></section>'+
+    '<section class="home-lower-grid">'+
+      '<div class="home-support"><div class="home-section-heading"><span class="home-heading-icon">'+icons.product+'</span><h2>Ferramentas de apoio</h2></div><div class="home-support-list">'+
+        '<button class="home-support-item" type="button" onclick="setPage(\\'conversion\\')"><span class="home-support-icon i-blue">'+icons.convert+'</span><span class="home-support-copy"><strong>Conversor de dose</strong><small>Converta ingrediente ativo em produto comercial.</small></span><span class="home-recent-arrow" aria-hidden="true">›</span></button>'+
+        '<button class="home-support-item" type="button" onclick="setPage(\\'products\\')"><span class="home-support-icon i-violet">'+icons.product+'</span><span class="home-support-copy"><strong>Produtos cadastrados</strong><small>Consulte produtos, formulações e ingredientes ativos.</small></span><span class="home-recent-arrow" aria-hidden="true">›</span></button>'+
+      '</div></div>'+
+      '<div class="home-recent"><div class="home-section-heading home-recent-heading"><span class="home-heading-icon">'+icons.history+'</span><h2>Trabalhos recentes</h2><button type="button" class="home-inline-link" onclick="setPage(\\'history\\')">Ver todos <span aria-hidden="true">→</span></button></div>'+homeRecentMarkup()+'</div>'+
+    '</section>'+
+    '<section class="home-tip"><span class="home-tip-icon" aria-hidden="true">i</span><div class="home-tip-copy"><strong>Dica de uso</strong><span>Ctrl + Enter adiciona tratamentos, Ctrl + S salva protocolos e F1 abre a ajuda.</span></div><button type="button" onclick="setPage(\\'help\\')">Ver atalhos <span aria-hidden="true">→</span></button></section>'+
+  '</div>';
+}
 function liveResults(){
   let result=null;
   try{result=api.preview({...F,products:F.products.slice()})}catch{}

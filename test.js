@@ -108,6 +108,12 @@ assert(packageConfig.build.extraResources.some(item => item.from === 'updater-he
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 const mainProcessSource = fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8');
 const herbicideDatabase = require('./herbicide-database');
+assert(html.includes('home-primary-tools') && html.includes('Ferramentas principais'), 'A tela inicial deve destacar as três ferramentas centrais.');
+assert(html.includes('home-support-list') && html.includes('Conversor de dose') && html.includes('Produtos cadastrados'), 'A tela inicial deve separar ferramentas de apoio das ferramentas principais.');
+assert(html.includes('function homeRecentItems()') && html.includes('function openHomeRecent(type,id)'), 'A tela inicial deve listar e abrir trabalhos recentes salvos.');
+assert(html.includes('home-recent-item') && html.includes('Trabalhos recentes'), 'A tela inicial deve apresentar os trabalhos recentes com acesso direto.');
+assert(html.includes('home-tip') && html.includes('Ctrl + Enter') && html.includes('Ver atalhos'), 'A tela inicial deve mostrar dicas de uso e acesso à central de atalhos.');
+
 assert(herbicideDatabase.ingredients.length === 64, 'A base deve conter 60 ingredientes anteriores e mais quatro inibidores de PPO de nova geração.');
 assert(herbicideDatabase.find('Halauxifen')?.id === 'halauxifen', 'Halauxifen deve ser reconhecido como forma abreviada de halauxifeno-metílico.');
 assert(herbicideDatabase.find('Halauxifeno')?.id === 'halauxifen', 'A variação em português Halauxifeno deve ser reconhecida.');
