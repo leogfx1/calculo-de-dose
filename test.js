@@ -113,7 +113,7 @@ assert(html.includes('home-support-list') && html.includes('Conversor de dose') 
 assert(html.includes('function homeRecentItems()') && html.includes('function openHomeRecent(type,id)'), 'A tela inicial deve listar e abrir trabalhos recentes salvos.');
 assert(html.includes('home-recent-item') && html.includes('Trabalhos recentes'), 'A tela inicial deve apresentar os trabalhos recentes com acesso direto.');
 assert(html.includes('onclick=\"openHomeRecent(&quot;') && html.includes('onclick=\"setPage(&quot;calc&quot;)\"'), 'Os cartões recentes devem usar parâmetros HTML seguros nos eventos inline.');
-assert(html.includes('home-tip') && html.includes('Ctrl + Enter') && html.includes('Ver atalhos'), 'A tela inicial deve mostrar dicas de uso e acesso à central de atalhos.');
+assert(!html.includes('home-tip') && !html.includes('Dica de uso') && !html.includes('Ver atalhos'), 'A tela inicial não deve exibir a faixa Dica de uso.');
 
 assert(herbicideDatabase.ingredients.length === 64, 'A base deve conter 60 ingredientes anteriores e mais quatro inibidores de PPO de nova geração.');
 assert(herbicideDatabase.find('Halauxifen')?.id === 'halauxifen', 'Halauxifen deve ser reconhecido como forma abreviada de halauxifeno-metílico.');
@@ -336,7 +336,7 @@ const dashboardHomeTileOrder = ['Cálculo de doses', 'Curva dose-resposta', 'Fic
 assert(dashboardHomeTileOrder.every((pos, i) => pos >= 0 && (i === 0 || pos > dashboardHomeTileOrder[i - 1])), 'As três ferramentas principais devem aparecer na ordem definida.');
 assert(dashboardHomeMarkup.includes('Ferramentas de apoio') && dashboardHomeMarkup.includes('Conversor de dose') && dashboardHomeMarkup.includes('Produtos cadastrados'), 'O conversor e os produtos devem aparecer separados como ferramentas de apoio.');
 assert(html.includes('function homeRecentItems()') && dashboardHomeMarkup.includes('Trabalhos recentes') && html.includes('function openHomeRecent(type,id)'), 'O dashboard deve listar e permitir abrir os trabalhos recentes.');
-assert(html.includes('home-recent-item') && dashboardHomeMarkup.includes('home-tip') && dashboardHomeMarkup.includes('Ver atalhos'), 'O dashboard deve exibir itens recentes clicáveis e dicas de uso.');
+assert(html.includes('home-recent-item') && dashboardHomeMarkup.includes('Trabalhos recentes') && !dashboardHomeMarkup.includes('Dica de uso'), 'O dashboard deve exibir os trabalhos recentes sem a faixa Dica de uso.');
 assert(html.includes("k==='products'?") && html.includes('class="nav-divider"') && html.includes('aria-hidden="true"'), 'O menu lateral deve separar as ferramentas dos acessos de gestão.');
 assert(html.includes('.nav-divider{height:1px') && html.includes('.home-primary-tools{grid-template-columns:repeat(3,minmax(0,1fr))'), 'O dashboard deve manter a divisória lateral e a grade de três ferramentas principais.');
 const curvePageStart = html.indexOf('function curvePage()');
