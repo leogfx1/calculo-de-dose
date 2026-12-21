@@ -7,3 +7,4 @@ WeedLab 2.1.26
 - Fichas técnico-científicas ampliadas para 27 dos novos ingredientes ativos, com propriedades físico-químicas disponíveis, fontes e observações sobre condições e formas químicas.
 - Melhorias nos sinônimos e nomes internacionais para facilitar a busca de ingredientes ativos.
 - Correções e ajustes de usabilidade.
+- Testes automatizados atualizados para validar a nova organização da tela inicial.

@@ -326,15 +326,626 @@ const dashboardHomeStart = html.indexOf('function home(){');
 const dashboardHomeEnd = html.indexOf('function liveResults()', dashboardHomeStart);
 assert(dashboardHomeStart >= 0 && dashboardHomeEnd > dashboardHomeStart, 'A tela inicial do WeedLab deve estar presente.');
 const dashboardHomeMarkup = html.slice(dashboardHomeStart, dashboardHomeEnd);
-assert(dashboardHomeMarkup.includes('class="home-hero"') && dashboardHomeMarkup.includes('Início'), 'A tela inicial deve manter o cabeçalho do dashboard.');
+assert(dashboardHomeMarkup.includes('class="home-hero"') && dashboardHomeMarkup.includes('Pesquisa e experimentação'), 'A tela inicial deve manter o cabeçalho do dashboard reorganizado.');
 assert(html.includes('assets/vassourinha-dashboard.webp'), 'O cabeçalho deve usar a imagem botânica de vassourinha-de-botão.');
-const dashboardHomeTileCount = dashboardHomeMarkup.split('$' + '{tile(').length - 1;
-assert(dashboardHomeTileCount === 4, 'O dashboard deve exibir quatro ferramentas principais.');
-const dashboardHomeTileOrder = ['Cálculo de doses', 'Curva dose-resposta', 'Ficha de avaliação', 'Conversor de dose'].map(label => dashboardHomeMarkup.indexOf(label));
-assert(dashboardHomeTileOrder.every((pos, i) => pos >= 0 && (i === 0 || pos > dashboardHomeTileOrder[i - 1])), 'As quatro ferramentas devem aparecer na ordem aprovada, sem separador entre ficha e conversor.');
-assert(dashboardHomeMarkup.includes('Produtos cadastrados') && dashboardHomeMarkup.includes('Protocolos salvos') && dashboardHomeMarkup.includes('Acesso rápido'), 'Os dois atalhos de acesso rápido devem permanecer na tela inicial.');
+const dashboardHomeTileCount = dashboardHomeMarkup.split('
+
+const curvePageStart = html.indexOf('function curvePage()');
+const curvePageEnd = html.indexOf('\nconst evaluationVariables', curvePageStart);
+assert(curvePageStart >= 0 && curvePageEnd > curvePageStart, 'A tela da curva dose-resposta deve estar presente.');
+const curvePageMarkup = html.slice(curvePageStart, curvePageEnd);
+assert(curvePageMarkup.includes('<h2>Dados do tratamento</h2>'), 'A curva deve começar pela identificação e pelas condições do tratamento.');
+assert(curvePageMarkup.includes('<h2>Produtos do tratamento</h2>') && curvePageMarkup.includes('<strong>Produtos deste tratamento</strong>'), 'A segunda etapa deve reunir os produtos do tratamento.');
+assert(curvePageMarkup.includes('class="unified-fields workflow-fields"') && curvePageMarkup.includes('id="curve-treatment"') && curvePageMarkup.includes('id="curve-volume"'), 'A identificação do tratamento e o volume devem ficar no primeiro bloco.');
+assert(curvePageMarkup.indexOf("${recipientSelector('curve')}") < curvePageMarkup.indexOf('<h2>Produtos do tratamento</h2>'), 'O recipiente deve ficar junto aos dados do tratamento, antes dos produtos.');
+assert(curvePageMarkup.includes('class="unified-product-row"'), 'Os produtos da curva devem usar o mesmo padrão de linhas da calculadora.');
+assert(curvePageMarkup.includes('class="unified-formula"') && curvePageMarkup.includes('class="unified-dose"'), 'As linhas da curva devem manter os campos de formulação e dose no padrão da calculadora.');
+assert(curvePageMarkup.indexOf('id="curve-product-rows"') < curvePageMarkup.indexOf('class="curve-shared-area workflow-curve-parameters"'), 'Os parâmetros da curva devem aparecer abaixo do bloco de produtos.');
+const curveParametersMarkup = curvePageMarkup.slice(curvePageMarkup.indexOf('class="curve-shared-area workflow-curve-parameters"'), curvePageMarkup.indexOf('class="workflow-submit-row"'));
+assert(curveParametersMarkup.includes('id="curve-factor-picker"') && !curveParametersMarkup.includes('id="curve-factors"') && !curveParametersMarkup.includes('id="curve-volume"'), 'A terceira etapa deve exibir o seletor visual de fatores, sem campo de texto separado por ponto e vírgula.');
+const curveThirdStepEnd=curvePageMarkup.indexOf('</section>',curvePageMarkup.indexOf('class="workflow-step-parameters"'));
+const curveActionStart=curvePageMarkup.indexOf('class="workflow-action-row"',curveThirdStepEnd);
+assert(curveThirdStepEnd>=0&&curveActionStart>curveThirdStepEnd, 'O botão da DRC deve ficar em uma linha separada, imediatamente abaixo da caixa 3.');
+assert(curvePageMarkup.indexOf('onclick="calculateDoseCurve()"') < curvePageMarkup.indexOf('Os resultados aparecerão em “Curvas calculadas” abaixo.'), 'O texto auxiliar da curva deve aparecer abaixo do botão.');
+assert(curvePageMarkup.includes('onclick="calculateDoseCurve()"') && curvePageMarkup.includes('＋ Adicionar tratamento à lista'), 'O botão da DRC deve ter o mesmo texto da calculadora de dose.');
+
+assert(html.includes('const curvePresetFactors=[') && ['0× Testemunha','0,25×','0,5×','1× Referência','2×','4×','8×'].every(label=>html.includes(label)), 'A seleção deve exibir os sete fatores predefinidos com identificações claras para testemunha e referência.');
+assert(html.includes('function toggleCurveFactor(value){') && html.includes("aria-pressed=\"'+(isSelected?'true':'false')+'\""), 'Os fatores devem poder ser ativados e desativados individualmente com estado acessível.');
+assert(html.includes('function openCustomCurveFactor(){') && html.includes('function addCustomCurveFactor(){') && html.includes('placeholder="Ex.: 1,5"'), 'O usuário deve poder adicionar um fator personalizado sem digitar uma sequência com ponto e vírgula.');
+assert(html.includes('function serializeCurveFactors(values){') && html.includes("join('; ')") && html.includes("String(curve.factors||'').split(';')"), 'Os fatores selecionados devem continuar compatíveis com o formato interno usado pelos cálculos.');
+assert(html.includes('function resetCurveFactors(){'), 'Deve existir uma ação para restaurar os fatores predefinidos.');
+
+assert(curvePageMarkup.includes('<div id="curve-output-root">${curveResultsPanel()}</div>'), 'A seção de curvas calculadas deve continuar presente abaixo do formulário.');
+assert(html.includes("const treatment=String(curve.treatment||'').trim();") && html.includes('return {id:makeCurveId(),treatment,product'), 'A identificação preenchida deve acompanhar os resultados calculados.');
+assert(html.includes('class="curve-result-treatment-tag"') && html.includes('${esc(record.treatment||\'—\')}'), 'Os resultados devem identificar o tratamento informado no marcador azul do tratamento.');
+assert(html.includes('function registerProductForCurve()'), 'O cadastro de produto pela tela da curva deve continuar disponível.');
+assert((html.match(/class="calc-help-fab"/g) || []).length === 3, 'A calculadora, a curva e o conversor devem ter um botão de ajuda discreto cada.');
+assert(html.includes(`onclick="openCalculationHelp('calc')"`) && html.includes(`onclick="openCalculationHelp('curve')"`), 'Cada botão deve abrir a explicação correspondente à sua tela.');
+assert(html.includes(`onclick="openCalculationHelp('conversion')"`), 'O conversor deve abrir sua própria explicação.');
+
+assert(html.includes('.unified-calc{position:relative}') && html.includes('.unified-calc .calc-help-fab{position:absolute;top:0;right:0;bottom:auto;z-index:5;width:34px;height:34px}'), 'O botão de ajuda da calculadora normal deve permanecer no topo direito do formulário.');
+assert(html.includes('.curve-page{position:relative;display:flex;flex-direction:column;gap:12px}') && html.includes('.curve-page .calc-help-fab{position:absolute;top:0;right:0;bottom:auto;z-index:5;width:34px;height:34px}'), 'O botão de ajuda da curva deve ocupar a mesma posição superior da calculadora normal.');
+
+assert(html.includes('function calculationHelpView()') && html.includes('aria-modal="true"'), 'A ajuda deve abrir em uma janela acessível.');
+assert(html.includes('class="evaluation-card-main"') && html.includes('onclick="openEvaluation(${js(sheet.id)})"'), 'O conteúdo principal do cartão deve abrir a ficha ao ser clicado.');
+assert(!html.includes('>Abrir avaliação</button>'), 'O botão separado Abrir avaliação deve ser removido dos cartões.');
+assert(html.includes('onclick="openEvaluationExportPreview(${js(sheet.id)})">Exportar para o Excel</button>') && html.includes('onclick="deleteEvaluationSheet(${js(sheet.id)})">Excluir</button>'), 'As ações de exportação e exclusão devem permanecer separadas do clique para abrir a ficha.');
+assert(html.includes('.evaluation-card-main:focus-visible{outline:2px solid var(--blue)'), 'A área clicável da ficha deve continuar acessível pelo teclado.');
+
+const evaluationExpandedStart = html.indexOf('function evaluationExpandedPage(sheet)');
+const evaluationExpandedEnd = html.indexOf('function conversionPage()', evaluationExpandedStart);
+assert(evaluationExpandedStart >= 0 && evaluationExpandedEnd > evaluationExpandedStart, 'A tela expandida da ficha de avaliação deve estar presente.');
+const evaluationExpandedMarkup = html.slice(evaluationExpandedStart, evaluationExpandedEnd);
+assert(evaluationExpandedMarkup.includes('onclick="closeEvaluationView()">Voltar à ficha</button>') && evaluationExpandedMarkup.includes('onclick="openEvaluationExportPreview(${js(sheet.id)})">Exportar para o Excel</button>') && evaluationExpandedMarkup.includes('onclick="saveCurrentEvaluation()">Salvar</button>'), 'O cabeçalho deve manter somente Voltar à ficha, Exportar para o Excel e Salvar.');
+
+const exportPreviewStart = html.indexOf('function evaluationExportPreviewView()');
+const exportPreviewEnd = html.indexOf('function confirmEvaluationExport()', exportPreviewStart);
+assert(exportPreviewStart >= 0 && exportPreviewEnd > exportPreviewStart, 'A janela de conferência da exportação deve estar presente.');
+const exportPreviewMarkup = html.slice(exportPreviewStart, exportPreviewEnd);
+assert(exportPreviewMarkup.includes('<h3>Conferir exportação para o Excel</h3>'), 'O título da janela deve ser Conferir exportação para o Excel.');
+assert(exportPreviewMarkup.includes('class="overlay eval-export-overlay"') && exportPreviewMarkup.includes('class="eval-export-table"'), 'A conferência deve aparecer como janela sobreposta e apresentar variáveis e épocas.');
+
+assert(exportPreviewMarkup.includes('class="overlay eval-export-overlay"'), 'A janela de exportação deve usar uma camada própria sobre a ficha.');
+assert(html.includes('.eval-fullscreen{position:fixed;inset:34px 0 0;z-index:30') && html.includes('.eval-export-overlay{z-index:40;padding:20px;box-sizing:border-box}'), 'A janela de exportação deve ficar acima da ficha e usar margens simétricas para centralizar no aplicativo inteiro.');
+
+const openExportStart = html.indexOf('function openEvaluationExportPreview(id)');
+const openExportEnd = html.indexOf('function evaluationExportGroups(sheet)', openExportStart);
+const openExportMarkup = html.slice(openExportStart, openExportEnd);
+assert(openExportMarkup.includes("$('modal-root').innerHTML=evaluationExportPreviewView()") && !openExportMarkup.includes('draw()'), 'A janela deve abrir sobre a ficha atual sem reconstruir ou sair da tela.');
+assert(openExportMarkup.includes("$('modal-root').innerHTML=''"), 'Fechar a janela deve revelar novamente a ficha que estava aberta.');
+assert(/evaluationExportPreviewId=null;\s*\$\('modal-root'\)\.innerHTML='';\s*exportEvaluationR\(id\);/.test(html), 'Ao gerar o Excel, a janela deve fechar antes de iniciar a exportação.');
+
+assert(evaluationExpandedMarkup.includes('<div class="eval-foot-actions"><button class="secondary" onclick="draw()">Calcular</button><button class="secondary" onclick="clearEvaluationPeriod()">Limpar dados</button></div>'), 'O rodapé da ficha deve conter apenas Calcular e Limpar dados.');
+assert(!evaluationExpandedMarkup.includes('Salvar avaliação'), 'O botão Salvar avaliação duplicado deve ser removido do rodapé.');
+assert((evaluationExpandedMarkup.match(/onclick="saveCurrentEvaluation\(\)"/g) || []).length === 1, 'Deve existir apenas um botão manual para salvar a ficha.');
+
+assert(!html.includes('<button class="topbtn" onclick="toggleTheme()">'), 'O controle de tema não deve permanecer no cabeçalho das páginas.');
+assert(html.includes('<div class="sidebar-footer">') && html.includes('class="theme-toggle"') && html.includes('onclick="toggleTheme()"'), 'O controle de tema deve existir apenas no rodapé do menu lateral.');
+assert(html.includes('.sidebar-footer{margin-top:auto;') && html.includes('id="theme-label"'), 'O controle de tema deve ficar ancorado à parte inferior da barra lateral e manter a atualização do rótulo.');
+assert(html.includes('<img class="brandmark" src="assets/weedlab.svg" alt="" aria-hidden="true">'), 'A marca lateral deve reutilizar o mesmo arquivo SVG do ícone oficial do WeedLab.');
+assert(html.includes('.brandmark{width:36px;height:36px;display:block;object-fit:contain;flex:none}'), 'O ícone oficial deve ocupar seu próprio bloco e permanecer centralizado, sem alinhamento de texto deslocá-lo.');
+assert(html.includes('.windowbar{height:34px;flex:none;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:flex-start;') && html.includes('<img class="titlebar-icon" src="assets/weedlab.svg" alt="" aria-hidden="true">') && html.includes('.titlebar-icon{width:16px;height:16px;display:block;object-fit:contain;flex:none}'), 'A barra superior deve reutilizar o ícone oficial do desktop e manter ícone e nome alinhados à esquerda.');
+assert(html.includes('Quantidade (mL) = dose (L/ha) × recipiente (mL) ÷ volume de calda (L/ha)'), 'A ajuda da calculadora deve explicar o cálculo para produtos líquidos.');
+assert(html.includes('Quantidade (g) = dose (g/ha) × recipiente (L) ÷ volume de calda (L/ha)'), 'A ajuda da calculadora deve explicar o cálculo para produtos sólidos.');
+assert(html.includes('Dose calculada = dose de referência × fator'), 'A ajuda da curva deve explicar como os fatores geram cada dose.');
+assert(html.includes('0,6 L/ha') && html.includes('4,80 L/ha'), 'A ajuda da curva deve apresentar um exemplo numérico de níveis de dose.');
+assert(html.includes('não ajusta automaticamente modelos estatísticos'), 'A ajuda deve esclarecer que a tela não estima GR50 ou ED50 automaticamente.');
+
+
+const protocolWorkflowMainSource = fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8');
+new vm.Script(protocolWorkflowMainSource, { filename: 'main.js' });
+assert(protocolWorkflowMainSource.includes('O recipiente já foi definido neste protocolo.'), 'O processo principal deve impedir recipientes diferentes no mesmo protocolo.');
+assert(protocolWorkflowMainSource.includes('treatment.container = container;'), 'O protocolo deve salvar o recipiente escolhido.');
+const uiFactorStart = html.indexOf('function evaluationCurveTreatments(protocol)');
+const uiFactorEnd = html.indexOf('\nfunction evaluationCreateView()', uiFactorStart);
+assert(uiFactorStart >= 0 && uiFactorEnd > uiFactorStart, 'As funções de configuração fatorial devem estar presentes.');
+let factorDrawCount = 0, factorToast = '';
+const factorElements = {
+  'eval-factor-auto-btn': { disabled: true, textContent: '' },
+  'eval-factor-summary': { textContent: '' },
+  'eval-factor-treatment-count': { textContent: '—' },
+};
+const factorUi = {
+  evaluationCreate: {
+    title: '', species: '', crop: '', design: 'DBC', repetitions: 4,
+    treatmentCount: 7, protocolId: '', structure: 'factorial',
+    factors: [{ name: 'Fator A', levelsText: '' }, { name: 'Fator B', levelsText: '' }],
+    factorAssignments: [],
+  },
+  S: { db: { protocols: [], curveProtocols: [] } },
+  fmt: value => Number(value).toLocaleString('pt-BR',{maximumFractionDigits:8}),
+  $: id => factorElements[id] || null,
+  draw: () => { factorDrawCount++; },
+  toast: message => { factorToast = message; },
+};
+vm.runInNewContext(html.slice(uiFactorStart, uiFactorEnd), factorUi, { filename: 'WeedLab factorial UI helpers' });
+factorUi.setEvaluationFactorName(0, 'Herbicida');
+factorUi.setEvaluationFactorLevels(0, 'Glyphosate; Glufosinate');
+factorUi.setEvaluationFactorName(1, 'Dose');
+factorUi.setEvaluationFactorLevels(1, '0,5x; 1,0x; 1,5x');
+assert.strictEqual(factorUi.evaluationFactorCombinationCount(), 6, 'O fatorial 2 × 3 deve gerar seis combinações.');
+assert.strictEqual(factorUi.evaluationDraftTreatments().length, 6, 'Sem protocolo, os seis tratamentos devem ser gerados pelo fatorial.');
+assert.strictEqual(factorElements['eval-factor-auto-btn'].disabled, false, 'O botão deve habilitar assim que os níveis estiverem válidos.');
+assert.strictEqual(factorElements['eval-factor-treatment-count'].textContent, 6, 'A contagem exibida deve acompanhar o fatorial.');
+assert.strictEqual(factorDrawCount, 0, 'Editar nomes e níveis não deve redesenhar e remover o botão antes do clique.');
+factorUi.assignEvaluationFactorCombinations();
+assert.strictEqual(factorUi.evaluationCreate.factorAssignments.length, 6, 'O botão automático deve atribuir as seis combinações.');
+assert.strictEqual(factorUi.getEvaluationFactorAssignment(0, factorUi.evaluationDraftFactors(), 6).fator_1, 'Glyphosate');
+assert.strictEqual(factorUi.getEvaluationFactorAssignment(0, factorUi.evaluationDraftFactors(), 6).fator_2, '0,5x');
+assert.strictEqual(factorUi.getEvaluationFactorAssignment(5, factorUi.evaluationDraftFactors(), 6).fator_1, 'Glufosinate');
+assert.strictEqual(factorUi.getEvaluationFactorAssignment(5, factorUi.evaluationDraftFactors(), 6).fator_2, '1,5x');
+assert(factorToast.includes('6 tratamentos'), 'A geração automática deve confirmar a quantidade criada.');
+const linkedProtocol = { id: 'p1', name: 'Protocolo herbicidas', treatments: Array.from({length:6},(_,i)=>({treatment:'T'+(i+1)})) };
+factorUi.S.db.protocols = [linkedProtocol];
+factorUi.openEvaluationCreate();
+factorUi.setEvaluationProtocol('p1');
+assert.strictEqual(factorUi.evaluationCreate.title, 'Protocolo herbicidas', 'Ao selecionar protocolo, o nome deve preencher o campo do experimento.');
+assert.strictEqual(factorUi.evaluationCreate.protocolType, 'application', 'A origem deve identificar claramente o protocolo de aplicação.');
+factorUi.setEvaluationProtocolType('curve');
+assert.strictEqual(factorUi.evaluationCreate.protocolType, 'curve', 'A origem deve poder ser alternada para protocolo de curva dose-resposta.');
+assert.strictEqual(factorUi.evaluationCreate.protocolId, '');
+assert.strictEqual(factorUi.evaluationCreate.curveProtocolId, '');
+factorUi.setEvaluationProtocolType('none');
+assert.strictEqual(factorUi.evaluationCreate.protocolType, 'none', 'A origem manual deve ficar separada dos dois tipos de protocolo.');
+assert(html.includes('Vincular protocolo (opcional)') && html.includes('for="eval-application-protocol"') && html.includes('for="eval-curve-protocol"'), 'Os protocolos devem ficar em seletores separados com seus rótulos acima, como na calculadora.');
+assert(html.includes("setEvaluationProtocolChoice(\\'application\\',this.value)") && html.includes("setEvaluationProtocolChoice(\\'curve\\',this.value)"), 'Cada seletor deve atualizar o vínculo de protocolo correspondente.');
+assert(!html.includes('eval-source-type') && !html.includes('Origem dos tratamentos'), 'Não deve existir um seletor extra de origem antes dos dois protocolos.');
+factorUi.openEvaluationCreate('p1');
+assert.strictEqual(factorUi.evaluationCreate.title, 'Protocolo herbicidas', 'Ao iniciar a ficha diretamente de um protocolo, o nome também deve ser preenchido.');
+const linkedCurveProtocolFixture = {
+  id: 'curve-pr1',
+  name: 'Curvas de herbicidas',
+  curves: [{
+    id: 'curve-a',
+    product: { name: 'Herbicida A', formulationCode: 'SC', physicalState: 'Líquido', doseUnit: 'L/ha', unit: 'mL' },
+    results: [
+      { factor: 0, dose: 0, q100: 0, q2000: 0, unit: 'mL', doseUnit: 'L/ha' },
+      { factor: 1, dose: 0.6, q100: 0.3, q2000: 6, unit: 'mL', doseUnit: 'L/ha' }
+    ]
+  }]
+};
+factorUi.S.db.curveProtocols = [linkedCurveProtocolFixture];
+factorUi.openEvaluationCreate('curve-pr1', 'curve');
+assert.strictEqual(factorUi.evaluationCreate.protocolType, 'curve', 'A ficha deve aceitar protocolo de curva como origem.');
+assert.strictEqual(factorUi.evaluationCreate.curveProtocolId, 'curve-pr1');
+assert.strictEqual(factorUi.evaluationCreate.title, 'Curvas de herbicidas');
+assert.strictEqual(factorUi.evaluationDraftTreatments().length, 2, 'Cada nível da curva deve virar um tratamento da ficha.');
+assert.strictEqual(factorUi.evaluationDraftTreatments()[0].curveFactor, 0);
+assert.strictEqual(factorUi.evaluationDraftTreatments()[1].products[0].dose, 0.6);
+factorUi.setEvaluationProtocolChoice('application','p1');
+assert.strictEqual(factorUi.evaluationCreate.protocolType, 'application', 'O seletor de aplicação deve vincular o protocolo escolhido.');
+assert.strictEqual(factorUi.evaluationCreate.protocolId, 'p1');
+assert.strictEqual(factorUi.evaluationCreate.curveProtocolId, '', 'Somente um dos dois protocolos pode permanecer vinculado.');
+factorUi.setEvaluationProtocolChoice('curve','curve-pr1');
+assert.strictEqual(factorUi.evaluationCreate.protocolType, 'curve', 'O seletor de curva deve substituir o protocolo de aplicação.');
+assert.strictEqual(factorUi.evaluationCreate.curveProtocolId, 'curve-pr1');
+assert.strictEqual(factorUi.evaluationCreate.protocolId, '');
+factorUi.setEvaluationProtocolChoice('curve','');
+assert.strictEqual(factorUi.evaluationCreate.protocolType, 'none', 'Limpar o seletor deve deixar a ficha sem protocolo vinculado.');
+assert.strictEqual(factorUi.evaluationCreate.curveProtocolId, '');
+const mainSource = fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8');
+assert(mainSource.includes('As combinações fatoriais devem estar todas presentes uma única vez.'), 'O backend deve rejeitar combinações fatoriais repetidas ou incompletas.');
+assert(mainSource.includes('core.curveProtocolEvaluationTreatments(protocol)'), 'O backend deve importar os níveis de protocolos de curva como tratamentos.');
+assert(mainSource.includes("const includeWitness = d.includeWitness === true && d.structure !== 'factorial';"), 'A testemunha automática deve ser aplicada apenas a fichas individuais sem protocolo.');
+assert(mainSource.includes("treatment: includeWitness && i === 0 ? 'Testemunha'"), 'A testemunha deve ocupar uma das posições de tratamento sem aumentar a contagem configurada.');
+assert(html.includes("Nenhum protocolo de aplicação está vinculado e não foi definida uma testemunha."), 'A ficha individual sem protocolo deve perguntar se o usuário deseja incluir uma testemunha.');
+assert(html.includes("payload.includeWitness=api.confirm("), 'A decisão do usuário deve ser enviada ao backend na criação da ficha.');
+assert(html.includes("evaluationCreate.protocolType!=='curve'"), 'O aviso de testemunha não deve aparecer para fluxos de curva dose-resposta.');
+assert(html.includes("else if(!protocol&&evaluationCreate.protocolType!=='curve')"), 'O aviso deve ocorrer somente sem protocolo de aplicação vinculado e fora do fatorial.');
+
+assert(html.includes('function evaluationExpandedPage(sheet)'), 'A ficha deve oferecer modo expandido.');
+assert(html.includes('openEvaluationCreate(${id})'), 'Protocolos de aplicação salvos devem permitir criar uma ficha vinculada.');
+assert(html.includes("openEvaluationCreate(${id},'curve')"), 'Protocolos de curva salvos também devem oferecer criação de ficha.');
+assert(html.includes('function addCurveProductRow()'), 'A curva deve permitir adicionar outros produtos.');
+
+const curveCardStart = html.indexOf("function curveResultCard(record,expanded,mode='current')");
+const curveCardEnd = html.indexOf("function curveResultsPanel()", curveCardStart);
+assert(curveCardStart >= 0 && curveCardEnd > curveCardStart, 'O componente compartilhado dos cartões de curva deve existir.');
+const curveCardMarkup = html.slice(curveCardStart, curveCardEnd);
+assert(curveCardMarkup.includes('class="curve-result-treatment-tag"') && curveCardMarkup.includes('${esc(record.treatment||\'—\')}'), 'O marcador do cartão de curva deve mostrar a identificação do tratamento, como T1.');
+assert(!curveCardMarkup.includes('curve-result-product-icon') && !curveCardMarkup.includes('M8 3h8M10 3v6'), 'O ícone de frasco deve ser removido dos cartões de curva.');
+assert(curveCardMarkup.includes("${esc(product.formulationCode||'')}") && curveCardMarkup.includes("${(record.results||[]).length} níveis"), 'A linha secundária deve manter formulação, estado físico e número de níveis.');
+assert(!curveCardMarkup.includes("record.treatment?esc(record.treatment)"), 'A identificação do tratamento não deve aparecer novamente na linha secundária.');
+assert(html.includes("curveResultCard({...c,container:c.container||protocol.container||'100'},expandedSavedCurveId===c.id,'saved')"), 'Os cartões de curvas dos protocolos salvos devem reutilizar o mesmo componente visual.');
+assert(html.includes('.curve-result-treatment-tag{width:34px;height:34px;') && !html.includes('.curve-result-product-icon{width:34px;'), 'O marcador da identificação deve manter o tamanho e alinhamento do antigo ícone.');
+
+assert(html.includes('<h2>Parâmetros da curva</h2>') && html.includes('id="curve-factor-picker"'), 'O seletor visual de fatores deve permanecer na terceira etapa da curva.');
+assert(html.includes('onclick="registerProductForCurve()">＋ Cadastrar produto</button>') && html.includes('function registerProductForCurve()'), 'A tela da curva deve oferecer cadastro direto de produto.');
+assert(html.includes('function openCurveProductModal(index)'), 'O cadastro pela curva deve reaproveitar a janela de cadastro de produtos.');
+assert(html.includes('curve.products[curveTarget]={...curve.products[curveTarget],id:saved.id'), 'Ao salvar pela curva, o produto recém-cadastrado deve ser selecionado no bloco correspondente.');
+const catalogStart = html.indexOf('function productIngredientUnitDefault()');
+const catalogEnd = html.indexOf('\nasync function addTreatment()', catalogStart);
+assert(catalogStart >= 0 && catalogEnd > catalogStart, 'O fluxo compartilhado de cadastro de produtos deve existir.');
+const catalogUi = {
+  modalTargetIndex: null, curveModalTargetIndex: null, detailId: null, edit: {},
+  S: { db: { products: [] } },
+  F: { products: [{ name: '', formulationCode: '' }] },
+  curve: { products: [{ name: 'Produto digitado', formulationCode: '', referenceDose: '0,6' }] },
+  isSolid: code => code === 'WG' || code === 'WP' || code === 'GR',
+  draw: () => {}, toast: () => {}, renderCurveSummary: () => {}, syncTheme: () => {}, syncUndoState: () => {},
+  api: { run: async (action, record) => {
+    assert.strictEqual(action, 'product');
+    catalogUi.lastSavedProduct = record;
+    catalogUi.S.db.products = [{ ...record, id: 'new-product-id' }];
+    return { db: catalogUi.S.db, msg: 'Produto salvo.' };
+  }},
+};
+vm.runInNewContext(html.slice(catalogStart, catalogEnd), catalogUi, { filename: 'WeedLab product catalog UI helpers' });
+catalogUi.openCurveProductModal(0);
+assert.strictEqual(catalogUi.curveModalTargetIndex, 0, 'O cadastro precisa reter o índice do bloco de produto da curva.');
+assert.strictEqual(catalogUi.edit.name, 'Produto digitado', 'O nome digitado no bloco deve ser preservado ao abrir o cadastro.');
+catalogUi.edit.formulationCode = 'SC';
+catalogUi.setProductIngredient(0, 0, 'Ingrediente A');
+catalogUi.setProductIngredient(0, 1, '200');
+catalogUi.setProductIngredient(0, 2, 'g/L');
+catalogUi.addProductIngredient();
+catalogUi.setProductIngredient(1, 0, 'Ingrediente B');
+catalogUi.setProductIngredient(1, 1, '150');
+catalogUi.addProductIngredient();
+catalogUi.setProductIngredient(2, 0, 'Ingrediente C');
+catalogUi.setProductIngredient(2, 1, '100');
+catalogUi.addProductIngredient();
+catalogUi.setProductIngredient(3, 0, 'Ingrediente D');
+catalogUi.setProductIngredient(3, 1, '50');
+await catalogUi.saveProduct();
+assert.strictEqual(catalogUi.curve.products[0].id, 'new-product-id', 'O produto salvo deve ficar vinculado ao bloco que abriu o cadastro.');
+assert.strictEqual(catalogUi.curve.products[0].name, 'Produto digitado');
+assert.strictEqual(catalogUi.curve.products[0].formulationCode, 'SC');
+assert.strictEqual(catalogUi.lastSavedProduct.activeIngredients.length, 4, 'A interface deve enviar todos os ingredientes ativos cadastrados.');
+assert.strictEqual(JSON.stringify(catalogUi.lastSavedProduct.activeIngredients.map(item => item.concentration)), JSON.stringify(['200', '150', '100', '50']), 'A interface deve enviar a concentração correta de cada ingrediente ativo.');
+assert.strictEqual(catalogUi.lastSavedProduct.activeIngredient, 'Ingrediente A + Ingrediente B + Ingrediente C + Ingrediente D', 'A interface deve gerar o campo legado com todos os ingredientes.');
+assert(html.includes('function pasteEvaluationBlock(event,startRow,startColumn)'), 'A ficha deve permitir colar blocos de dados copiados do Excel.');
+assert(html.includes('function evaluationGridKeydown(event,row,column)'), 'A ficha deve permitir navegação por teclado entre células.');
+assert(html.includes('function queueEvaluationAutosave()'), 'A ficha deve salvar as alterações automaticamente.');
+assert(html.includes('function evaluationExportPreviewView()'), 'A exportação deve apresentar uma prévia das variáveis e épocas.');
+assert(html.includes('eval-progress-copy'), 'A ficha deve exibir o progresso do preenchimento.');
+assert(html.includes('eval-save-status'), 'A ficha deve informar o status do salvamento.');
+assert(html.includes('eval-invalid'), 'Valores inválidos devem ser destacados visualmente.');
+assert(mainSource.includes('core.validateEvaluationData'), 'O backend deve validar todos os dados antes de salvar a ficha.');
+assert(html.includes('function evaluationCurveTreatments(protocol)'), 'A interface deve preparar cada nível de curva como um tratamento.');
+assert(html.includes("setCurveField('volume',sanitizeNumericInput(this))") && html.includes('setCurveProductDose(${index},sanitizeNumericInput(this))'), 'Os campos numéricos da curva devem filtrar letras pelo sanitizador comum.');
+assert(html.includes('Ficha de avaliação'), 'A ficha deve estar identificada na interface.');
+assert(html.indexOf("curve:'Curva dose-resposta'") < html.indexOf("evaluations:'Ficha de avaliação'"), 'A ficha deve ficar logo abaixo da curva no menu.');
+const homeStart = html.indexOf('function home(){');
+const homeEnd = html.indexOf('\nfunction liveResults()', homeStart);
+const homeMarkup = html.slice(homeStart, homeEnd);
+assert(homeMarkup.includes("tile('i-amber','evaluation','Ficha de avaliação'"), 'A ficha deve ficar junto das outras ferramentas principais na dashboard.');
+assert(!homeMarkup.includes('<div class="shortcut-title">Ficha de avaliação</div>'), 'A ficha não deve permanecer no acesso rápido.');
+assert(homeMarkup.includes('monte curvas dose-resposta, organize protocolos e registre avaliações experimentais'), 'A descrição inicial deve refletir as funcionalidades experimentais.');
+
+const near = (a, b) => assert(Math.abs(a - b) < 1e-8, `${a} != ${b}`);
+const one = (code, dose) => c.treatment('T', '200', [{ name: 'p', formulationCode: code, dose }]).products[0];
+
+// Cálculos individuais: líquido e sólido.
+near(one('CS', '0,6').q100, 0.3); near(one('CS', '0,6').q2000, 6);
+near(one('WG', '50').q100, 0.025); near(one('WG', '50').q2000, 0.5);
+assert.strictEqual(one('WDG', '50').formulationCode, 'WG');
+assert.strictEqual(one('DF', '50').formulationCode, 'WG');
+
+// Um único protocolo pode conter tratamentos simples, duplos e triplos.
+const t1 = c.treatment('T1', '200', [{ name: 'Produto líquido', formulationCode: 'SC', dose: '0,6' }]);
+const t2 = c.treatment('T2', '200', [
+  { name: 'Produto líquido', formulationCode: 'SC', dose: '0,6' },
+  { name: 'Produto WG', formulationCode: 'WG', dose: '50' },
+]);
+const t3 = c.treatment('T3', '150', [
+  { name: 'Produto líquido A', formulationCode: 'EC', dose: '0,6' },
+  { name: 'Produto sólido B', formulationCode: 'WG', dose: '50' },
+  { name: 'Produto líquido C', formulationCode: 'CS', dose: '0,3' },
+]);
+assert.deepStrictEqual([t1.products.length, t2.products.length, t3.products.length], [1, 2, 3]);
+near(t2.products[0].q100, 0.3); near(t2.products[1].q100, 0.025);
+near(t3.products[1].q100, 0.0333333333333);
+
+// Conversão e leitura numérica com vírgula decimal.
+near(c.convert('Líquido', 400, 200).amount, 2);
+near(c.convert('Líquido', 2, 200, 'ia', 'g/L', 'pc-to-ia').amount, 400);
+near(c.convert('Líquido', '0,75', 480, 'ia', 'g/L', 'pc-to-ia').amount, 360);
+near(c.convert('Sólido', 35, 840).amount, 41.6666666667);
+near(c.convert('Sólido', 41.6666666667, 840, 'ia', 'g/kg', 'pc-to-ia').amount, 35);
+near(c.convert('Sólido', 35, 84, 'ia', '% m/m').amount, 41.6666666667);
+near(c.convert('Sólido', 41.6666666667, 84, 'ea', '% m/m', 'pc-to-ia').amount, 35);
+assert.throws(() => c.convert('Líquido', 1, 200, 'ia', 'g/L', 'invalid'), /direção da conversão/);
+
+near(c.convert('Líquido', 400, 200).amount, 2);
+near(c.convert('Sólido', 35, 840).amount, 41.6666666667);
+near(c.convert('Sólido', 35, 84, 'ia', '% m/m').amount, 41.6666666667);
+assert.strictEqual(c.fmt(100), '100'); assert.strictEqual(c.parseNumber('1.234,5'), 1234.5);
+assert.throws(() => one('GA', '1')); assert.throws(() => one('CS', 'abc'));
+
+// Protocolos agrupam tratamentos independentes e têm nome próprio.
+const protocol = c.createProtocol('Manejo de buva — área 1', [t1, t2, t3]);
+assert.strictEqual(protocol.name, 'Manejo de buva — área 1');
+assert.strictEqual(protocol.treatments.length, 3);
+assert.strictEqual(protocol.container, '100', 'Protocolos antigos sem recipiente definido devem manter o padrão de 100 mL.');
+const protocol2L = c.createProtocol('Protocolo 2 L', [{ ...t1, container: '2000' }]);
+assert.strictEqual(protocol2L.container, '2000', 'O recipiente escolhido deve ficar salvo no protocolo.');
+assert.throws(() => c.createProtocol('Protocolo misto', [
+  { ...t1, container: '100' }, { ...t2, container: '2000' }
+]), /mesmo recipiente/);
+
+assert.throws(() => c.createProtocol('', [t1]));
+assert.throws(() => c.createProtocol('Protocolo vazio', []));
+
+// Backups e registros antigos com WDG/DF são abertos usando WG e migram para protocolos.
+const backup = path.join(os.tmpdir(), 'cdd-test-backup.json');
+fs.writeFileSync(backup, JSON.stringify({
+  products: [{ id: 'p1', name: 'Antigo WDG', activeIngredient: 'IA', formulationCode: 'WDG', form: 'Sólido' }],
+  calculations: [{ id: 'c1', treatment: 'Antigo', sprayVolume: 200, products: [{ name: 'Antigo WDG', formulationCode: 'DF', form: 'Sólido' }] }],
+  sessionResults: [], theme: 'light'
+}));
+const restored = c.read(backup);
+assert.strictEqual(restored.products[0].formulationCode, 'WG');
+assert.strictEqual(restored.calculations[0].products[0].formulationCode, 'WG');
+assert.strictEqual(restored.protocols.length, 1);
+assert.strictEqual(restored.protocols[0].name, 'Antigo');
+assert.strictEqual(restored.protocols[0].treatments[0].id, 'c1');
+
+// Backups novos preservam múltiplos protocolos e não duplicam a migração do legado.
+const backupModern = path.join(os.tmpdir(), 'cdd-test-backup-protocolos.json');
+fs.writeFileSync(backupModern, JSON.stringify({
+  products: [], calculations: [{ id: 'legacy', treatment: 'Legado', products: [] }], sessionResults: [],
+  protocols: [{ id: 'pr1', name: 'Protocolo A', treatments: [t1, t2] }], theme: 'light'
+}));
+const modern = c.read(backupModern);
+assert.strictEqual(modern.protocols.length, 1);
+assert.strictEqual(modern.protocols[0].treatments.length, 2);
+
+// Exportação inclui, na mesma planilha, os tratamentos de uma, duas e três formulações.
+const out = path.join(os.tmpdir(), 'cdd-protocolo-misto.xlsx');
+await c.exportXlsx([t1, t2, t3], out);
+assert(fs.existsSync(out) && fs.statSync(out).size > 1000);
+const outProtocol = path.join(os.tmpdir(), 'cdd-export-protocol.xlsx');
+await c.exportXlsx(protocol.treatments.map(t => ({ ...t, protocolName: protocol.name })), outProtocol);
+assert(fs.existsSync(outProtocol) && fs.statSync(outProtocol).size > 1000);
+const applicationBook = new ExcelJS.Workbook();
+await applicationBook.xlsx.readFile(outProtocol);
+const applicationSheet = applicationBook.getWorksheet('Doses 100 mL');
+assert(applicationSheet, 'A planilha de doses deve poder ser reaberta.');
+assert.strictEqual(applicationSheet.rowCount, 1 + 6, 'Deve haver uma linha por produto, incluindo misturas.');
+assert.strictEqual(applicationSheet.columnCount, 3, 'O relatório deve ter somente três colunas.');
+assert.deepStrictEqual(
+  [applicationSheet.getCell('A1').value, applicationSheet.getCell('B1').value, applicationSheet.getCell('C1').value],
+  ['Tratamento', 'Produto', 'Dose para o recipiente']
+);
+assert.strictEqual(applicationSheet.getCell('A2').value, 'T1');
+assert.strictEqual(applicationSheet.getCell('B2').value, 'Produto líquido');
+near(applicationSheet.getCell('C2').value, 0.3);
+assert.strictEqual(typeof applicationSheet.getCell('C2').value, 'number', 'A dose deve continuar sendo um valor numérico real.');
+assert(applicationSheet.getCell('C2').numFmt.includes('mL'), 'A unidade deve aparecer na formatação da célula.');
+const out2L = path.join(os.tmpdir(), 'cdd-export-2-litros.xlsx');
+await c.exportXlsx(protocol.treatments, out2L, '2000');
+const book2L = new ExcelJS.Workbook();
+await book2L.xlsx.readFile(out2L);
+const sheet2L = book2L.getWorksheet('Doses 2 L');
+near(sheet2L.getCell('C2').value, 6);
+assert.strictEqual(typeof sheet2L.getCell('C2').value, 'number');
+assert(sheet2L.getCell('C2').numFmt.includes('mL'));
+near(sheet2L.getCell('C4').value, 0.5);
+assert(sheet2L.getCell('C4').numFmt.includes('g'), 'Produtos sólidos devem exibir g sem transformar o número em texto.');
+
+// Protocolos de curvas podem reunir curvas de vários herbicidas e preservar todos os níveis.
+const curveA = {
+  id: 'curve-a',
+  product: { name: 'Herbicida A', formulationCode: 'SC', physicalState: 'Líquido', referenceDose: 0.6, sprayVolume: 200, doseUnit: 'L/ha', unit: 'mL' },
+  factors: [0, 0.25, 0.5, 1, 2, 4, 8],
+  results: [0, 0.25, 0.5, 1, 2, 4, 8].map(factor => ({ factor, dose: 0.6 * factor, q100: 0.3 * factor, q2000: 6 * factor, unit: 'mL', doseUnit: 'L/ha', control: factor === 0 }))
+};
+const curveB = {
+  id: 'curve-b',
+  product: { name: 'Herbicida B', formulationCode: 'WG', physicalState: 'Sólido', referenceDose: 50, sprayVolume: 200, doseUnit: 'g/ha', unit: 'g' },
+  factors: [0, 0.25, 0.5, 1, 2, 4, 8],
+  results: [0, 0.25, 0.5, 1, 2, 4, 8].map(factor => ({ factor, dose: 50 * factor, q100: 0.025 * factor, q2000: 0.5 * factor, unit: 'g', doseUnit: 'g/ha', control: factor === 0 }))
+};
+const curveProtocol = c.createCurveProtocol('Curvas de sensibilidade — área 3', [curveA, curveB]);
+assert.strictEqual(curveProtocol.curves.length, 2);
+assert.strictEqual(curveProtocol.curves[0].product.name, 'Herbicida A');
+assert.strictEqual(curveProtocol.curves[1].product.physicalState, 'Sólido');
+const curveEvaluationTreatments = c.curveProtocolEvaluationTreatments(curveProtocol);
+assert.strictEqual(curveEvaluationTreatments.length, 14, 'Cada nível de duas curvas de sete doses deve virar um tratamento.');
+assert.strictEqual(curveEvaluationTreatments[0].curveProductName, 'Herbicida A');
+assert.strictEqual(curveEvaluationTreatments[0].curveFactor, 0);
+assert.strictEqual(curveEvaluationTreatments[0].products[0].dose, 0);
+assert.strictEqual(curveEvaluationTreatments[1].products[0].dose, 0.15);
+assert.strictEqual(curveEvaluationTreatments[7].curveProductName, 'Herbicida B');
+assert.strictEqual(curveEvaluationTreatments[7].products[0].formulationCode, 'WG');
+assert.strictEqual(curveEvaluationTreatments[8].products[0].dose, 12.5);
+assert.strictEqual(new Set(curveEvaluationTreatments.map(t => t.id)).size, 14, 'Cada tratamento importado deve ter identificador próprio.');
+assert.throws(() => c.curveProtocolEvaluationTreatments({ ...curveProtocol, curves: [{ ...curveA, results: Array.from({ length: 101 }, (_, i) => ({ factor: i, dose: i, q100: i, q2000: i, unit: 'mL', doseUnit: 'L/ha' })) }] }), /mais de 100 tratamentos/);
+assert.throws(() => c.createCurveProtocol('', [curveA]));
+assert.throws(() => c.createCurveProtocol('Protocolo vazio', []));
+const curveBackup = path.join(os.tmpdir(), 'cdd-test-backup-curvas.json');
+fs.writeFileSync(curveBackup, JSON.stringify({ products: [], calculations: [], sessionResults: [], protocols: [], curveProtocols: [curveProtocol], theme: 'light' }));
+const restoredCurves = c.read(curveBackup);
+assert.strictEqual(restoredCurves.curveProtocols.length, 1);
+assert.strictEqual(restoredCurves.curveProtocols[0].curves.length, 2);
+const curveXlsx = path.join(os.tmpdir(), 'cdd-export-curvas.xlsx');
+await c.exportCurveXlsx([curveProtocol], curveXlsx);
+assert(fs.existsSync(curveXlsx) && fs.statSync(curveXlsx).size > 1000);
+const curveBook = new ExcelJS.Workbook();
+await curveBook.xlsx.readFile(curveXlsx);
+const curveSheet = curveBook.getWorksheet('Curva dose-resposta');
+assert(curveSheet, 'A planilha de curvas deve poder ser reaberta.');
+assert.strictEqual(curveSheet.rowCount, 15, 'Duas curvas de sete níveis devem gerar 14 linhas mais o cabeçalho.');
+assert.strictEqual(curveSheet.getCell('B2').value, 'Herbicida A');
+assert.strictEqual(curveSheet.getCell('G2').value, 0);
+near(curveSheet.getCell('J3').value, 0.075);
+assert.strictEqual(typeof curveSheet.getCell('J3').value, 'number');
+
+// Texto com acentos, símbolos, quebras de linha e controles inválidos é tratado.
+const specialTreatment = c.treatment('T&<1>', '200', [
+  { name: 'Produto & A', formulationCode: 'SC', dose: '0,6' },
+  { name: 'Produto <B>', formulationCode: 'WG', dose: '50' },
+]);
+const mixedXlsx = path.join(os.tmpdir(), 'cdd-export-mistura-especiais.xlsx');
+await c.exportXlsx([{ ...specialTreatment, protocolName: 'Área & ensaio' }], mixedXlsx);
+const mixedBook = new ExcelJS.Workbook();
+await mixedBook.xlsx.readFile(mixedXlsx);
+const mixedSheet = mixedBook.getWorksheet('Doses 100 mL');
+assert.strictEqual(mixedSheet.getCell('A2').value, 'T&<1>');
+assert.strictEqual(mixedSheet.getCell('B2').value, 'Produto & A');
+assert.strictEqual(mixedSheet.getCell('B3').value, 'Produto <B>');
+near(mixedSheet.getCell('C2').value, specialTreatment.products[0].q100);
+
+const specialCurve = JSON.parse(JSON.stringify(curveProtocol));
+specialCurve.name = 'Curva & teste <área>\u0001';
+specialCurve.curves[0].product.name = 'Herbicida "A" & B';
+const specialXlsx = path.join(os.tmpdir(), 'cdd-export-caracteres-especiais.xlsx');
+await c.exportCurveXlsx([specialCurve], specialXlsx);
+const specialBook = new ExcelJS.Workbook();
+await specialBook.xlsx.readFile(specialXlsx);
+const specialSheet = specialBook.getWorksheet('Curva dose-resposta');
+assert.strictEqual(specialSheet.getCell('A2').value, 'Curva & teste <área>');
+assert.strictEqual(specialSheet.getCell('B2').value, 'Herbicida "A" & B');
+
+// Backups preservam fichas de avaliação e a referência ao protocolo de origem.
+const evaluationBackup = path.join(os.tmpdir(), 'cdd-test-backup-avaliacoes.json');
+const evaluationSheetFixture = {
+  id: 'eval-1',
+  title: 'Avaliação de buva',
+  protocolId: 'pr1',
+  protocolName: 'Protocolo A',
+  treatments: [{ id: 't1', treatment: 'T1', products: [{ name: 'Produto A', formulationCode: 'SC', form: 'Líquido' }] }],
+  periods: [{ id: 'p7', day: 7, reference: 'DAA' }],
+  data: { control: { p7: { t1: ['80', '85'] } } }
+};
+fs.writeFileSync(evaluationBackup, JSON.stringify({
+  products: [], calculations: [], sessionResults: [], protocols: [], curveProtocols: [],
+  evaluationSheets: [evaluationSheetFixture], theme: 'light'
+}));
+const restoredEvaluations = c.read(evaluationBackup);
+assert.strictEqual(restoredEvaluations.evaluationSheets.length, 1);
+assert.strictEqual(restoredEvaluations.evaluationSheets[0].protocolId, 'pr1');
+assert.strictEqual(restoredEvaluations.evaluationSheets[0].protocolName, 'Protocolo A');
+assert.deepStrictEqual(restoredEvaluations.evaluationSheets[0].data.control.p7.t1, ['80', '85']);
+// Exportação de fichas no formato de colunas esperado pelo AgroR Shiny App.
+const evaluationForAgroR = {
+  id: 'eval-agror-1',
+  title: 'Ensaio fatorial para AgroR',
+  species: 'Conyza spp.',
+  crop: 'Soja',
+  design: 'DBC',
+  repetitions: 2,
+  protocolName: 'Protocolo de herbicidas',
+  reference: 'DAA',
+  factorial: {
+    factors: [
+      { name: 'Herbicida', levels: ['Glyphosate', 'Glufosinate'] },
+      { name: 'Dose', levels: ['1x', '2x'] }
+    ]
+  },
+  treatments: [
+    { id: 't1', treatment: 'T1', factorLevels: { fator_1: 'Glyphosate', fator_2: '1x' } },
+    { id: 't2', treatment: 'T2', factorLevels: { fator_1: 'Glyphosate', fator_2: '2x' } }
+  ],
+  periods: [
+    { id: 'p7', day: 7, date: '2026-12-18', reference: 'DAA' },
+    { id: 'p14', day: 14, date: '2026-12-25', reference: 'DAA' }
+  ],
+  data: {
+    control: {
+      p7: { t1: ['80', '85'], t2: ['90', '95'] },
+      p14: { t1: ['82', '87'], t2: ['92', '97'] }
+    },
+    height: {
+      p7: { t1: ['12,5', '13,0'], t2: ['15,0', '15,5'] }
+    }
+  }
+};
+// Validação da ficha: percentuais em 0–100, demais medidas não negativas e respostas numéricas completas.
+const validationFixture = {
+  repetitions: 2,
+  treatments: [{ id: 't1', treatment: 'T1' }],
+  data: { control: { p7: { t1: ['100', '0'] } }, height: { p7: { t1: ['125,5', '30'] } } }
+};
+assert.strictEqual(c.validateEvaluationData(validationFixture), true);
+assert.throws(() => c.validateEvaluationData({ ...validationFixture, data: { control: { p7: { t1: ['100,1', '20'] } } } }), /0 a 100/);
+assert.throws(() => c.validateEvaluationData({ ...validationFixture, data: { control: { p7: { t1: ['-1', '20'] } } } }), /negativo/);
+assert.throws(() => c.validateEvaluationData({ ...validationFixture, data: { height: { p7: { t1: ['85,', '20'] } } } }), /número completo/);
+assert.throws(() => c.validateEvaluationData({ ...validationFixture, data: { height: { p7: { t1: ['12abc', '20'] } } } }), /número completo/);
+assert.throws(() => c.validateEvaluationData({ ...validationFixture, data: { germination: { p7: { t1: ['101', '20'] } } } }), /0 a 100/);
+const agFile = path.join(os.tmpdir(), 'cdd-ficha-agror.xlsx');
+await c.exportEvaluationR(evaluationForAgroR, agFile);
+const agBook = new ExcelJS.Workbook();
+await agBook.xlsx.readFile(agFile);
+assert.deepStrictEqual(agBook.worksheets.map(ws => ws.name), ['control_7DAA', 'control_14DAA', 'height_7DAA']);
+const dbcFactor = agBook.getWorksheet('control_7DAA');
+assert.deepStrictEqual(dbcFactor.getRow(1).values.slice(1), ['f1', 'f2', 'bloco', 'resp']);
+assert.strictEqual(dbcFactor.rowCount, 5, 'Duas combinações com duas repetições devem gerar quatro observações.');
+assert.strictEqual(dbcFactor.getCell('A2').value, 'Glyphosate');
+assert.strictEqual(dbcFactor.getCell('B2').value, '1x');
+assert.strictEqual(dbcFactor.getCell('C2').value, 1);
+assert.strictEqual(dbcFactor.getCell('D2').value, 80);
+assert.strictEqual(typeof dbcFactor.getCell('D2').value, 'number', 'A resposta precisa ser número real no XLSX.');
+
+assert(!dbcFactor.getCell('D2').numFmt || dbcFactor.getCell('D2').numFmt === 'General', 'A coluna resp deve usar o formato Geral, sem separador decimal personalizado.');
+const heightFactor = agBook.getWorksheet('height_7DAA');
+assert(heightFactor, 'A aba de altura deve ser exportada.');
+assert.strictEqual(heightFactor.getCell('D2').value, 12.5, 'Os decimais com vírgula digitados devem ser exportados como número decimal.');
+assert.strictEqual(typeof heightFactor.getCell('D2').value, 'number', 'Valores decimais da coluna resp também devem continuar numéricos.');
+assert.strictEqual(heightFactor.getCell('D3').value, 13, 'Inteiros digitados com zero decimal devem ser normalizados como número inteiro.');
+assert(!heightFactor.getCell('D2').numFmt || heightFactor.getCell('D2').numFmt === 'General', 'Valores decimais também devem usar formato Geral.');
+assert(!heightFactor.getCell('D3').numFmt || heightFactor.getCell('D3').numFmt === 'General', 'Valores inteiros também devem usar formato Geral.');
+
+const dicFactor = {
+  ...evaluationForAgroR,
+  design: 'DIC',
+  data: { control: { p7: { t1: ['80', '85'], t2: ['90', '95'] } } },
+};
+const dicFactorFile = path.join(os.tmpdir(), 'cdd-ficha-agror-dic-fatorial.xlsx');
+await c.exportEvaluationR(dicFactor, dicFactorFile);
+const dicFactorBook = new ExcelJS.Workbook();
+await dicFactorBook.xlsx.readFile(dicFactorFile);
+assert.deepStrictEqual(dicFactorBook.getWorksheet('control_7DAA').getRow(1).values.slice(1), ['f1', 'f2', 'resp']);
+const dbcSimple = {
+  ...evaluationForAgroR,
+  factorial: null,
+  treatments: [{ id: 't1', treatment: 'Testemunha' }, { id: 't2', treatment: 'Herbicida' }],
+  data: { control: { p7: { t1: ['0', '0'], t2: ['80', '85'] } } },
+};
+const dbcSimpleFile = path.join(os.tmpdir(), 'cdd-ficha-agror-dbc-simples.xlsx');
+await c.exportEvaluationR(dbcSimple, dbcSimpleFile);
+const dbcSimpleBook = new ExcelJS.Workbook();
+await dbcSimpleBook.xlsx.readFile(dbcSimpleFile);
+assert.deepStrictEqual(dbcSimpleBook.getWorksheet('control_7DAA').getRow(1).values.slice(1), ['trat', 'bloco', 'resp']);
+const dicSimple = { ...dbcSimple, design: 'DIC' };
+const dicSimpleFile = path.join(os.tmpdir(), 'cdd-ficha-agror-dic-simples.xlsx');
+await c.exportEvaluationR(dicSimple, dicSimpleFile);
+const dicSimpleBook = new ExcelJS.Workbook();
+await dicSimpleBook.xlsx.readFile(dicSimpleFile);
+assert.deepStrictEqual(dicSimpleBook.getWorksheet('control_7DAA').getRow(1).values.slice(1), ['trat', 'resp']);
+assert.strictEqual(dicSimpleBook.getWorksheet('control_7DAA').getCell('B2').value, 0);
+// O fatorial segue limitado a três fatores, como no AgroR Shiny App.
+const tripleFactor = {
+  ...evaluationForAgroR,
+  factorial: { factors: [
+    ...evaluationForAgroR.factorial.factors,
+    { name: 'Cultura', levels: ['Soja', 'Milho'] }
+  ]},
+  treatments: [
+    { ...evaluationForAgroR.treatments[0], factorLevels: { fator_1: 'Glyphosate', fator_2: '1x', fator_3: 'Soja' } },
+    { ...evaluationForAgroR.treatments[1], factorLevels: { fator_1: 'Glyphosate', fator_2: '2x', fator_3: 'Milho' } }
+  ],
+  data: { control: { p7: { t1: ['80', '85'], t2: ['90', '95'] } } },
+};
+const tripleFile = path.join(os.tmpdir(), 'cdd-ficha-agror-trifatorial.xlsx');
+await c.exportEvaluationR(tripleFactor, tripleFile);
+const tripleBook = new ExcelJS.Workbook();
+await tripleBook.xlsx.readFile(tripleFile);
+assert.deepStrictEqual(tripleBook.getWorksheet('control_7DAA').getRow(1).values.slice(1), ['f1', 'f2', 'f3', 'bloco', 'resp']);
+await assert.rejects(
+  c.exportEvaluationR({ ...tripleFactor, factorial: { factors: [...tripleFactor.factorial.factors, { name: 'Quarto', levels: ['A', 'B'] }] } }, path.join(os.tmpdir(), 'invalid-four-factor.xlsx')),
+  /dois ou três fatores/
+);
+await assert.rejects(
+  c.exportEvaluationR({ ...dicSimple, data: { control: { p7: { t1: ['0', ''], t2: ['80', '85'] } } } }, path.join(os.tmpdir(), 'incomplete-agror.xlsx')),
+  /dados incompletos/
+);
+await assert.rejects(
+  c.exportEvaluationR({ ...dicSimple, data: { control: { p7: { t1: ['85,', '90'], t2: ['80', '85'] } } } }, path.join(os.tmpdir(), 'trailing-decimal-agror.xlsx')),
+  /número completo/
+);
+await assert.rejects(
+  c.exportEvaluationR({ ...dicSimple, data: { control: { p7: { t1: ['101', '90'], t2: ['80', '85'] } } } }, path.join(os.tmpdir(), 'percentage-range-agror.xlsx')),
+  /0 e 100/
+);
+await assert.rejects(
+  c.exportEvaluationR({ ...dicSimple, data: { control: { p7: { t1: ['-1', '90'], t2: ['80', '85'] } } } }, path.join(os.tmpdir(), 'negative-agror.xlsx')),
+  /negativo/
+);
+
+console.log('Todos os testes passaram: cálculos, protocolos e abertura/leitura real dos relatórios XLSX.');
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });
+ + '{tile(').length - 1;
+assert(dashboardHomeTileCount === 3, 'O dashboard deve destacar três ferramentas principais.');
+const dashboardHomeTileOrder = ['Cálculo de doses', 'Curva dose-resposta', 'Ficha de avaliação'].map(label => dashboardHomeMarkup.indexOf(label));
+assert(dashboardHomeTileOrder.every((pos, i) => pos >= 0 && (i === 0 || pos > dashboardHomeTileOrder[i - 1])), 'As três ferramentas principais devem aparecer na ordem definida.');
+assert(dashboardHomeMarkup.includes('Ferramentas de apoio') && dashboardHomeMarkup.includes('Conversor de dose') && dashboardHomeMarkup.includes('Produtos cadastrados'), 'O conversor e os produtos devem aparecer separados como ferramentas de apoio.');
+assert(dashboardHomeMarkup.includes('function homeRecentItems()') && dashboardHomeMarkup.includes('Trabalhos recentes') && dashboardHomeMarkup.includes('function openHomeRecent(type,id)'), 'O dashboard deve listar e permitir abrir os trabalhos recentes.');
+assert(dashboardHomeMarkup.includes('home-recent-item') && dashboardHomeMarkup.includes('home-tip') && dashboardHomeMarkup.includes('Ver atalhos'), 'O dashboard deve exibir itens recentes clicáveis e dicas de uso.');
 assert(html.includes("k==='products'?") && html.includes('class="nav-divider"') && html.includes('aria-hidden="true"'), 'O menu lateral deve separar as ferramentas dos acessos de gestão.');
-assert(html.includes('.nav-divider{height:1px') && html.includes('.home-tools{grid-template-columns:repeat(4,minmax(0,1fr))'), 'O dashboard deve manter a divisória lateral e a grade horizontal de quatro ferramentas.');
+assert(html.includes('.nav-divider{height:1px') && html.includes('.home-primary-tools{grid-template-columns:repeat(3,minmax(0,1fr))'), 'O dashboard deve manter a divisória lateral e a grade de três ferramentas principais.');
 
 const curvePageStart = html.indexOf('function curvePage()');
 const curvePageEnd = html.indexOf('\nconst evaluationVariables', curvePageStart);
