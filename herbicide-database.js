@@ -379,7 +379,7 @@
       physicochemical:{"solubility":{"value":"408","unit":"mg/L","conditions":"19–20 °C; pH 7","interpretation":"Solubilidade moderada a alta","consequence":"Valor de referência; o pH pode alterar a solubilidade."},"logKow":{"value":"-0,602","unit":"Log P","conditions":"19 °C; pH 7","interpretation":"Baixa lipofilicidade","consequence":"Indica preferência relativa pela fase aquosa."},"pKa":{"value":"5,1","unit":"","conditions":"25 °C; ácido fraco","interpretation":"Composto ionizável","consequence":"A ionização aumenta com o pH e pode reduzir a sorção."},"vaporPressure":{"value":"2,49 × 10⁻¹¹","unit":"mPa","conditions":"20 °C","interpretation":"Volatilidade extremamente baixa","consequence":"Não se espera volatilização relevante do ingrediente ativo."},"koc":{"value":"76,8","unit":"mL/g","conditions":"Valor central do dossiê UE 2024; faixa 12,5–253 mL/g","interpretation":"Sorção baixa a moderada","consequence":"O comportamento pode variar conforme o solo; a sorção aumenta com a redução do pH."}}
     },
     {
-      id:"cyhalofop", name:"Cialofope-butílico", aliases:["cyhalofop-butyl","cyhalofop butyl","cialofop butilico","cialofope butilico"],
+      id:"cyhalofop", name:"Cialofope-butílico", aliases:["cyhalofop","cyhalofop-butyl","cyhalofop butyl","cialofop","cialofop butilico","cialofope butilico"],
       hrac:"1", mechanism:"Inibição da ACCase, comprometendo a síntese de lipídios e o crescimento de gramíneas suscetíveis, especialmente em arroz.",
       target:"Acetil-CoA carboxilase (ACCase)", chemicalGroup:"Ariloxifenoxipropionatos (FOPs)",
       weedStages:["Pós-emergência"], spectrum:["Folhas estreitas"],
