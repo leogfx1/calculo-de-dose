@@ -106,6 +106,7 @@ assert(packageConfig.build.files.includes('windows-updater.js') && packageConfig
 assert(packageConfig.build.extraResources.some(item => item.from === 'updater-helper/publish/WeedLabUpdater.exe' && item.to === 'WeedLabUpdater.exe'), 'O executável auxiliar nativo deve ser copiado para resources no pacote portátil.');
 
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+const mainProcessSource = fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8');
 const herbicideDatabase = require('./herbicide-database');
 assert(herbicideDatabase.ingredients.length === 36, 'A base deve conter os 35 ingredientes anteriores e o novo registro de halauxifeno-metílico.');
 assert(herbicideDatabase.find('Halauxifen')?.id === 'halauxifen', 'Halauxifen deve ser reconhecido como forma abreviada de halauxifeno-metílico.');
@@ -147,6 +148,14 @@ assert(!html.includes('homeUpdatePanel()') && !html.includes('home-update-button
 assert(!html.includes('id="updates-button"'), 'O acesso às atualizações não deve ficar na barra superior.');
 assert(html.includes('function updateModalView()') && html.includes('Agora não') && html.includes('Atualizar agora') && html.includes('Instalar e reiniciar'), 'A janela deve pedir confirmação e apresentar as etapas de atualização.');
 assert(html.includes('checkForAppUpdates(true,false)'), 'O aplicativo deve abrir a confirmação automaticamente na inicialização quando houver atualização.');
+
+
+assert(mainProcessSource.includes("action === 'undo'") && mainProcessSource.includes('undoAvailable') && mainProcessSource.includes('lastUndoSnapshot'), 'O processo principal deve permitir desfazer a última exclusão e informar quando a ação pode ser recuperada.');
+assert(mainProcessSource.includes("['remove', 'delete', 'deleteEvaluation'].includes(action)"), 'Remoção de tratamentos, exclusão de registros e exclusão de fichas devem oferecer recuperação imediata.');
+assert(html.includes("function helpPage()") && html.includes("help:'Ajuda e atalhos'"), 'A interface deve oferecer uma central de ajuda acessível pelo menu lateral.');
+assert(html.includes('function handleKeyboardShortcuts(event)') && html.includes("event.key.toLowerCase()==='enter'") && html.includes("event.key==='F1'"), 'Os atalhos de teclado devem permitir executar ações frequentes e abrir a ajuda.');
+assert(html.includes('function showActionError(message)') && html.includes('field-error') && html.includes('aria-invalid'), 'Erros de validação devem orientar o usuário e destacar o campo correspondente.');
+assert(html.includes('toast-undo') && html.includes('Desfazer'), 'A confirmação de uma exclusão deve disponibilizar a ação Desfazer.');
 
 const conversionStart = html.indexOf('function conversionPage(){');
 const conversionEnd = html.indexOf('\nfunction productModal(){', conversionStart);

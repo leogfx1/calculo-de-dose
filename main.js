@@ -4,7 +4,7 @@ app.setName('WeedLab');
 app.setAppUserModelId('br.weedlab.app');
 const fs = require('fs'), path = require('path'), core = require('./core');
 
-let win, db, file;
+let win, db, file, lastUndoSnapshot=null;
 const windowsUpdater = createWindowsUpdater({ app });
 const copy = x => JSON.parse(JSON.stringify(x));
 const xlsx = [{ name: 'Excel', extensions: ['xlsx'] }], json = [{ name: 'Backup', extensions: ['json'] }];
@@ -267,13 +267,30 @@ const actions = {
 };
 
 ipcMain.handle('run', async (_e, action, data = {}) => {
+  const before = copy(db);
+  const previousUndo = lastUndoSnapshot;
   try {
     const out = {};
-    out.msg = await actions[action](data, out);
+    if (action === 'undo') {
+      if (!lastUndoSnapshot) throw new Error('Não há uma exclusão recente para desfazer.');
+      db = copy(lastUndoSnapshot);
+      lastUndoSnapshot = null;
+      applyWindowTheme();
+      out.msg = 'Última exclusão desfeita.';
+    } else {
+      out.msg = await actions[action](data, out);
+      const changed = JSON.stringify(before) !== JSON.stringify(db);
+      const undoable = ['remove', 'delete', 'deleteEvaluation'].includes(action);
+      if (undoable && changed) lastUndoSnapshot = before;
+      else if (changed) lastUndoSnapshot = null;
+    }
     fs.writeFileSync(file + '.tmp', JSON.stringify(db, null, 2));
     fs.renameSync(file + '.tmp', file);
-    return { ...out, db, formulations: core.formulations, aliases: core.aliases };
+    return { ...out, undoAvailable: Boolean(lastUndoSnapshot), db, formulations: core.formulations, aliases: core.aliases };
   } catch (e) {
+    db = before;
+    lastUndoSnapshot = previousUndo;
+    applyWindowTheme();
     if (e.code === 'DUPLICATE_TREATMENT') {
       dialog.showMessageBoxSync(win, {
         type: 'warning',
@@ -282,9 +299,9 @@ ipcMain.handle('run', async (_e, action, data = {}) => {
         buttons: ['OK'],
         defaultId: 0,
       });
-      return { cancelled: true, db, formulations: core.formulations, aliases: core.aliases };
+      return { cancelled: true, undoAvailable: Boolean(lastUndoSnapshot), db, formulations: core.formulations, aliases: core.aliases };
     }
-    return { error: e.message };
+    return { error: e.message, undoAvailable: Boolean(lastUndoSnapshot) };
   }
 });
 ipcMain.handle('updates:check', async () => {

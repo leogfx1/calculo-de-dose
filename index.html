@@ -704,6 +704,35 @@ html[data-theme="dark"] .home-hero .subtitle{color:var(--muted)}
 
 .unified-calc{position:relative}
 .unified-calc .calc-help-fab{position:absolute;top:0;right:0;bottom:auto;z-index:5;width:34px;height:34px}
+
+/* Ajustes de usabilidade: ajuda centralizada, retorno de erros e desfazer. */
+#toast{display:flex;align-items:center;gap:12px;max-width:min(520px,calc(100vw - 32px));padding:11px 13px}
+#toast:empty{display:none}
+.toast-message{flex:1;min-width:0;line-height:1.5}
+.toast-undo,.toast-close{flex:none;border:1px solid rgba(255,255,255,.28);border-radius:7px;background:rgba(255,255,255,.12);color:inherit;padding:6px 9px;font:700 10px "Segoe UI Variable","Segoe UI",Arial,sans-serif}
+.toast-undo:hover,.toast-close:hover{background:rgba(255,255,255,.22)}
+#toast.toast-error{background:var(--surface);color:var(--text);border:1px solid var(--line);border-left:4px solid var(--red)}
+#toast.toast-error .toast-close{border-color:var(--line);background:var(--surface-2);color:var(--muted)}
+.field.has-error input,.field.has-error select{border-color:var(--red)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 13%,transparent)!important}
+.field-error{display:block;color:var(--red);font-size:10px;line-height:1.4;margin-top:3px}
+#curve-factor-picker.has-error{outline:2px solid var(--red);outline-offset:5px;border-radius:8px}
+.help-intro{padding:18px 20px;margin-bottom:15px;background:var(--blue-soft);border-color:color-mix(in srgb,var(--blue) 20%,var(--line))}
+.help-intro strong{font-size:13px}.help-intro p{margin:6px 0 0;color:var(--muted);font-size:11px;line-height:1.6}
+.help-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.help-card{display:flex;gap:13px;padding:17px;min-width:0}
+.help-card-icon{width:32px;height:32px;border-radius:9px;flex:none;display:grid;place-items:center;background:var(--blue-soft);color:var(--blue);font-size:10px;font-weight:800}
+.help-card h2,.help-panel h2{font-size:13px;margin:1px 0 6px}
+.help-card p,.help-panel p{font-size:10px;color:var(--muted);line-height:1.55;margin:0 0 9px}
+.help-link{border:0;background:transparent;color:var(--blue);padding:4px 0;font:700 10px "Segoe UI Variable","Segoe UI",Arial,sans-serif}
+.help-link:hover{text-decoration:underline}
+.help-lower-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:13px}
+.help-panel{padding:18px}
+.help-shortcut{display:flex;align-items:center;gap:5px;padding:8px 0;border-top:1px solid var(--line-soft);font-size:10px;color:var(--muted)}
+.help-shortcut span{flex:1}
+.help-shortcut kbd{min-width:25px;text-align:center;padding:4px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--surface-2);color:var(--text);font:700 9px "Segoe UI Variable","Segoe UI",Arial,sans-serif}
+.help-note{margin-top:10px!important;font-size:9px!important;color:var(--muted2)!important}
+@media(max-width:760px){.help-grid,.help-lower-grid{grid-template-columns:1fr}.help-card{padding:14px}.help-shortcut{flex-wrap:wrap}}
+
 </style>
 </head>
 <body>
@@ -769,8 +798,8 @@ let customCurveFactorOpen=false,customCurveFactorValue='';
 
 let curveRuns=[],expandedCurveRunId=null,saveCurveProtocolModal=false,saveCurveProtocolName='',historyTab='application',expandedCurveProtocolId=null,expandedSavedCurveId=null;
 let calcContainer='100',curveContainer='100';
-const labels={home:'Início',calc:'Cálculo de doses',curve:'Curva dose-resposta',evaluations:'Ficha de avaliação',conversion:'Conversor de dose',products:'Produtos cadastrados',history:'Protocolos salvos'};
-const navIcons={home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/>',calc:'<path d="M4 4h16v16H4zM8 8h3M8 12h3M8 16h3M15 8h2M15 12h2M15 16h2"/>',curve:'<path d="M4 19V5M4 19h16M7 15l4-4 3 2 5-7"/><circle cx="7" cy="15" r=".8"/><circle cx="11" cy="11" r=".8"/><circle cx="14" cy="13" r=".8"/><circle cx="19" cy="6" r=".8"/>',history:'<path d="M4 12a8 8 0 1 0 2-5.3M4 4v5h5M12 8v4l3 2"/>',evaluations:'<path d="M8 4h8M8 8h8M8 12h8M8 16h5M5 2h14a2 2 0 0 1 2 2v16l-9-3-9 3V4a2 2 0 0 1 2-2z"/>',products:'<path d="M4 8 12 4l8 4v10l-8 4-8-4zM4 8l8 4 8-4M12 12v10"/>',conversion:'<path d="M4 8h15l-4-4M20 16H5l4 4"/>'};
+const labels={home:'Início',calc:'Cálculo de doses',curve:'Curva dose-resposta',evaluations:'Ficha de avaliação',conversion:'Conversor de dose',products:'Produtos cadastrados',history:'Protocolos salvos',help:'Ajuda e atalhos'};
+const navIcons={home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/>',calc:'<path d="M4 4h16v16H4zM8 8h3M8 12h3M8 16h3M15 8h2M15 12h2M15 16h2"/>',curve:'<path d="M4 19V5M4 19h16M7 15l4-4 3 2 5-7"/><circle cx="7" cy="15" r=".8"/><circle cx="11" cy="11" r=".8"/><circle cx="14" cy="13" r=".8"/><circle cx="19" cy="6" r=".8"/>',history:'<path d="M4 12a8 8 0 1 0 2-5.3M4 4v5h5M12 8v4l3 2"/>',evaluations:'<path d="M8 4h8M8 8h8M8 12h8M8 16h5M5 2h14a2 2 0 0 1 2 2v16l-9-3-9 3V4a2 2 0 0 1 2-2z"/>',products:'<path d="M4 8 12 4l8 4v10l-8 4-8-4zM4 8l8 4 8-4M12 12v10"/>',conversion:'<path d="M4 8h15l-4-4M20 16H5l4 4"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.5 1.5c-.8 1-2.1 1.2-2.1 2.7M12 17h.01"/>'};
 const icons={curve:'<svg viewBox="0 0 24 24"><path d="M3 19V5M3 19h18M6 15l4-4 4 2 5-7"/><circle cx="6" cy="15" r=".8"/><circle cx="10" cy="11" r=".8"/><circle cx="14" cy="13" r=".8"/><circle cx="19" cy="6" r=".8"/></svg>',bottle:'<svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v5l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7 14h10"/></svg>',mix:'<svg viewBox="0 0 24 24"><path d="M5 4h4v3H5zM15 4h4v3h-4zM7 7v3l-3 6a2 2 0 0 0 2 3h3a2 2 0 0 0 2-3l-3-6V7M17 7v3l-3 6a2 2 0 0 0 2 3h3a2 2 0 0 0 2-3l-3-6V7"/></svg>',trip:'<svg viewBox="0 0 24 24"><path d="M3 5h4v3H3zM10 5h4v3h-4zM17 5h4v3h-4zM5 8v3l-2 5a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2l-2-5V8m6 0v3l-2 5a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2l-2-5V8m6 0v3l-2 5a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2l-2-5V8"/></svg>',convert:'<svg viewBox="0 0 24 24"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg>',history:'<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2-5.3M4 4v5h5M12 8v4l3 2"/></svg>',product:'<svg viewBox="0 0 24 24"><path d="M4 8 12 4l8 4v10l-8 4-8-4zM4 8l8 4 8-4M12 12v10"/></svg>',evaluation:'<svg viewBox="0 0 24 24"><path d="M8 4h8M8 8h8M8 12h8M8 16h5M5 2h14a2 2 0 0 1 2 2v16l-9-3-9 3V4a2 2 0 0 1 2-2z"/></svg>'};
 const fmt=v=>Number(v).toLocaleString('pt-BR',{maximumFractionDigits:8});
 const selectedQuantityKey=(context='calc',fixedContainer=null)=>{
@@ -809,7 +838,84 @@ const isSolid=code=>physical(code)==='Sólido';
 const options=(opts,current)=>opts.map(([v,t])=>`<option value="${esc(v)}" ${String(current??'')===String(v)?'selected':''}>${esc(t)}</option>`).join('');
 const amount=(value,unit,label)=>`<div class="amount"><div class="amount-label">${label}</div><span class="amount-value">${value}</span><span class="amount-unit">${unit}</span></div>`;
 const amountGrid=p=>`<div class="amount-grid">${amount(fmt(p.q100),p.unit,'RECIPIENTE DE 100 mL')}${amount(fmt(p.q2000),p.unit,'RECIPIENTE DE 2 L')}</div>`;
-function toast(message){$('toast').textContent=message||'';clearTimeout(toast.timer);if(message)toast.timer=setTimeout(()=>$('toast').textContent='',4500)}
+let lastUndoAvailable=false;
+function syncUndoState(response){if(response&&typeof response.undoAvailable==='boolean')lastUndoAvailable=response.undoAvailable}
+function toast(message,undo=false,kind='status'){
+  const el=$('toast');
+  clearTimeout(el.timer);
+  el.classList.toggle('toast-error',kind==='error');
+  el.setAttribute('role',kind==='error'?'alert':'status');
+  el.innerHTML=message
+    ?'<span class="toast-message">'+esc(message)+'</span>'+(undo?'<button type="button" class="toast-undo" onclick="undoLastAction()">Desfazer</button>':'')+(kind==='error'?'<button type="button" class="toast-close" onclick="toast()">Fechar</button>':'')
+    :'';
+  if(message&&kind!=='error')el.timer=setTimeout(()=>toast(),undo?10000:4500);
+}
+function validationFieldFor(message){
+  const m=String(message||'').toLowerCase();
+  if(edit&&Object.keys(edit).length){
+    if(/nome comercial|nome do produto/.test(m))return $('edit-name');
+    if(/formulação|estado físico/.test(m))return $('edit-form');
+    if(/ingrediente ativo/.test(m))return $('edit-ai-0');
+    if(/concentra/.test(m))return $('edit-conc-0');
+  }
+  if(page==='calc'){
+    if(/identificação do tratamento|tratamento.*já foi adicionado/.test(m))return $('treatment');
+    if(/volume de calda/.test(m))return $('volume');
+    if(/produto comercial|nome comercial do produto/.test(m))return $('product-0');
+    if(/formulação|estado físico/.test(m))return $('formulation-0');
+    if(/dose/.test(m))return $('dose-0');
+  }
+  if(page==='curve'){
+    if(/identificação do tratamento/.test(m))return $('curve-treatment');
+    if(/volume de calda/.test(m))return $('curve-volume');
+    if(/produto comercial|nome do produto/.test(m))return $('curve-product-name-0');
+    if(/formulação|estado físico/.test(m))return $('curve-formulation-0');
+    if(/dose de referência/.test(m))return $('curve-reference-0');
+    if(/fator/.test(m))return $('curve-custom-factor')||$('curve-factor-picker');
+  }
+  if(page==='conversion'){
+    if(/concentra/.test(m))return $('conv-conc');
+    if(/dose|valor numérico/.test(m))return $('conv-ia');
+  }
+  if(page==='evaluations'){
+    if(/nome para a ficha|nome do experimento/.test(m))return $('eval-title');
+    if(/repetições/.test(m))return $('eval-reps');
+    if(/tratamentos/.test(m))return $('eval-count');
+  }
+  return null;
+}
+function showActionError(message){
+  const target=validationFieldFor(message);
+  if(target){
+    const field=target.closest('.field');
+    if(field){
+      field.classList.add('has-error');
+      target.setAttribute('aria-invalid','true');
+      let note=field.querySelector('.field-error');
+      if(!note){note=document.createElement('small');note.className='field-error';field.appendChild(note)}
+      note.textContent=message;
+    }else if(target.id==='curve-factor-picker'){
+      target.classList.add('has-error');
+    }
+    target.focus();
+  }
+  toast(message,false,'error');
+}
+function clearValidationFieldError(event){
+  const field=event.target?.closest?.('.field.has-error');
+  if(!field)return;
+  field.classList.remove('has-error');
+  field.querySelector('.field-error')?.remove();
+  field.querySelector('[aria-invalid="true"]')?.removeAttribute('aria-invalid');
+}
+async function undoLastAction(){
+  if(!lastUndoAvailable)return;
+  try{
+    const r=await api.run('undo');syncUndoState(r);syncUndoState(r);
+    if(r.error){showActionError(r.error);return}
+    S=r;syncTheme();draw();toast(r.msg||'Ação desfeita.');
+  }catch(error){showActionError(error.message||'Não foi possível desfazer a exclusão.')}
+}
 
 function refreshSidebarUpdateButton(){
   const button=$('sidebar-update-button');
@@ -915,9 +1021,9 @@ function connectUpdateProgress(){
   connectUpdateProgress.connected=true;
 }
 
-async function run(action,data={}){try{const r=await api.run(action,data);if(r.cancelled){S=r;syncTheme();draw();return r}if(r.error){toast(r.error);return null}S=r;if(r.msg)toast(r.msg);syncTheme();draw();return r}catch(e){toast(e.message||'Não foi possível concluir a ação.');return null}}
+async function run(action,data={}){try{const r=await api.run(action,data);syncUndoState(r);syncUndoState(r);if(r.cancelled){S=r;syncTheme();draw();return r}if(r.error){showActionError(r.error);return null}S=r;if(r.msg)toast(r.msg,lastUndoAvailable);syncTheme();draw();return r}catch(e){showActionError(e.message||'Não foi possível concluir a ação.');return null}}
 function syncTheme(){const theme=S?.db?.theme==='dark'?'dark':'light';document.documentElement.dataset.theme=theme;$('theme-label').textContent=theme==='dark'?'Tema claro':'Tema escuro'}
-async function toggleTheme(){const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';const r=await api.run('theme',{theme});if(r.error){toast(r.error);return}S=r;syncTheme();draw()}
+async function toggleTheme(){const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';const r=await api.run('theme',{theme});syncUndoState(r);if(r.error){showActionError(r.error);return}S=r;syncTheme();draw()}
 async function restoreBackup(){if(!api.confirm('Os dados atuais serão substituídos pelo conteúdo do backup. Deseja continuar?'))return;await run('restore')}
 function setPage(p){page=p;detailId=null;if(p!=='evaluations')activeEvaluationId=null;draw()}
 function editProductName(i,value){
@@ -1041,8 +1147,8 @@ async function saveProduct(){
     activeIngredients:ensureProductIngredients().map(item=>({...item,concentration:item.concentration===''?null:item.concentration})),
     concentration:edit.concentration===''?null:edit.concentration
   };
-  const r=await api.run('product',rec);
-  if(r.error){toast(r.error);return}
+  const r=await api.run('product',rec);syncUndoState(r);
+  if(r.error){showActionError(r.error);return}
   S=r;toast(r.msg);
   const saved=(S.db.products||[]).find(x=>x.name.toLowerCase()===String(rec.name).trim().toLowerCase());
   if(saved&&target!==null){
@@ -1065,7 +1171,7 @@ function setConversionDirection(direction){
   conv.out=null;
   draw();
 }
-async function convertDose(){const r=await api.run('convert',conv);if(r.error){toast(r.error);return}S=r;conv.out=r.result;draw()}
+async function convertDose(){const r=await api.run('convert',conv);syncUndoState(r);if(r.error){showActionError(r.error);return}S=r;conv.out=r.result;draw()}
 async function reuseCalculation(id){
   const fromLegacy=S.db.calculations.find(x=>String(x.id)===String(id));
   const fromProtocol=(S.db.protocols||[]).flatMap(p=>p.treatments||[]).find(x=>String(x.id)===String(id));
@@ -1136,6 +1242,33 @@ function protocolRows(protocol){
   </div>`).join('')||'<div class="empty-state">Este protocolo não possui tratamentos.</div>';
 }
 function tile(cls,icon,title,description,action){return `<div class="card calc-tile" role="button" tabindex="0" aria-label="Abrir ${title}" onclick="${action}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${action}}"><div class="icon-tile ${cls}">${icons[icon]}</div><div class="tilecopy"><div class="tiletitle">${title}</div><p class="tiletext">${description}</p><div class="tileaction" aria-hidden="true"><span>→</span></div></div></div>`}
+
+function helpPage(){
+  return `<div class="title-row"><div><div class="eyebrow">WEEDLAB · CENTRAL DE AJUDA</div><h1 class="title">Ajuda e atalhos</h1><div class="subtitle">Orientações rápidas para usar os cálculos, organizar experimentos e proteger seus dados.</div></div></div>
+    <section class="card help-intro"><strong>Como começar</strong><p>Escolha uma ferramenta no menu lateral ou nos atalhos abaixo. Em cada tela de cálculo, o botão <b>?</b> explica as fórmulas e apresenta exemplos de preenchimento.</p></section>
+    <div class="help-grid">
+      <article class="card help-card"><div class="help-card-icon">01</div><div><h2>Cálculo de doses</h2><p>Informe o tratamento, o volume de calda, o recipiente, os produtos, as formulações e as doses comerciais. Confira a quantidade calculada antes de adicionar o tratamento à lista.</p><button class="help-link" onclick="setPage('calc')">Abrir cálculo de doses →</button></div></article>
+      <article class="card help-card"><div class="help-card-icon">02</div><div><h2>Curva dose-resposta</h2><p>Defina uma dose de referência (1×) para cada produto e selecione os fatores. O fator 0× representa a testemunha sem aplicação do produto. Os resultados são organizados por produto.</p><button class="help-link" onclick="setPage('curve')">Abrir curvas →</button></div></article>
+      <article class="card help-card"><div class="help-card-icon">03</div><div><h2>Conversor de dose</h2><p>Escolha o sentido da conversão, o estado físico e a base da concentração (i.a. ou e.a.). Confira se a unidade informada corresponde à concentração do rótulo.</p><button class="help-link" onclick="setPage('conversion')">Abrir conversor →</button></div></article>
+      <article class="card help-card"><div class="help-card-icon">04</div><div><h2>Produtos cadastrados</h2><p>Cadastre o nome comercial, a formulação e cada ingrediente ativo com sua concentração. Em misturas, registre os ingredientes separadamente.</p><button class="help-link" onclick="setPage('products')">Abrir produtos →</button></div></article>
+      <article class="card help-card"><div class="help-card-icon">05</div><div><h2>Protocolos salvos</h2><p>Salve uma lista de tratamentos ou um conjunto de curvas para reutilizar, consultar e exportar posteriormente.</p><button class="help-link" onclick="setPage('history')">Abrir protocolos →</button></div></article>
+      <article class="card help-card"><div class="help-card-icon">06</div><div><h2>Ficha de avaliação</h2><p>Crie uma ficha independente ou importe tratamentos de um protocolo. Configure delineamento, fatores, épocas e repetições; confira os dados antes de exportar para o Excel e analisar no AgroR Shiny App.</p><button class="help-link" onclick="setPage('evaluations')">Abrir fichas →</button></div></article>
+    </div>
+    <div class="help-lower-grid">
+      <section class="card help-panel"><h2>Atalhos do teclado</h2>
+        <div class="help-shortcut"><span>Adicionar tratamento ou calcular curva na tela correspondente</span><kbd>Ctrl</kbd><b>+</b><kbd>Enter</kbd></div>
+        <div class="help-shortcut"><span>Salvar o protocolo atual de aplicação ou de curva</span><kbd>Ctrl</kbd><b>+</b><kbd>S</kbd></div>
+        <div class="help-shortcut"><span>Desfazer a última exclusão</span><kbd>Ctrl</kbd><b>+</b><kbd>Z</kbd></div>
+        <div class="help-shortcut"><span>Abrir esta central de ajuda</span><kbd>F1</kbd></div>
+        <p class="help-note">Os atalhos de ação funcionam quando a tela correspondente está aberta. Ctrl+Z não interfere no desfazer de texto enquanto o cursor está em um campo de edição.</p>
+      </section>
+      <section class="card help-panel"><h2>Dados e recuperação</h2>
+        <p>O WeedLab salva os cadastros, protocolos e fichas localmente no computador. Use <b>Backup</b> para guardar uma cópia do arquivo de dados e <b>Restaurar</b> para recuperar uma cópia anterior.</p>
+        <p>Quando você exclui um tratamento, protocolo, produto ou ficha, a interface oferece <b>Desfazer</b>. A recuperação fica disponível até outra alteração nos dados ou até fechar o aplicativo.</p>
+        <p class="help-note">O recurso Desfazer cobre a última exclusão; ele não substitui a rotina de backup.</p>
+      </section>
+    </div>`;
+}
 
 function home(){return `<section class="home-hero" aria-label="WeedLab — pesquisa e experimentação em plantas daninhas"><div class="home-hero-copy"><h1 class="title">Início</h1><div class="subtitle">Calcule doses, monte curvas dose-resposta, organize protocolos e registre avaliações experimentais.</div></div></section><div class="grid-main home-tools">${tile('i-blue','bottle','Cálculo de doses','Calcule quantidades por recipiente e organize tratamentos.',"setPage('calc')")}${tile('i-violet','curve','Curva dose-resposta','Gere sequências de doses e ajuste modelos de curva.',"setPage('curve')")}${tile('i-amber','evaluation','Ficha de avaliação','Registre avaliações por tratamento, época e repetição.',"setPage('evaluations')")}${tile('i-violet','convert','Conversor de dose','Converta ingrediente ativo em produto comercial.',"setPage('conversion')")}</div><div class="shortcut-heading"><div class="sectiontitle">Acesso rápido</div><div class="sectionhint">Consulte e organize seus dados</div></div><div class="shortcut-grid"><div class="card shortcut" role="button" tabindex="0" onclick="setPage('products')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setPage('products')}"><div class="icon-tile i-violet">${icons.product}</div><div class="shortcut-copy"><div class="shortcut-title">Produtos cadastrados</div><div class="shortcut-desc">Gerencie nome comercial, ingrediente ativo e formulação.</div></div><div class="arrow">→</div></div><div class="card shortcut" role="button" tabindex="0" onclick="setPage('history')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setPage('history')}"><div class="icon-tile i-blue">${icons.history}</div><div class="shortcut-copy"><div class="shortcut-title">Protocolos salvos</div><div class="shortcut-desc">Retome tratamentos e curvas anteriores.</div></div><div class="arrow">→</div></div></div>`}
 function liveResults(){
@@ -1524,7 +1657,7 @@ function calculateDoseCurve(){
     curve={treatment:'',products:[blankCurveProduct()],volume:nextVolume,factors:nextFactors};
     draw();
     toast(records.length+' curva(s) calculada(s), com '+factors.length+' níveis por produto. Os resultados foram adicionados à lista.');
-  }catch(error){toast(error.message||'Não foi possível calcular as curvas.');}
+  }catch(error){showActionError(error.message||'Não foi possível calcular as curvas.');}
 }
 function curveResultCard(record,expanded,mode='current'){
   const product=record.product||record.computedProduct||{};
@@ -1897,8 +2030,8 @@ async function createEvaluationSheet(){
         'Nenhum protocolo de aplicação está vinculado e não foi definida uma testemunha. Deseja incluir “Testemunha” na ficha? Ela ocupará uma das '+count+' posições informadas. Escolha Cancelar para continuar sem testemunha.'
       );
     }
-    const r=await api.run('createEvaluation',payload);
-    if(r.error){toast(r.error);return}
+    const r=await api.run('createEvaluation',payload);syncUndoState(r);
+    if(r.error){showActionError(r.error);return}
     S=r;evaluationCreateModal=false;activeEvaluationId=r.evaluationSheet?.id||null;activeEvaluationPeriodId='p7';page='evaluations';draw();toast(r.msg||'Ficha criada.');
   }catch(error){toast(error.message||'Não foi possível criar a ficha.')}
 }
@@ -2095,7 +2228,7 @@ async function saveCurrentEvaluation(showFeedback=true,silentError=false){
     return false;
   }
   try{
-    const r=await api.run('saveEvaluation',{id:sheet.id,periods:sheet.periods,data:sheet.data,manualTreatments:(sheet.treatments||[]).filter(t=>t.manual).map(t=>({id:t.id,treatment:t.treatment})),activeVariable:sheet.activeVariable,reference:sheet.reference,referenceOther:sheet.referenceOther});
+    const r=await api.run('saveEvaluation',{id:sheet.id,periods:sheet.periods,data:sheet.data,manualTreatments:(sheet.treatments||[]).filter(t=>t.manual).map(t=>({id:t.id,treatment:t.treatment})),activeVariable:sheet.activeVariable,reference:sheet.reference,referenceOther:sheet.referenceOther});syncUndoState(r);
     if(r.error)throw new Error(r.error);
     S=r;updateEvaluationSaveStatus('Salvo às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}));
     if(showFeedback){toast(r.msg||'Avaliação salva.');draw()}return true;
@@ -2127,7 +2260,7 @@ async function exportEvaluationR(id){
   try{
     if(evaluationSaveTimer){clearTimeout(evaluationSaveTimer);evaluationSaveTimer=null}
     if(activeEvaluationId===id){const saved=await saveCurrentEvaluation(false);if(!saved)return}
-    const r=await api.run('exportEvaluationR',{id});
+    const r=await api.run('exportEvaluationR',{id});syncUndoState(r);
     if(r.error)throw new Error(r.error);
     S=r;if(r.msg)toast(r.msg);
   }catch(error){showEvaluationError(error.message||'Não foi possível gerar o Excel.')}
@@ -2413,13 +2546,39 @@ function currentModalMarkup(){
   if(edit&&Object.keys(edit).length)return productModal();
   return '';
 }
-function draw(){if(!S)return;const navKeys=Object.keys(labels);$('nav').innerHTML=navKeys.map(k=>`${k==='products'?'<div class="nav-divider" aria-hidden="true"></div>':''}<button data-page="${k}" class="${page===k?'active':''}" onclick="setPage('${k}')"><svg viewBox="0 0 24 24">${navIcons[k]}</svg>${labels[k]}</button>`).join('');$('crumb').textContent=labels[page];$('page').innerHTML=({home,calc:calcPage,curve:curvePage,history:historyPage,products:productPage,conversion:conversionPage,evaluations:evaluationsPage})[page]();$('modal-root').innerHTML=currentModalMarkup();refreshSidebarUpdateButton()}
+function draw(){if(!S)return;const navKeys=Object.keys(labels);$('nav').innerHTML=navKeys.map(k=>`${k==='products'?'<div class="nav-divider" aria-hidden="true"></div>':''}<button data-page="${k}" class="${page===k?'active':''}" aria-current="${page===k?'page':'false'}" onclick="setPage('${k}')"><svg viewBox="0 0 24 24" aria-hidden="true">${navIcons[k]}</svg>${labels[k]}</button>`).join('');$('crumb').textContent=labels[page];$('page').innerHTML=({home,calc:calcPage,curve:curvePage,history:historyPage,products:productPage,conversion:conversionPage,evaluations:evaluationsPage,help:helpPage})[page]();$('modal-root').innerHTML=currentModalMarkup();refreshSidebarUpdateButton()}
 function refreshLive(){
   if($('live-content'))$('live-content').innerHTML=liveResults();
   const h=document.querySelector('.unified-live-head .unified-count');
   if(h)h.textContent=(F.treatment||'Novo tratamento')+' · '+F.products.length+' '+(F.products.length===1?'produto':'produtos');
 }
-async function boot(){const r=await api.run('load');if(r.error){toast(r.error);return}S=r;if(S.db.sessionResults?.length)calcContainer=S.db.sessionResults[0].container==='2000'?'2000':'100';syncTheme();draw();connectUpdateProgress();if(typeof api.checkForUpdates==='function')checkForAppUpdates(true,false)}
+function handleKeyboardShortcuts(event){
+  const target=event.target;
+  const editing=Boolean(target&&target.closest&&target.closest('input,textarea,select,[contenteditable="true"]'));
+  const modifier=event.ctrlKey||event.metaKey;
+  if(event.key==='F1'){
+    if($('modal-root').innerHTML.trim())return;
+    event.preventDefault();setPage('help');return;
+  }
+  if(modifier&&event.key.toLowerCase()==='enter'){
+    if($('modal-root').innerHTML.trim())return;
+    if(page==='calc'){event.preventDefault();addTreatment();return}
+    if(page==='curve'){event.preventDefault();calculateDoseCurve();return}
+  }
+  if(modifier&&event.key.toLowerCase()==='s'){
+    if($('modal-root').innerHTML.trim())return;
+    if(page==='calc'&&(S?.db?.sessionResults||[]).length){event.preventDefault();openSaveProtocolModal();return}
+    if(page==='curve'&&curveRuns.length){event.preventDefault();openSaveCurveProtocolModal();return}
+  }
+  if(modifier&&event.key.toLowerCase()==='z'&&!editing&&lastUndoAvailable){
+    event.preventDefault();undoLastAction();return;
+  }
+}
+document.addEventListener('keydown',handleKeyboardShortcuts);
+document.addEventListener('input',clearValidationFieldError);
+document.addEventListener('change',clearValidationFieldError);
+
+async function boot(){const r=await api.run('load');syncUndoState(r);if(r.error){showActionError(r.error);return}S=r;if(S.db.sessionResults?.length)calcContainer=S.db.sessionResults[0].container==='2000'?'2000':'100';syncTheme();draw();connectUpdateProgress();if(typeof api.checkForUpdates==='function')checkForAppUpdates(true,false)}
 boot();
 </script>
 </body>
