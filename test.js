@@ -598,7 +598,7 @@ const homeEnd = html.indexOf('\nfunction liveResults()', homeStart);
 const homeMarkup = html.slice(homeStart, homeEnd);
 assert(homeMarkup.includes("tile('i-amber','evaluation','Ficha de avaliação'"), 'A ficha deve ficar junto das outras ferramentas principais na dashboard.');
 assert(!homeMarkup.includes('<div class="shortcut-title">Ficha de avaliação</div>'), 'A ficha não deve permanecer no acesso rápido.');
-assert(homeMarkup.includes('monte curvas dose-resposta, organize protocolos e registre avaliações experimentais'), 'A descrição inicial deve refletir as funcionalidades experimentais.');
+assert(homeMarkup.includes('Pesquisa e experimentação') && homeMarkup.includes('Ferramentas para cálculos, curvas dose-resposta e organização de avaliações experimentais.'), 'O cabeçalho inicial deve refletir a nova apresentação do WeedLab.');
 
 const near = (a, b) => assert(Math.abs(a - b) < 1e-8, `${a} != ${b}`);
 const one = (code, dose) => c.treatment('T', '200', [{ name: 'p', formulationCode: code, dose }]).products[0];
