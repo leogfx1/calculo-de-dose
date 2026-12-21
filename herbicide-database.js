@@ -10,7 +10,12 @@
     embrapaSoy: "https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/819168/1/ID7399.pdf",
     embrapaRice: "https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1077448/1/GermaniAndresIntechPublicado.pdf",
     embrapaMaize: "https://www.alice.cnptia.embrapa.br/alice/bitstream/doc/1168111/1/Reuniao-tecnica-sul-brasileira-de-pesquisa-de-milho-e-sorgo-Eberson-Diedrich-Eicholz.pdf",
-    embrapaCotton: "https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1155388/1/Cultura-do-Algodao-no-Cerrado-1.pdf"
+    embrapaCotton: "https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1155388/1/Cultura-do-Algodao-no-Cerrado-1.pdf",
+    anvisaTiafenacil: "https://www.gov.br/anvisa/pt-br/setorregulado/regularizacao/agrotoxicos/monografias/monografias-autorizadas/t/t79-tiafenacil.pdf",
+    confianteLabel: "https://www.adapar.pr.gov.br/sites/adapar/arquivos_restritos/files/documento/2024-07/confiantebr.pdf",
+    sumitomoRapidicil: "https://www.sumitomo-chem.co.jp/english/news/detail/20260702e.html",
+    basfTirexor: "https://agriculture.basf.com/global/en/business-areas/crop-protection-and-seeds/weed-management/tirexor",
+    basfReplexor: "https://agriculture.basf.com/br/pt/informacoes-a-imprensa/2026/processo-global-de-registro-do-novo-herbicida-ppo-replexor-active"
   };
 
   const ingredients = [
@@ -386,6 +391,42 @@
       hrac:"2", mechanism:"Inibição da ALS, bloqueando a síntese dos aminoácidos de cadeia ramificada.",
       target:"Acetolactato sintase (ALS/AHAS)", chemicalGroup:"Sulfonilureias",
       weedStages:["Pós-emergência"], spectrum:["Folhas largas"]
+    },
+    {
+      id:"tiafenacil", name:"Tiafenacil", aliases:["tiafenacil","confiantebr","confiante br","terrador"],
+      hrac:"14", mechanism:"Inibição da protoporfirinogênio oxidase (PPO), levando ao acúmulo de protoporfirina IX e à formação de espécies reativas de oxigênio sob luz, com peroxidação de membranas.",
+      target:"Protoporfirinogênio oxidase (PPO)", chemicalGroup:"Uracila (imida N-fenílica)",
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas"],
+      applicationNote:"A bula do ConfianteBR contempla dessecação pré-plantio e usos específicos de dessecação pré-colheita/desfolha. Alvos, estádios e culturas variam conforme a modalidade; seguir a bula vigente.",
+      regulatoryNote:"Registrado no Brasil: ConfianteBR® (MAPA nº 20623). O cadastro do ingrediente ativo não substitui a consulta à bula do produto, à cultura e ao alvo autorizados.",
+      regulatorySource:sources.confianteLabel
+    },
+    {
+      id:"epyrifenacil", name:"Epyrifenacil", aliases:["epyrifenacil","rapidicil","rapidicil active","empera","s-3100"],
+      hrac:"14", mechanism:"Inibição da protoporfirinogênio oxidase (PPO), comprometendo a biossíntese de tetrapirróis e provocando dano oxidativo às membranas celulares.",
+      target:"Protoporfirinogênio oxidase (PPO)", chemicalGroup:"Imidas N-fenílicas",
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas"],
+      applicationNote:"A tecnologia Rapidicil® foi desenvolvida para aplicações foliares em pós-emergência das plantas daninhas, inclusive em dessecação antes da semeadura. As indicações brasileiras dependem de registro e bula aprovados.",
+      regulatoryNote:"A Sumitomo informou que o dossiê foi submetido no Brasil e, em 2026, que ainda trabalhava no registro brasileiro. Não considerar como produto liberado para uso no país sem confirmação no AGROFIT.",
+      regulatorySource:sources.sumitomoRapidicil
+    },
+    {
+      id:"trifludimoxazin", name:"Trifludimoxazin", aliases:["trifludimoxazin","trifludimoxazine","tirexor","tirexor active"],
+      hrac:"14", mechanism:"Inibição da protoporfirinogênio oxidase (PPO), bloqueando uma etapa da biossíntese de clorofila e causando necrose por dano às membranas celulares.",
+      target:"Protoporfirinogênio oxidase (PPO)", chemicalGroup:"1,3,5-triazinanodionas (família N-fenílica no HRAC)",
+      weedStages:["Pré-emergência","Pós-emergência"], spectrum:["Folhas largas"],
+      applicationNote:"Ingrediente de ação residual e de dessecação, descrito para controle principalmente de folhas largas. A contribuição sobre gramíneas pode depender da mistura e da formulação.",
+      regulatoryNote:"Tirexor® é uma tecnologia comercializada internacionalmente. A disponibilidade e o registro de produtos com trifludimoxazin no Brasil não foram confirmados nesta checagem; verificar o AGROFIT antes de qualquer recomendação.",
+      regulatorySource:sources.basfTirexor
+    },
+    {
+      id:"fendioxypyracil", name:"Fendioxypyracil", aliases:["fendioxypyracil","fendioxipiracila","replexor","replexor active"],
+      hrac:"14", mechanism:"Inibição da protoporfirinogênio oxidase (PPO), interrompendo a via de formação de clorofila e desencadeando estresse oxidativo e danos às membranas.",
+      target:"Protoporfirinogênio oxidase (PPO)", chemicalGroup:"Derivado de piridina (éter ariloxifenílico)",
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas"],
+      applicationNote:"Molécula sistêmica em desenvolvimento, estudada para controle em pós-emergência de folhas largas e gramíneas, incluindo espécies de difícil controle.",
+      regulatoryNote:"A BASF iniciou o envio de dossiês regulatórios ao Brasil em julho de 2026. Os primeiros lançamentos comerciais foram projetados para 2030, sujeitos às aprovações; não é produto atualmente liberado para uso.",
+      regulatorySource:sources.basfReplexor
     }
   ];
 

@@ -108,7 +108,7 @@ assert(packageConfig.build.extraResources.some(item => item.from === 'updater-he
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 const mainProcessSource = fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8');
 const herbicideDatabase = require('./herbicide-database');
-assert(herbicideDatabase.ingredients.length === 60, 'A base deve conter os 36 ingredientes anteriores e mais 24 ingredientes ativos relevantes para culturas brasileiras.');
+assert(herbicideDatabase.ingredients.length === 64, 'A base deve conter 60 ingredientes anteriores e mais quatro inibidores de PPO de nova geração.');
 assert(herbicideDatabase.find('Halauxifen')?.id === 'halauxifen', 'Halauxifen deve ser reconhecido como forma abreviada de halauxifeno-metílico.');
 assert(herbicideDatabase.find('Halauxifeno')?.id === 'halauxifen', 'A variação em português Halauxifeno deve ser reconhecida.');
 assert(herbicideDatabase.find('Halauxifeno-metílico')?.id === 'halauxifen', 'A forma portuguesa completa deve ser reconhecida.');
@@ -147,6 +147,10 @@ const additionalHerbicides = [
   ['trifloxysulfuron','Trifloxissulfurom-sódico','Trifloxysulfuron-sodium','2'],
   ['foramsulfuron','Foramsulfurom','Foramsulfuron','2'],
   ['iodosulfuron','Iodosulfurom-metílico-sódico','Iodosulfuron-methyl-sodium','2'],
+  ['tiafenacil','Tiafenacil','ConfianteBR','14'],
+  ['epyrifenacil','Epyrifenacil','Rapidicil','14'],
+  ['trifludimoxazin','Trifludimoxazin','Tirexor','14'],
+  ['fendioxypyracil','Fendioxypyracil','Replexor','14'],
 ];
 for (const [id, name, alias, hrac] of additionalHerbicides) {
   const item = herbicideDatabase.find(alias);
@@ -154,6 +158,12 @@ for (const [id, name, alias, hrac] of additionalHerbicides) {
   assert(item.hrac === hrac, name + ' deve manter o grupo HRAC correspondente.');
   assert(item.mechanismLabel && item.mechanismLabel !== 'Mecanismo não cadastrado', name + ' deve apresentar o rótulo de mecanismo.');
 }
+assert(herbicideDatabase.find('Terrador')?.id === 'tiafenacil', 'A marca Terrador deve localizar tiafenacil.');
+assert(herbicideDatabase.find('Empera')?.id === 'epyrifenacil', 'A marca Empera deve localizar epyrifenacil.');
+assert(herbicideDatabase.find('Tirexor')?.id === 'trifludimoxazin', 'A marca Tirexor deve localizar trifludimoxazin.');
+assert(herbicideDatabase.find('Replexor')?.id === 'fendioxypyracil', 'A marca Replexor deve localizar fendioxypyracil.');
+assert(['tiafenacil','epyrifenacil','trifludimoxazin','fendioxypyracil'].every(id => herbicideDatabase.find(id)?.regulatoryNote), 'Os quatro novos PPOs devem mostrar uma nota clara sobre a situação regulatória brasileira.');
+assert(html.includes('STATUS REGULATÓRIO NO BRASIL') && html.includes('info.regulatoryNote'), 'A ficha técnica deve exibir o status regulatório dos ingredientes que possuem essa informação.');
 assert(herbicideDatabase.find('Pendimentalina')?.id === 'pendimethalin', 'A grafia alternativa Pendimentalina deve localizar pendimetalina.');
 assert(herbicideDatabase.find('Bispiribaque sódico')?.id === 'bispyribac', 'A grafia portuguesa sem hífen deve localizar bispiribaque-sódico.');
 assert(herbicideDatabase.find('Iodosulfuron methyl sodium')?.id === 'iodosulfuron', 'A grafia internacional do iodosulfurom deve ser reconhecida.');
