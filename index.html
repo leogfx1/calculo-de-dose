@@ -911,7 +911,7 @@ function clearValidationFieldError(event){
 async function undoLastAction(){
   if(!lastUndoAvailable)return;
   try{
-    const r=await api.run('undo');syncUndoState(r);syncUndoState(r);
+    const r=await api.run('undo');syncUndoState(r);
     if(r.error){showActionError(r.error);return}
     S=r;syncTheme();draw();toast(r.msg||'Ação desfeita.');
   }catch(error){showActionError(error.message||'Não foi possível desfazer a exclusão.')}
@@ -1021,7 +1021,7 @@ function connectUpdateProgress(){
   connectUpdateProgress.connected=true;
 }
 
-async function run(action,data={}){try{const r=await api.run(action,data);syncUndoState(r);syncUndoState(r);if(r.cancelled){S=r;syncTheme();draw();return r}if(r.error){showActionError(r.error);return null}S=r;if(r.msg)toast(r.msg,lastUndoAvailable);syncTheme();draw();return r}catch(e){showActionError(e.message||'Não foi possível concluir a ação.');return null}}
+async function run(action,data={}){try{const r=await api.run(action,data);syncUndoState(r);if(r.cancelled){S=r;syncTheme();draw();return r}if(r.error){showActionError(r.error);return null}S=r;if(r.msg)toast(r.msg,lastUndoAvailable);syncTheme();draw();return r}catch(e){showActionError(e.message||'Não foi possível concluir a ação.');return null}}
 function syncTheme(){const theme=S?.db?.theme==='dark'?'dark':'light';document.documentElement.dataset.theme=theme;$('theme-label').textContent=theme==='dark'?'Tema claro':'Tema escuro'}
 async function toggleTheme(){const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';const r=await api.run('theme',{theme});syncUndoState(r);if(r.error){showActionError(r.error);return}S=r;syncTheme();draw()}
 async function restoreBackup(){if(!api.confirm('Os dados atuais serão substituídos pelo conteúdo do backup. Deseja continuar?'))return;await run('restore')}

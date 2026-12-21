@@ -481,7 +481,7 @@ const catalogUi = {
   F: { products: [{ name: '', formulationCode: '' }] },
   curve: { products: [{ name: 'Produto digitado', formulationCode: '', referenceDose: '0,6' }] },
   isSolid: code => code === 'WG' || code === 'WP' || code === 'GR',
-  draw: () => {}, toast: () => {}, renderCurveSummary: () => {}, syncTheme: () => {},
+  draw: () => {}, toast: () => {}, renderCurveSummary: () => {}, syncTheme: () => {}, syncUndoState: () => {},
   api: { run: async (action, record) => {
     assert.strictEqual(action, 'product');
     catalogUi.lastSavedProduct = record;

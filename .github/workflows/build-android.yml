@@ -1,19 +1,6 @@
 name: Build WeedLab Android (Tablet)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'index.html'
-      - 'core.js'
-      - 'main.js'
-      - 'mobile-runtime-entry.js'
-      - 'scripts/**'
-      - 'assets/**'
-      - 'package.json'
-      - 'test.js'
-      - 'capacitor.config.json'
-      - '.github/workflows/build-android.yml'
   workflow_dispatch:
 
 permissions:
