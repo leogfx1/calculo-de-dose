@@ -1,1 +1,9 @@
-WeedLab 2.1.25 — simplifica a apresentação das propriedades físico-químicas: remove os rótulos “Interpretação” e “Consequência”, coloca a interpretação ao lado do valor (ex.: 0,0268 mPa - Baixa volatilidade) e mantém a explicação complementar como texto simples.
+WeedLab 2.1.26
+
+- Tela inicial reorganizada, com destaque para cálculo de doses, curva dose-resposta e ficha de avaliação.
+- Nova seção de trabalhos recentes, com acesso direto a protocolos de aplicação, curvas e fichas salvas.
+- Ferramentas de apoio reorganizadas e atalhos de teclado mais visíveis.
+- Banco de herbicidas ampliado para 64 ingredientes ativos, incluindo quatro inibidores de PPO de nova geração.
+- Fichas técnico-científicas ampliadas para 27 dos novos ingredientes ativos, com propriedades físico-químicas disponíveis, fontes e observações sobre condições e formas químicas.
+- Melhorias nos sinônimos e nomes internacionais para facilitar a busca de ingredientes ativos.
+- Correções e ajustes de usabilidade.
