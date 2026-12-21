@@ -108,7 +108,7 @@ assert(packageConfig.build.extraResources.some(item => item.from === 'updater-he
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 const mainProcessSource = fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8');
 const herbicideDatabase = require('./herbicide-database');
-assert(herbicideDatabase.ingredients.length === 36, 'A base deve conter os 35 ingredientes anteriores e o novo registro de halauxifeno-metílico.');
+assert(herbicideDatabase.ingredients.length === 60, 'A base deve conter os 36 ingredientes anteriores e mais 24 ingredientes ativos relevantes para culturas brasileiras.');
 assert(herbicideDatabase.find('Halauxifen')?.id === 'halauxifen', 'Halauxifen deve ser reconhecido como forma abreviada de halauxifeno-metílico.');
 assert(herbicideDatabase.find('Halauxifeno')?.id === 'halauxifen', 'A variação em português Halauxifeno deve ser reconhecida.');
 assert(herbicideDatabase.find('Halauxifeno-metílico')?.id === 'halauxifen', 'A forma portuguesa completa deve ser reconhecida.');
@@ -122,6 +122,43 @@ assert(herbicideDatabase.find('Haloxifope-P-metílico 124,7 g/L')?.id === 'halox
 assert(herbicideDatabase.find('GLYPHOSATE-ISOPROPYLAMINE')?.id === 'glyphosate', 'O reconhecimento deve aceitar sinônimos internacionais e sais de glifosato.');
 assert(herbicideDatabase.find('Cletodim')?.id === 'clethodim', 'O reconhecimento deve aceitar o nome em português e a forma internacional.');
 assert(herbicideDatabase.find('Imazetapir')?.id === 'imazethapyr', 'O reconhecimento deve localizar imazetapir.');
+const additionalHerbicides = [
+  ['acetochlor','Acetocloro','Acetochlor','15'],
+  ['alachlor','Alacloro','Alachlor','15'],
+  ['acifluorfen','Acifluorfem-sódico','Acifluorfen sodium','14'],
+  ['bentazon','Bentazona','Bentazon','6'],
+  ['carfentrazone','Carfentrazona-etílica','Carfentrazone-ethyl','14'],
+  ['flumetsulam','Flumetsulam','Flumetsulam','2'],
+  ['imazaquin','Imazaquim','Imazaquin','2'],
+  ['imazapic','Imazapique','Imazapic','2'],
+  ['lactofen','Lactofem','Lactofen','14'],
+  ['pendimethalin','Pendimetalina','Pendimethalin','3'],
+  ['trifluralin','Trifluralina','Trifluralin','3'],
+  ['propaquizafop','Propaquizafope','Propaquizafop','1'],
+  ['sethoxydim','Setoxidim','Sethoxydim','1'],
+  ['penoxsulam','Penoxsulam','Penoxsulam','2'],
+  ['cyhalofop','Cialofope-butílico','Cyhalofop-butyl','1'],
+  ['bispyribac','Bispiribaque-sódico','Bispyribac-sodium','2'],
+  ['quinclorac','Quincloraque','Quinclorac','4'],
+  ['propanil','Propanil','Propanil','5'],
+  ['ethoxysulfuron','Etoxissulfurom','Ethoxysulfuron','2'],
+  ['oxyfluorfen','Oxifluorfem','Oxyfluorfen','14'],
+  ['pyrithiobac','Piritiobaque-sódico','Pyrithiobac-sodium','2'],
+  ['trifloxysulfuron','Trifloxissulfurom-sódico','Trifloxysulfuron-sodium','2'],
+  ['foramsulfuron','Foramsulfurom','Foramsulfuron','2'],
+  ['iodosulfuron','Iodosulfurom-metílico-sódico','Iodosulfuron-methyl-sodium','2'],
+];
+for (const [id, name, alias, hrac] of additionalHerbicides) {
+  const item = herbicideDatabase.find(alias);
+  assert(item?.id === id, name + ' deve ser reconhecido pelo nome internacional e pelo alias.');
+  assert(item.hrac === hrac, name + ' deve manter o grupo HRAC correspondente.');
+  assert(item.mechanismLabel && item.mechanismLabel !== 'Mecanismo não cadastrado', name + ' deve apresentar o rótulo de mecanismo.');
+}
+assert(herbicideDatabase.find('Pendimentalina')?.id === 'pendimethalin', 'A grafia alternativa Pendimentalina deve localizar pendimetalina.');
+assert(herbicideDatabase.find('Bispiribaque sódico')?.id === 'bispyribac', 'A grafia portuguesa sem hífen deve localizar bispiribaque-sódico.');
+assert(herbicideDatabase.find('Iodosulfuron methyl sodium')?.id === 'iodosulfuron', 'A grafia internacional do iodosulfurom deve ser reconhecida.');
+assert(herbicideDatabase.find('Setoxidim')?.mechanismLabel === 'Inibidor da ACCase', 'Setoxidim deve ser classificado como inibidor da ACCase.');
+assert(herbicideDatabase.find('Pendimetalina')?.mechanismLabel === 'Inibidor da formação de microtúbulos', 'Pendimetalina deve apresentar o mecanismo de inibição de microtúbulos.');
 assert(herbicideDatabase.find('Piroxasulfona')?.hrac === '15', 'A piroxasulfona deve estar na base com o grupo HRAC atual.');
 assert(herbicideDatabase.ingredients.every(item => item.hrac && item.mechanism && item.target && item.chemicalGroup && item.weedStages?.length && item.spectrum?.length), 'Cada ingrediente cadastrado deve ter HRAC, mecanismo, alvo, grupo químico, época e espectro.');
 assert(herbicideDatabase.ingredients.some(item => item.id === 'clomazone' && item.applicationNote?.includes('microencapsulada')), 'A ficha da clomazona deve diferenciar o uso pós-inicial de formulações CS específicas.');

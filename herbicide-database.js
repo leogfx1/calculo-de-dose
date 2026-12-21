@@ -5,7 +5,12 @@
     hrac: "https://hracglobal.com/tools/2026-hrac-global-herbicide-moa-classification",
     hracLookup: "https://hracglobal.com/tools/classification-lookup",
     agrofit: "https://agrofit.agricultura.gov.br/agrofit_cons/principal_agrofit_cons",
-    ppdb: "https://sitem.herts.ac.uk/aeru/ppdb/en/"
+    ppdb: "https://sitem.herts.ac.uk/aeru/ppdb/en/",
+    ibamaSales: "https://www.gov.br/ibama/pt-br/assuntos/quimicos-e-biologicos/agrotoxicos/relatorios-de-comercializacao-de-agrotoxicos",
+    embrapaSoy: "https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/819168/1/ID7399.pdf",
+    embrapaRice: "https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1077448/1/GermaniAndresIntechPublicado.pdf",
+    embrapaMaize: "https://www.alice.cnptia.embrapa.br/alice/bitstream/doc/1168111/1/Reuniao-tecnica-sul-brasileira-de-pesquisa-de-milho-e-sorgo-Eberson-Diedrich-Eicholz.pdf",
+    embrapaCotton: "https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1155388/1/Cultura-do-Algodao-no-Cerrado-1.pdf"
   };
 
   const ingredients = [
@@ -236,6 +241,151 @@
       id:"pyroxasulfone", name:"Piroxasulfona", aliases:["pyroxasulfone"],
       hrac:"15", mechanism:"Inibição da síntese de ácidos graxos de cadeia muito longa, afetando o desenvolvimento de plântulas.", target:"Alongamento de ácidos graxos de cadeia muito longa (VLCFA)", chemicalGroup:"Isoxazolinas",
       weedStages:["Pré-emergência"], spectrum:["Folhas largas","Folhas estreitas"]
+    },
+
+    {
+      id:"acetochlor", name:"Acetocloro", aliases:["acetochlor","acetocloro"],
+      hrac:"15", mechanism:"Inibição da biossíntese de ácidos graxos de cadeia muito longa (VLCFA), comprometendo a divisão celular e o desenvolvimento inicial das plântulas.",
+      target:"Alongamento de ácidos graxos de cadeia muito longa (VLCFA)", chemicalGroup:"Cloroacetanilidas",
+      weedStages:["Pré-emergência"], spectrum:["Folhas largas","Folhas estreitas"]
+    },
+    {
+      id:"alachlor", name:"Alacloro", aliases:["alachlor","alacloro"],
+      hrac:"15", mechanism:"Inibição da biossíntese de ácidos graxos de cadeia muito longa (VLCFA), afetando a emergência e o crescimento inicial das plântulas.",
+      target:"Alongamento de ácidos graxos de cadeia muito longa (VLCFA)", chemicalGroup:"Cloroacetanilidas",
+      weedStages:["Pré-emergência"], spectrum:["Folhas largas","Folhas estreitas"]
+    },
+    {
+      id:"acifluorfen", name:"Acifluorfem-sódico", aliases:["acifluorfen","acifluorfen-sodium","acifluorfen sodium","acifluorfem","acifluorfem sodico","acifluorfem-sodico"],
+      hrac:"14", mechanism:"Inibição da PPO, promovendo acúmulo de protoporfirina IX e peroxidação de membranas celulares.",
+      target:"Protoporfirinogênio oxidase (PPO)", chemicalGroup:"Éteres difenílicos",
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas"]
+    },
+    {
+      id:"bentazon", name:"Bentazona", aliases:["bentazon","bentazona","bentazon sodium","bentazon-sodium"],
+      hrac:"6", mechanism:"Inibição do transporte de elétrons no fotossistema II por ligação ao complexo da proteína D1, interrompendo a fotossíntese em plantas suscetíveis.",
+      target:"Proteína D1 do fotossistema II (sítio de ligação do grupo 6)", chemicalGroup:"Benzotiadiazinonas",
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas","Ciperáceas"]
+    },
+    {
+      id:"carfentrazone", name:"Carfentrazona-etílica", aliases:["carfentrazone-ethyl","carfentrazone ethyl","carfentrazona etilica","carfentrazona-etílica"],
+      hrac:"14", mechanism:"Inibição da PPO, causando acúmulo de protoporfirina IX e rápida peroxidação de lipídios das membranas.",
+      target:"Protoporfirinogênio oxidase (PPO)", chemicalGroup:"Triazolinonas",
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas"]
+    },
+    {
+      id:"flumetsulam", name:"Flumetsulam", aliases:["flumetsulam"],
+      hrac:"2", mechanism:"Inibição da ALS, interrompendo a síntese dos aminoácidos de cadeia ramificada e o crescimento de plantas suscetíveis.",
+      target:"Acetolactato sintase (ALS/AHAS)", chemicalGroup:"Triazolopirimidinas",
+      weedStages:["Pré-emergência","Pré-semeadura incorporado"], spectrum:["Folhas largas"]
+    },
+    {
+      id:"imazaquin", name:"Imazaquim", aliases:["imazaquin","imazaquim"],
+      hrac:"2", mechanism:"Inibição da ALS, bloqueando a síntese dos aminoácidos de cadeia ramificada.",
+      target:"Acetolactato sintase (ALS/AHAS)", chemicalGroup:"Imidazolinonas",
+      weedStages:["Pré-emergência","Pré-semeadura incorporado"], spectrum:["Folhas largas","Folhas estreitas"]
+    },
+    {
+      id:"imazapic", name:"Imazapique", aliases:["imazapic","imazapique"],
+      hrac:"2", mechanism:"Inibição da ALS, interrompendo a síntese de valina, leucina e isoleucina.",
+      target:"Acetolactato sintase (ALS/AHAS)", chemicalGroup:"Imidazolinonas",
+      weedStages:["Pré-emergência","Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas"]
+    },
+    {
+      id:"lactofen", name:"Lactofem", aliases:["lactofen","lactofem"],
+      hrac:"14", mechanism:"Inibição da PPO, levando ao acúmulo de protoporfirina IX e à destruição oxidativa das membranas celulares.",
+      target:"Protoporfirinogênio oxidase (PPO)", chemicalGroup:"Éteres difenílicos",
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas"]
+    },
+    {
+      id:"pendimethalin", name:"Pendimetalina", aliases:["pendimethalin","pendimetalina","pendimentalina"],
+      hrac:"3", mechanism:"Inibição da organização dos microtúbulos, impedindo a divisão e o alongamento celular durante a germinação e o desenvolvimento inicial.",
+      target:"Tubulina (polimerização dos microtúbulos)", chemicalGroup:"Dinitroanilinas",
+      weedStages:["Pré-emergência","Pré-semeadura incorporado"], spectrum:["Folhas largas","Folhas estreitas"]
+    },
+    {
+      id:"trifluralin", name:"Trifluralina", aliases:["trifluralin","trifluralina"],
+      hrac:"3", mechanism:"Inibição da polimerização da tubulina e da formação de microtúbulos, comprometendo a divisão celular de plântulas.",
+      target:"Tubulina (polimerização dos microtúbulos)", chemicalGroup:"Dinitroanilinas",
+      weedStages:["Pré-semeadura incorporado","Pré-emergência"], spectrum:["Folhas largas","Folhas estreitas"]
+    },
+    {
+      id:"propaquizafop", name:"Propaquizafope", aliases:["propaquizafop","propaquizafope"],
+      hrac:"1", mechanism:"Inibição da ACCase, bloqueando a síntese de ácidos graxos necessária ao crescimento de gramíneas suscetíveis.",
+      target:"Acetil-CoA carboxilase (ACCase)", chemicalGroup:"Ariloxifenoxipropionatos (FOPs)",
+      weedStages:["Pós-emergência"], spectrum:["Folhas estreitas"]
+    },
+    {
+      id:"sethoxydim", name:"Setoxidim", aliases:["sethoxydim","setoxidim"],
+      hrac:"1", mechanism:"Inibição da ACCase, interrompendo a biossíntese de lipídios em gramíneas suscetíveis.",
+      target:"Acetil-CoA carboxilase (ACCase)", chemicalGroup:"Ciclohexanodionas (DIMs)",
+      weedStages:["Pós-emergência"], spectrum:["Folhas estreitas"]
+    },
+    {
+      id:"penoxsulam", name:"Penoxsulam", aliases:["penoxsulam"],
+      hrac:"2", mechanism:"Inibição da ALS, impedindo a síntese de aminoácidos de cadeia ramificada e o crescimento de plantas suscetíveis.",
+      target:"Acetolactato sintase (ALS/AHAS)", chemicalGroup:"Triazolopirimidina sulfonamidas",
+      weedStages:["Pré-emergência","Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas","Ciperáceas"]
+    },
+    {
+      id:"cyhalofop", name:"Cialofope-butílico", aliases:["cyhalofop-butyl","cyhalofop butyl","cialofop butilico","cialofope butilico"],
+      hrac:"1", mechanism:"Inibição da ACCase, comprometendo a síntese de lipídios e o crescimento de gramíneas suscetíveis, especialmente em arroz.",
+      target:"Acetil-CoA carboxilase (ACCase)", chemicalGroup:"Ariloxifenoxipropionatos (FOPs)",
+      weedStages:["Pós-emergência"], spectrum:["Folhas estreitas"]
+    },
+    {
+      id:"bispyribac", name:"Bispiribaque-sódico", aliases:["bispyribac-sodium","bispyribac sodium","bispiribaque sodico","bispiribaque-sodico"],
+      hrac:"2", mechanism:"Inibição da ALS, interrompendo a síntese dos aminoácidos de cadeia ramificada.",
+      target:"Acetolactato sintase (ALS/AHAS)", chemicalGroup:"Benzoatos de pirimidinila",
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas","Ciperáceas"]
+    },
+    {
+      id:"quinclorac", name:"Quincloraque", aliases:["quinclorac","quincloraque"],
+      hrac:"4", mechanism:"Herbicida auxínico que altera o crescimento e pode estimular a produção de etileno e o acúmulo de cianeto em gramíneas suscetíveis.",
+      target:"Sinalização de auxina (resposta associada a etileno)", chemicalGroup:"Ácidos quinolinocarboxílicos",
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas"]
+    },
+    {
+      id:"propanil", name:"Propanil", aliases:["propanil"],
+      hrac:"5", mechanism:"Inibição do transporte de elétrons no fotossistema II por interação com a proteína D1, reduzindo a atividade fotossintética.",
+      target:"Proteína D1 do fotossistema II (sítio QB)", chemicalGroup:"Anilidas",
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas"]
+    },
+    {
+      id:"ethoxysulfuron", name:"Etoxissulfurom", aliases:["ethoxysulfuron","etoxissulfurom"],
+      hrac:"2", mechanism:"Inibição da ALS, bloqueando a síntese dos aminoácidos de cadeia ramificada.",
+      target:"Acetolactato sintase (ALS/AHAS)", chemicalGroup:"Sulfonilureias",
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas","Ciperáceas"]
+    },
+    {
+      id:"oxyfluorfen", name:"Oxifluorfem", aliases:["oxyfluorfen","oxifluorfem"],
+      hrac:"14", mechanism:"Inibição da PPO, provocando acúmulo de protoporfirina IX e peroxidação de membranas celulares.",
+      target:"Protoporfirinogênio oxidase (PPO)", chemicalGroup:"Éteres difenílicos",
+      weedStages:["Pré-emergência","Pós-emergência inicial"], spectrum:["Folhas largas","Folhas estreitas"]
+    },
+    {
+      id:"pyrithiobac", name:"Piritiobaque-sódico", aliases:["pyrithiobac-sodium","pyrithiobac sodium","piritiobaque sodico","piritiobaque-sodico"],
+      hrac:"2", mechanism:"Inibição da ALS, interrompendo a síntese dos aminoácidos de cadeia ramificada.",
+      target:"Acetolactato sintase (ALS/AHAS)", chemicalGroup:"Piridinooxibenzoatos",
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas"]
+    },
+    {
+      id:"trifloxysulfuron", name:"Trifloxissulfurom-sódico", aliases:["trifloxysulfuron-sodium","trifloxysulfuron sodium","trifloxissulfurom sodico","trifloxissulfurom-sodico"],
+      hrac:"2", mechanism:"Inibição da ALS, bloqueando a síntese de aminoácidos de cadeia ramificada e o crescimento de plantas suscetíveis.",
+      target:"Acetolactato sintase (ALS/AHAS)", chemicalGroup:"Sulfonilureias",
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas","Ciperáceas"]
+    },
+    {
+      id:"foramsulfuron", name:"Foramsulfurom", aliases:["foramsulfuron","foramsulfurom"],
+      hrac:"2", mechanism:"Inibição da ALS, interrompendo a síntese dos aminoácidos de cadeia ramificada.",
+      target:"Acetolactato sintase (ALS/AHAS)", chemicalGroup:"Sulfonilureias",
+      weedStages:["Pós-emergência"], spectrum:["Folhas estreitas","Folhas largas"]
+    },
+    {
+      id:"iodosulfuron", name:"Iodosulfurom-metílico-sódico", aliases:["iodosulfuron-methyl-sodium","iodosulfuron methyl sodium","iodosulfurom metilico sodico","iodosulfurom-metilico-sodico"],
+      hrac:"2", mechanism:"Inibição da ALS, bloqueando a síntese dos aminoácidos de cadeia ramificada.",
+      target:"Acetolactato sintase (ALS/AHAS)", chemicalGroup:"Sulfonilureias",
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas"]
     }
   ];
 
@@ -250,6 +400,7 @@
     if (target.includes("proteina d1 do fotossistema ii")) return "Inibidor do FSII";
     if (target.includes("fotossistema i")) return "Desviador de elétrons do FSI";
     if (target.includes("alongamento de acidos graxos")) return "Inibidor da síntese de VLCFA";
+    if (target.includes("tubulina")) return "Inibidor da formação de microtúbulos";
     if (target.includes("desoxi d xilulose")) return "Inibidor da síntese de carotenoides";
     if (target.includes("sinalizacao de auxina")) return "Herbicida auxínico";
     return "Mecanismo não cadastrado";
@@ -282,7 +433,7 @@
     return null;
   }
 
-  const database = { version:"2026-12-20", sources:sources, ingredients:ingredients, normalize:normalize, find:find };
+  const database = { version:"2026-12-21", sources:sources, ingredients:ingredients, normalize:normalize, find:find };
   root.WEEDLAB_HERBICIDE_DATABASE = database;
   if (typeof module !== "undefined" && module.exports) module.exports = database;
 })(typeof window !== "undefined" ? window : globalThis);
