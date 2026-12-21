@@ -179,7 +179,7 @@ for (const id of physicochemicalAdded) {
   assert(info?.physicochemical && Object.values(info.physicochemical).some(value => value?.value), id + ' deve ter ao menos uma propriedade físico-química documentada.');
 }
 assert(herbicideDatabase.find('Fendioxypyracil')?.physicochemical == null, 'Não se deve inventar propriedades físico-químicas de fendioxypyracil sem fonte verificável.');
-assert(herbicideDatabase.find('Cyhalofop')?.physicochemical?.koc?.value === '5.247', 'Cyhalofop deve conter Koc e não Kfoc.');
+assert(herbicideDatabase.find('Cyhalofop-butyl')?.physicochemical?.koc?.value === '5.247', 'Cyhalofop deve conter Koc e não Kfoc.');
 assert(herbicideDatabase.find('Penoxsulam')?.physicochemical?.koc?.value === '76,8', 'Penoxsulam deve conter Koc documentado.');
 assert(herbicideDatabase.find('Flumetsulam')?.physicochemical?.koc?.value === '28', 'Flumetsulam deve conter Koc documentado.');
 assert(herbicideDatabase.find('Trifluralina')?.physicochemical?.koc?.value === '6.457–13.490', 'Trifluralina deve converter a faixa log Koc em Koc com unidade explícita.');
