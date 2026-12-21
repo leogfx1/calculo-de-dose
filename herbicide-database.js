@@ -286,7 +286,7 @@
       physicochemical:{"solubility":{"value":"7.112","unit":"mg/L","conditions":"20 °C; pH 7; bentazona (ácido)","interpretation":"Alta solubilidade em água","consequence":"A forma salina pode apresentar solubilidade diferente."},"logKow":{"value":"-0,46","unit":"Log P","conditions":"pH 7; 20 °C","interpretation":"Baixa lipofilicidade","consequence":"A forma ionizada é mais hidrofílica."},"pKa":{"value":"3,51","unit":"","conditions":"25 °C; ácido fraco","interpretation":"Composto ionizável","consequence":"A ionização aumenta com o pH e reduz a sorção em diversas condições."},"vaporPressure":{"value":"0,17","unit":"mPa","conditions":"20 °C","interpretation":"Baixa volatilidade","consequence":"O potencial de volatilização é baixo nas condições de referência."},"koc":{"value":"2,4 (aniônica); 370,3 (neutra)","unit":"mL/g","conditions":"Valores normalizados por carbono orgânico das formas aniônica e neutra; dependentes do pH","interpretation":"Sorção fortemente dependente do pH","consequence":"A forma neutra sorve mais que a forma aniônica; não usar um único Koc sem considerar o pH."}}
     },
     {
-      id:"carfentrazone", name:"Carfentrazona-etílica", aliases:["carfentrazone-ethyl","carfentrazone ethyl","carfentrazona etilica","carfentrazona-etílica"],
+      id:"carfentrazone", name:"Carfentrazona-etílica", aliases:["carfentrazone","carfentrazone-ethyl","carfentrazone ethyl","carfentrazona etilica","carfentrazona-etílica"],
       hrac:"14", mechanism:"Inibição da PPO, causando acúmulo de protoporfirina IX e rápida peroxidação de lipídios das membranas.",
       target:"Protoporfirinogênio oxidase (PPO)", chemicalGroup:"Triazolinonas",
       weedStages:["Pós-emergência"], spectrum:["Folhas largas"],
@@ -388,7 +388,7 @@
       physicochemical:{"solubility":{"value":"0,44","unit":"mg/L","conditions":"20 °C; pH 7; cyhalofop-butílico","interpretation":"Baixa solubilidade em água","consequence":"O valor refere-se ao éster butílico, não ao ácido cyhalofop."},"logKow":{"value":"3,32","unit":"Log P","conditions":"pH 7; 20 °C; cyhalofop-butílico","interpretation":"Lipofilicidade elevada","consequence":"Indica afinidade pela fase orgânica; refere-se ao éster butílico."},"vaporPressure":{"value":"0,053","unit":"mPa","conditions":"25 °C; cyhalofop-butílico","interpretation":"Baixa volatilidade","consequence":"Valor reportado para o éster butílico."},"koc":{"value":"5.247","unit":"mL/g","conditions":"Valor linear central; dossiê UE reporta faixa de 2.066–9.637 mL/g","interpretation":"Sorção elevada","consequence":"Indica forte retenção pelo carbono orgânico do solo, nas condições dos estudos."}}
     },
     {
-      id:"bispyribac", name:"Bispiribaque-sódico", aliases:["bispyribac-sodium","bispyribac sodium","bispiribaque sodico","bispiribaque-sodico"],
+      id:"bispyribac", name:"Bispiribaque-sódico", aliases:["bispyribac","bispyribac-sodium","bispyribac sodium","bispiribaque sodico","bispiribaque-sodico"],
       hrac:"2", mechanism:"Inibição da ALS, interrompendo a síntese dos aminoácidos de cadeia ramificada.",
       target:"Acetolactato sintase (ALS/AHAS)", chemicalGroup:"Benzoatos de pirimidinila",
       weedStages:["Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas","Ciperáceas"],
@@ -435,7 +435,7 @@
       physicochemical:{"solubility":{"value":"0,116","unit":"mg/L","conditions":"20 °C; pH 7","interpretation":"Muito baixa solubilidade em água","consequence":"Possui forte afinidade pela fase orgânica e partículas do solo."},"logKow":{"value":"4,86","unit":"Log P","conditions":"pH 7; 20 °C","interpretation":"Lipofilicidade elevada","consequence":"Indica forte partição para a fase orgânica."},"pKa":{"value":"Não aplicável","unit":"","conditions":"Não há dissociação relevante reportada","interpretation":"Não ionizável","consequence":"A interpretação por pKa não se aplica."},"vaporPressure":{"value":"0,026","unit":"mPa","conditions":"20 °C","interpretation":"Baixa volatilidade","consequence":"Baixa tendência de passagem à fase gasosa."},"koc":{"value":"100.000","unit":"mL/g","conditions":"Estimativa média de manual de extensão; não é Kfoc da PPDB","interpretation":"Sorção muito elevada","consequence":"Valor estimado; a PPDB apresenta Kfoc em parâmetro separado, não intercambiável com Koc."}}
     },
     {
-      id:"pyrithiobac", name:"Piritiobaque-sódico", aliases:["pyrithiobac-sodium","pyrithiobac sodium","piritiobaque sodico","piritiobaque-sodico"],
+      id:"pyrithiobac", name:"Piritiobaque-sódico", aliases:["pyrithiobac","pyrithiobac-sodium","pyrithiobac sodium","piritiobaque sodico","piritiobaque-sodico"],
       hrac:"2", mechanism:"Inibição da ALS, interrompendo a síntese dos aminoácidos de cadeia ramificada.",
       target:"Acetolactato sintase (ALS/AHAS)", chemicalGroup:"Piridinooxibenzoatos",
       weedStages:["Pós-emergência"], spectrum:["Folhas largas"],
@@ -444,7 +444,7 @@
       physicochemical:{"solubility":{"value":"728.000","unit":"mg/L","conditions":"20 °C; pH 7; piritiobaque-sódico","interpretation":"Muito alta solubilidade em água","consequence":"Valor para o sal sódico; a forma química e o pH são determinantes."},"logKow":{"value":"-0,84","unit":"Log P","conditions":"pH 7; 20 °C; sal sódico","interpretation":"Baixa lipofilicidade","consequence":"Indica preferência pela fase aquosa."},"pKa":{"value":"2,34","unit":"","conditions":"25 °C; ácido forte","interpretation":"Composto ionizável","consequence":"O estado de ionização muda com o pH."},"vaporPressure":{"value":"4,80 × 10⁻⁶","unit":"mPa","conditions":"20 °C; valor de literatura","interpretation":"Volatilidade muito baixa","consequence":"A pressão de vapor é muito baixa nas condições de referência."}}
     },
     {
-      id:"trifloxysulfuron", name:"Trifloxissulfurom-sódico", aliases:["trifloxysulfuron-sodium","trifloxysulfuron sodium","trifloxissulfurom sodico","trifloxissulfurom-sodico"],
+      id:"trifloxysulfuron", name:"Trifloxissulfurom-sódico", aliases:["trifloxysulfuron","trifloxysulfuron-sodium","trifloxysulfuron sodium","trifloxissulfurom sodico","trifloxissulfurom-sodico"],
       hrac:"2", mechanism:"Inibição da ALS, bloqueando a síntese de aminoácidos de cadeia ramificada e o crescimento de plantas suscetíveis.",
       target:"Acetolactato sintase (ALS/AHAS)", chemicalGroup:"Sulfonilureias",
       weedStages:["Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas","Ciperáceas"],
@@ -462,7 +462,7 @@
       physicochemical:{"solubility":{"value":"3.293","unit":"mg/L","conditions":"20 °C; pH 7","interpretation":"Alta solubilidade em água","consequence":"A mobilidade depende do pH e da sorção ao solo."},"logKow":{"value":"-0,78","unit":"Log P","conditions":"pH 7; 20 °C","interpretation":"Baixa lipofilicidade","consequence":"Indica preferência pela fase aquosa."},"pKa":{"value":"4,6","unit":"","conditions":"25 °C; ácido fraco","interpretation":"Composto ionizável","consequence":"O estado de ionização varia com o pH."},"vaporPressure":{"value":"4,2 × 10⁻⁸","unit":"mPa","conditions":"20 °C","interpretation":"Volatilidade extremamente baixa","consequence":"Não se espera volatilização relevante nas condições de referência."}}
     },
     {
-      id:"iodosulfuron", name:"Iodosulfurom-metílico-sódico", aliases:["iodosulfuron-methyl-sodium","iodosulfuron methyl sodium","iodosulfurom metilico sodico","iodosulfurom-metilico-sodico"],
+      id:"iodosulfuron", name:"Iodosulfurom-metílico-sódico", aliases:["iodosulfuron","iodosulfuron-methyl-sodium","iodosulfuron methyl sodium","iodosulfurom metilico sodico","iodosulfurom-metilico-sodico"],
       hrac:"2", mechanism:"Inibição da ALS, bloqueando a síntese dos aminoácidos de cadeia ramificada.",
       target:"Acetolactato sintase (ALS/AHAS)", chemicalGroup:"Sulfonilureias",
       weedStages:["Pós-emergência"], spectrum:["Folhas largas"],
