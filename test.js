@@ -328,8 +328,15 @@ assert(dashboardHomeStart >= 0 && dashboardHomeEnd > dashboardHomeStart, 'A tela
 const dashboardHomeMarkup = html.slice(dashboardHomeStart, dashboardHomeEnd);
 assert(dashboardHomeMarkup.includes('class="home-hero"') && dashboardHomeMarkup.includes('Pesquisa e experimentação'), 'A tela inicial deve manter o cabeçalho do dashboard reorganizado.');
 assert(html.includes('assets/vassourinha-dashboard.webp'), 'O cabeçalho deve usar a imagem botânica de vassourinha-de-botão.');
-const dashboardHomeTileCount = dashboardHomeMarkup.split('
-
+const dashboardHomeTileCount = (dashboardHomeMarkup.match(/tile\\('i-/g) || []).length;
+assert(dashboardHomeTileCount === 3, 'O dashboard deve destacar três ferramentas principais.');
+const dashboardHomeTileOrder = ['Cálculo de doses', 'Curva dose-resposta', 'Ficha de avaliação'].map(label => dashboardHomeMarkup.indexOf(label));
+assert(dashboardHomeTileOrder.every((pos, i) => pos >= 0 && (i === 0 || pos > dashboardHomeTileOrder[i - 1])), 'As três ferramentas principais devem aparecer na ordem definida.');
+assert(dashboardHomeMarkup.includes('Ferramentas de apoio') && dashboardHomeMarkup.includes('Conversor de dose') && dashboardHomeMarkup.includes('Produtos cadastrados'), 'O conversor e os produtos devem aparecer separados como ferramentas de apoio.');
+assert(dashboardHomeMarkup.includes('function homeRecentItems()') && dashboardHomeMarkup.includes('Trabalhos recentes') && dashboardHomeMarkup.includes('function openHomeRecent(type,id)'), 'O dashboard deve listar e permitir abrir os trabalhos recentes.');
+assert(dashboardHomeMarkup.includes('home-recent-item') && dashboardHomeMarkup.includes('home-tip') && dashboardHomeMarkup.includes('Ver atalhos'), 'O dashboard deve exibir itens recentes clicáveis e dicas de uso.');
+assert(html.includes("k==='products'?") && html.includes('class="nav-divider"') && html.includes('aria-hidden="true"'), 'O menu lateral deve separar as ferramentas dos acessos de gestão.');
+assert(html.includes('.nav-divider{height:1px') && html.includes('.home-primary-tools{grid-template-columns:repeat(3,minmax(0,1fr))'), 'O dashboard deve manter a divisória lateral e a grade de três ferramentas principais.');
 const curvePageStart = html.indexOf('function curvePage()');
 const curvePageEnd = html.indexOf('\nconst evaluationVariables', curvePageStart);
 assert(curvePageStart >= 0 && curvePageEnd > curvePageStart, 'A tela da curva dose-resposta deve estar presente.');
