@@ -252,145 +252,223 @@
       id:"acetochlor", name:"Acetocloro", aliases:["acetochlor","acetocloro"],
       hrac:"15", mechanism:"Inibição da biossíntese de ácidos graxos de cadeia muito longa (VLCFA), comprometendo a divisão celular e o desenvolvimento inicial das plântulas.",
       target:"Alongamento de ácidos graxos de cadeia muito longa (VLCFA)", chemicalGroup:"Cloroacetanilidas",
-      weedStages:["Pré-emergência"], spectrum:["Folhas largas","Folhas estreitas"]
+      weedStages:["Pré-emergência"], spectrum:["Folhas largas","Folhas estreitas"],
+      physicochemicalSource:"https://sitem.herts.ac.uk/aeru/ppdb/en/Reports/12.htm",
+      physicochemicalSourceLabel:"PPDB",
+      physicochemical:{"solubility":{"value":"282","unit":"mg/L","conditions":"20 °C; pH 7","interpretation":"Solubilidade moderada","consequence":"A mobilidade depende também da sorção e degradação."},"logKow":{"value":"4,14","unit":"Log P","conditions":"pH 7; 20 °C","interpretation":"Lipofilicidade elevada","consequence":"Indica partição relevante para a matéria orgânica."},"pKa":{"value":"Não aplicável","unit":"","conditions":"Molécula sem grupo ionizável relevante reportado","interpretation":"Não ionizável","consequence":"A interpretação por pKa não se aplica."},"vaporPressure":{"value":"0,022","unit":"mPa","conditions":"20 °C","interpretation":"Baixa volatilidade","consequence":"A pressão de vapor é baixa nas condições de referência."},"koc":{"value":"156","unit":"mL/g","conditions":"Valor central do dossiê UE; faixa 28–377 mL/g","interpretation":"Sorção baixa a moderada","consequence":"A mobilidade pode variar significativamente entre solos."}}
     },
     {
       id:"alachlor", name:"Alacloro", aliases:["alachlor","alacloro"],
       hrac:"15", mechanism:"Inibição da biossíntese de ácidos graxos de cadeia muito longa (VLCFA), afetando a emergência e o crescimento inicial das plântulas.",
       target:"Alongamento de ácidos graxos de cadeia muito longa (VLCFA)", chemicalGroup:"Cloroacetanilidas",
-      weedStages:["Pré-emergência"], spectrum:["Folhas largas","Folhas estreitas"]
+      weedStages:["Pré-emergência"], spectrum:["Folhas largas","Folhas estreitas"],
+      physicochemicalSource:"https://sitem.herts.ac.uk/aeru/ppdb/en/Reports/17.htm",
+      physicochemicalSourceLabel:"PPDB",
+      physicochemical:{"solubility":{"value":"240","unit":"mg/L","conditions":"20 °C; pH 7","interpretation":"Solubilidade moderada","consequence":"A mobilidade depende também da sorção e degradação."},"logKow":{"value":"3,09","unit":"Log P","conditions":"pH 7; 20 °C","interpretation":"Lipofilicidade intermediária a elevada","consequence":"Indica afinidade pela fase orgânica."},"vaporPressure":{"value":"2,9","unit":"mPa","conditions":"20 °C","interpretation":"Volatilidade relativamente elevada","consequence":"A volatilidade e a deriva devem ser avaliadas com condições de aplicação; seguir a bula."},"koc":{"value":"335","unit":"mL/g","conditions":"Valor de literatura; PPDB","interpretation":"Sorção moderada","consequence":"A retenção depende das propriedades do solo e da matéria orgânica."}}
     },
     {
       id:"acifluorfen", name:"Acifluorfem-sódico", aliases:["acifluorfen","acifluorfen-sodium","acifluorfen sodium","acifluorfem","acifluorfem sodico","acifluorfem-sodico"],
       hrac:"14", mechanism:"Inibição da PPO, promovendo acúmulo de protoporfirina IX e peroxidação de membranas celulares.",
       target:"Protoporfirinogênio oxidase (PPO)", chemicalGroup:"Éteres difenílicos",
-      weedStages:["Pós-emergência"], spectrum:["Folhas largas"]
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas"],
+      physicochemicalSource:"https://sitem.herts.ac.uk/aeru/ppdb/en/Reports/819.htm",
+      physicochemicalSourceLabel:"PPDB",
+      physicochemical:{"solubility":{"value":"250.000","unit":"mg/L","conditions":"Valor reportado para a forma salina/condição da ficha; verificar forma química","interpretation":"Muito alta solubilidade na forma salina","consequence":"A base cadastra acifluorfem-sódico; valores da forma ácida e do sal não são intercambiáveis."},"logKow":{"value":"1,18","unit":"Log P","conditions":"Valor da forma ácida reportada na ficha de acifluorfem","interpretation":"Lipofilicidade baixa a intermediária","consequence":"A base registra o sal sódico; Log Kow da forma ácida não representa automaticamente o sal."},"pKa":{"value":"3,86","unit":"","conditions":"25 °C; forma ácida","interpretation":"Composto ácido ionizável","consequence":"A forma ionizada predomina em pH acima do pKa."},"vaporPressure":{"value":"0,133","unit":"mPa","conditions":"20 °C; forma reportada na ficha de acifluorfem","interpretation":"Baixa volatilidade","consequence":"O valor corresponde ao ingrediente na forma reportada pela fonte; conferir forma química."}}
     },
     {
       id:"bentazon", name:"Bentazona", aliases:["bentazon","bentazona","bentazon sodium","bentazon-sodium"],
       hrac:"6", mechanism:"Inibição do transporte de elétrons no fotossistema II por ligação ao complexo da proteína D1, interrompendo a fotossíntese em plantas suscetíveis.",
       target:"Proteína D1 do fotossistema II (sítio de ligação do grupo 6)", chemicalGroup:"Benzotiadiazinonas",
-      weedStages:["Pós-emergência"], spectrum:["Folhas largas","Ciperáceas"]
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas","Ciperáceas"],
+      physicochemicalSource:"https://sitem.herts.ac.uk/aeru/ppdb/en/Reports/71.htm",
+      physicochemicalSourceLabel:"PPDB / IUPAC",
+      physicochemicalAdditionalSources:[{"label":"Estudo de sorção em diferentes solos","url":"https://pubmed.ncbi.nlm.nih.gov/12926884/"}],
+      physicochemical:{"solubility":{"value":"7.112","unit":"mg/L","conditions":"20 °C; pH 7; bentazona (ácido)","interpretation":"Alta solubilidade em água","consequence":"A forma salina pode apresentar solubilidade diferente."},"logKow":{"value":"-0,46","unit":"Log P","conditions":"pH 7; 20 °C","interpretation":"Baixa lipofilicidade","consequence":"A forma ionizada é mais hidrofílica."},"pKa":{"value":"3,51","unit":"","conditions":"25 °C; ácido fraco","interpretation":"Composto ionizável","consequence":"A ionização aumenta com o pH e reduz a sorção em diversas condições."},"vaporPressure":{"value":"0,17","unit":"mPa","conditions":"20 °C","interpretation":"Baixa volatilidade","consequence":"O potencial de volatilização é baixo nas condições de referência."},"koc":{"value":"2,4 (aniônica); 370,3 (neutra)","unit":"mL/g","conditions":"Valores normalizados por carbono orgânico das formas aniônica e neutra; dependentes do pH","interpretation":"Sorção fortemente dependente do pH","consequence":"A forma neutra sorve mais que a forma aniônica; não usar um único Koc sem considerar o pH."}}
     },
     {
       id:"carfentrazone", name:"Carfentrazona-etílica", aliases:["carfentrazone-ethyl","carfentrazone ethyl","carfentrazona etilica","carfentrazona-etílica"],
       hrac:"14", mechanism:"Inibição da PPO, causando acúmulo de protoporfirina IX e rápida peroxidação de lipídios das membranas.",
       target:"Protoporfirinogênio oxidase (PPO)", chemicalGroup:"Triazolinonas",
-      weedStages:["Pós-emergência"], spectrum:["Folhas largas"]
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas"],
+      physicochemicalSource:"https://sitem.herts.ac.uk/aeru/ppdb/en/Reports/123.htm",
+      physicochemicalSourceLabel:"PPDB",
+      physicochemicalAdditionalSources:[{"label":"Koc — Pacific Northwest Extension","url":"https://pnwhandbooks.org/node/55/carfentrazone"}],
+      physicochemical:{"solubility":{"value":"29,3","unit":"mg/L","conditions":"20 °C; pH 7; carfentrazona-etílica","interpretation":"Solubilidade moderada","consequence":"Valor referente ao éster etílico."},"logKow":{"value":"3,7","unit":"Log P","conditions":"pH 7; 20 °C; carfentrazona-etílica","interpretation":"Lipofilicidade elevada","consequence":"Indica afinidade pela fase orgânica."},"pKa":{"value":"Não aplicável","unit":"","conditions":"Não há dissociação relevante reportada para o éster etílico","interpretation":"Não ionizável","consequence":"A interpretação por pKa não se aplica ao éster."},"vaporPressure":{"value":"0,011","unit":"mPa","conditions":"20 °C; carfentrazona-etílica","interpretation":"Baixa volatilidade","consequence":"A pressão de vapor é baixa nas condições de referência."},"koc":{"value":"750","unit":"mL/g","conditions":"25 °C; estimativa de manual de extensão para carfentrazona-etílica","interpretation":"Sorção moderada","consequence":"Valor estimado, não um valor regulatório de dossiê."}}
     },
     {
       id:"flumetsulam", name:"Flumetsulam", aliases:["flumetsulam"],
       hrac:"2", mechanism:"Inibição da ALS, interrompendo a síntese dos aminoácidos de cadeia ramificada e o crescimento de plantas suscetíveis.",
       target:"Acetolactato sintase (ALS/AHAS)", chemicalGroup:"Triazolopirimidinas",
-      weedStages:["Pré-emergência","Pré-semeadura incorporado"], spectrum:["Folhas largas"]
+      weedStages:["Pré-emergência","Pré-semeadura incorporado"], spectrum:["Folhas largas"],
+      physicochemicalSource:"https://aeru.herts.ac.uk/aeru/ppdb/en/Reports/334.htm",
+      physicochemicalSourceLabel:"PPDB",
+      physicochemical:{"solubility":{"value":"5.650","unit":"mg/L","conditions":"20 °C; pH 7","interpretation":"Alta solubilidade em água","consequence":"A mobilidade potencial depende também do pH e da sorção no solo."},"logKow":{"value":"0,21","unit":"Log P","conditions":"pH 7; 20 °C","interpretation":"Baixa lipofilicidade","consequence":"Indica maior preferência relativa pela fase aquosa."},"pKa":{"value":"4,6","unit":"","conditions":"25 °C; ácido fraco","interpretation":"Composto ionizável","consequence":"A ionização aumenta em pH acima do pKa e pode alterar sorção e mobilidade."},"vaporPressure":{"value":"3,70 × 10⁻⁷","unit":"mPa","conditions":"20 °C","interpretation":"Volatilidade muito baixa","consequence":"A pressão de vapor é muito baixa nas condições de referência."},"koc":{"value":"28","unit":"mL/g","conditions":"Valor central de literatura; faixa reportada 4,9–182 mL/g","interpretation":"Baixa sorção","consequence":"A baixa sorção pode favorecer mobilidade, especialmente em solos com baixo teor de carbono orgânico."}}
     },
     {
       id:"imazaquin", name:"Imazaquim", aliases:["imazaquin","imazaquim"],
       hrac:"2", mechanism:"Inibição da ALS, bloqueando a síntese dos aminoácidos de cadeia ramificada.",
       target:"Acetolactato sintase (ALS/AHAS)", chemicalGroup:"Imidazolinonas",
-      weedStages:["Pré-emergência","Pré-semeadura incorporado"], spectrum:["Folhas largas","Folhas estreitas"]
+      weedStages:["Pré-emergência","Pré-semeadura incorporado"], spectrum:["Folhas largas","Folhas estreitas"],
+      physicochemicalSource:"https://sitem.herts.ac.uk/aeru/ppdb/en/Reports/394.htm",
+      physicochemicalSourceLabel:"PPDB",
+      physicochemicalAdditionalSources:[{"label":"Estudo de sorção em solos tropicais","url":"https://academic.oup.com/etc/article-abstract/16/3/397/7840019"}],
+      physicochemical:{"solubility":{"value":"102.000","unit":"mg/L","conditions":"20 °C; pH 7","interpretation":"Muito alta solubilidade em água","consequence":"O valor é dependente do pH e da forma ionizada."},"logKow":{"value":"-1,09","unit":"Log P","conditions":"pH 7; 20 °C","interpretation":"Baixa lipofilicidade","consequence":"Predomínio de afinidade pela fase aquosa nas condições avaliadas."},"pKa":{"value":"3,45; 11,03","unit":"","conditions":"Valores reportados para as duas dissociações","interpretation":"Composto anfótero/ionizável","consequence":"O estado de ionização e a sorção variam com o pH do solo e da solução."},"vaporPressure":{"value":"7,0 × 10⁻¹⁰","unit":"mPa","conditions":"20 °C","interpretation":"Volatilidade muito baixa","consequence":"Não se espera volatilização relevante a partir do ingrediente ativo."},"koc":{"value":"38 ± 20 (aniônica); 1.110 ± 80 (neutra)","unit":"mL/g","conditions":"Valores normalizados por carbono orgânico para as formas aniônica e neutra, respectivamente; dependentes do pH","interpretation":"Sorção fortemente dependente do pH","consequence":"Não existe um único Koc representativo para todos os pHs; a forma neutra sorve mais que a forma aniônica."}}
     },
     {
       id:"imazapic", name:"Imazapique", aliases:["imazapic","imazapique"],
       hrac:"2", mechanism:"Inibição da ALS, interrompendo a síntese de valina, leucina e isoleucina.",
       target:"Acetolactato sintase (ALS/AHAS)", chemicalGroup:"Imidazolinonas",
-      weedStages:["Pré-emergência","Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas"]
+      weedStages:["Pré-emergência","Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas"],
+      physicochemicalSource:"https://sitem.herts.ac.uk/aeru/iupac/Reports/1152.htm",
+      physicochemicalSourceLabel:"PPDB / IUPAC",
+      physicochemical:{"solubility":{"value":"2.230","unit":"mg/L","conditions":"20 °C; pH 7","interpretation":"Alta solubilidade em água","consequence":"A solubilidade e a mobilidade podem variar com pH."},"logKow":{"value":"0,393","unit":"Log P","conditions":"pH 7; 20 °C","interpretation":"Baixa lipofilicidade","consequence":"Indica preferência relativa pela fase aquosa."},"pKa":{"value":"2,0; 3,6; 11,1","unit":"","conditions":"Valores reportados para as dissociações","interpretation":"Composto ionizável","consequence":"O estado de ionização varia amplamente com o pH."},"vaporPressure":{"value":"0,01","unit":"mPa","conditions":"20 °C","interpretation":"Baixa volatilidade","consequence":"A pressão de vapor é baixa nas condições de referência."}}
     },
     {
       id:"lactofen", name:"Lactofem", aliases:["lactofen","lactofem"],
       hrac:"14", mechanism:"Inibição da PPO, levando ao acúmulo de protoporfirina IX e à destruição oxidativa das membranas celulares.",
       target:"Protoporfirinogênio oxidase (PPO)", chemicalGroup:"Éteres difenílicos",
-      weedStages:["Pós-emergência"], spectrum:["Folhas largas"]
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas"],
+      physicochemicalSource:"https://sitem.herts.ac.uk/aeru/ppdb/en/Reports/1160.htm",
+      physicochemicalSourceLabel:"PPDB",
+      physicochemicalAdditionalSources:[{"label":"Koc estimado — Pacific Northwest Extension","url":"https://pnwhandbooks.org/node/55/lactofen"}],
+      physicochemical:{"solubility":{"value":"0,5","unit":"mg/L","conditions":"20 °C","interpretation":"Muito baixa solubilidade em água","consequence":"A baixa solubilidade não substitui a avaliação de formulação e dispersão na calda."},"vaporPressure":{"value":"0,0093","unit":"mPa","conditions":"20 °C","interpretation":"Baixa volatilidade","consequence":"A pressão de vapor é baixa nas condições de referência."},"koc":{"value":"10.000","unit":"mL/g","conditions":"Estimativa de manual de extensão","interpretation":"Sorção elevada","consequence":"Valor estimado; não equivale a um parâmetro regulatório específico de solo."}}
     },
     {
       id:"pendimethalin", name:"Pendimetalina", aliases:["pendimethalin","pendimetalina","pendimentalina"],
       hrac:"3", mechanism:"Inibição da organização dos microtúbulos, impedindo a divisão e o alongamento celular durante a germinação e o desenvolvimento inicial.",
       target:"Tubulina (polimerização dos microtúbulos)", chemicalGroup:"Dinitroanilinas",
-      weedStages:["Pré-emergência","Pré-semeadura incorporado"], spectrum:["Folhas largas","Folhas estreitas"]
+      weedStages:["Pré-emergência","Pré-semeadura incorporado"], spectrum:["Folhas largas","Folhas estreitas"],
+      physicochemicalSource:"https://sitem.herts.ac.uk/aeru/ppdb/en/Reports/511.htm",
+      physicochemicalSourceLabel:"PPDB",
+      physicochemical:{"solubility":{"value":"0,33","unit":"mg/L","conditions":"20 °C; pH 7","interpretation":"Muito baixa solubilidade em água","consequence":"A baixa solubilidade não determina sozinha a mobilidade; a forte sorção ao solo também é importante."},"logKow":{"value":"5,4","unit":"Log P","conditions":"pH 7; 20 °C","interpretation":"Lipofilicidade elevada","consequence":"Indica forte afinidade pela fase orgânica."},"vaporPressure":{"value":"3,34","unit":"mPa","conditions":"20 °C","interpretation":"Volatilidade relevante em comparação com muitos herbicidas","consequence":"Pode ocorrer perda por volatilização, especialmente em superfície; manejo e incorporação dependem da bula."}}
     },
     {
       id:"trifluralin", name:"Trifluralina", aliases:["trifluralin","trifluralina"],
       hrac:"3", mechanism:"Inibição da polimerização da tubulina e da formação de microtúbulos, comprometendo a divisão celular de plântulas.",
       target:"Tubulina (polimerização dos microtúbulos)", chemicalGroup:"Dinitroanilinas",
-      weedStages:["Pré-semeadura incorporado","Pré-emergência"], spectrum:["Folhas largas","Folhas estreitas"]
+      weedStages:["Pré-semeadura incorporado","Pré-emergência"], spectrum:["Folhas largas","Folhas estreitas"],
+      physicochemicalSource:"https://unece.org/fileadmin/DAM/env/documents/2008/eb/EB/Trifluralin_RA%20dossier_proposal%20for%20submission%20to%20the%20UNECE%20POP%20Protocol.pdf",
+      physicochemicalSourceLabel:"Dossiê UNECE / OSPAR",
+      physicochemical:{"solubility":{"value":"0,221","unit":"mg/L","conditions":"20 °C; pH 7","interpretation":"Muito baixa solubilidade em água","consequence":"A baixa solubilidade se combina com forte sorção ao carbono orgânico."},"logKow":{"value":"5,27","unit":"Log P","conditions":"20 °C","interpretation":"Lipofilicidade elevada","consequence":"Indica elevada afinidade pela fase orgânica."},"pKa":{"value":"Não aplicável","unit":"","conditions":"Substância não dissociável nas condições ambientais usuais","interpretation":"Não ionizável","consequence":"A interpretação por pKa não se aplica."},"vaporPressure":{"value":"9,5","unit":"mPa","conditions":"25 °C","interpretation":"Volatilidade relativamente elevada para um herbicida","consequence":"Pode ocorrer perda por volatilização; a incorporação e o manejo devem seguir a bula."},"koc":{"value":"6.457–13.490","unit":"mL/g","conditions":"Conversão de log Koc medido 3,81–4,13; OSPAR, sem dependência de pH reportada","interpretation":"Sorção muito elevada","consequence":"Faixa convertida de log Koc para Koc; retém-se fortemente no carbono orgânico do solo."}}
     },
     {
       id:"propaquizafop", name:"Propaquizafope", aliases:["propaquizafop","propaquizafope"],
       hrac:"1", mechanism:"Inibição da ACCase, bloqueando a síntese de ácidos graxos necessária ao crescimento de gramíneas suscetíveis.",
       target:"Acetil-CoA carboxilase (ACCase)", chemicalGroup:"Ariloxifenoxipropionatos (FOPs)",
-      weedStages:["Pós-emergência"], spectrum:["Folhas estreitas"]
+      weedStages:["Pós-emergência"], spectrum:["Folhas estreitas"],
+      physicochemicalSource:"https://sitem.herts.ac.uk/aeru/iupac/Reports/546.htm",
+      physicochemicalSourceLabel:"PPDB / IUPAC",
+      physicochemical:{"logKow":{"value":"4,78","unit":"Log P","conditions":"Valor reportado para a molécula técnica; faixa pH 4–9","interpretation":"Lipofilicidade elevada","consequence":"Indica maior afinidade relativa pela fase orgânica; não substitui Koc medido no solo."},"vaporPressure":{"value":"4,39 × 10⁻⁷","unit":"mPa","conditions":"20 °C","interpretation":"Volatilidade muito baixa","consequence":"A pressão de vapor do ingrediente ativo é muito baixa nas condições de referência."},"pKa":{"value":"Não aplicável","unit":"","conditions":"A ficha não indica dissociação relevante entre pH 4 e 9","interpretation":"Não ionizável na faixa avaliada","consequence":"A interpretação por pKa não é relevante nessa faixa de pH."}}
     },
     {
       id:"sethoxydim", name:"Setoxidim", aliases:["sethoxydim","setoxidim"],
       hrac:"1", mechanism:"Inibição da ACCase, interrompendo a biossíntese de lipídios em gramíneas suscetíveis.",
       target:"Acetil-CoA carboxilase (ACCase)", chemicalGroup:"Ciclohexanodionas (DIMs)",
-      weedStages:["Pós-emergência"], spectrum:["Folhas estreitas"]
+      weedStages:["Pós-emergência"], spectrum:["Folhas estreitas"],
+      physicochemicalSource:"https://sitem.herts.ac.uk/aeru/ppdb/en/Reports/589.htm",
+      physicochemicalSourceLabel:"PPDB",
+      physicochemical:{"solubility":{"value":"4.700","unit":"mg/L","conditions":"20 °C; pH 7","interpretation":"Alta solubilidade em água","consequence":"A dissolução em água é elevada na condição de referência; mobilidade depende também de sorção e degradação."},"logKow":{"value":"1,65","unit":"Log P","conditions":"pH 7; 20 °C","interpretation":"Lipofilicidade baixa a intermediária","consequence":"Aponta partição moderada entre água e fase orgânica."},"pKa":{"value":"4,58","unit":"","conditions":"25 °C; ácido fraco","interpretation":"Composto ionizável","consequence":"A proporção ionizada pode variar com o pH da solução."},"vaporPressure":{"value":"0,013","unit":"mPa","conditions":"20 °C","interpretation":"Baixa volatilidade","consequence":"Baixa tendência de passagem à fase gasosa nas condições de referência."},"koc":{"value":"75","unit":"mL/g","conditions":"Valor típico de literatura; faixa geral reportada de 50–100 mL/g","interpretation":"Baixa sorção ao carbono orgânico","consequence":"Indica potencial de mobilidade relativamente maior, dependendo do solo."}}
     },
     {
       id:"penoxsulam", name:"Penoxsulam", aliases:["penoxsulam"],
       hrac:"2", mechanism:"Inibição da ALS, impedindo a síntese de aminoácidos de cadeia ramificada e o crescimento de plantas suscetíveis.",
       target:"Acetolactato sintase (ALS/AHAS)", chemicalGroup:"Triazolopirimidina sulfonamidas",
-      weedStages:["Pré-emergência","Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas","Ciperáceas"]
+      weedStages:["Pré-emergência","Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas","Ciperáceas"],
+      physicochemicalSource:"https://sitem.herts.ac.uk/aeru/ppdb/en/Reports/512.htm",
+      physicochemicalSourceLabel:"PPDB",
+      physicochemical:{"solubility":{"value":"408","unit":"mg/L","conditions":"19–20 °C; pH 7","interpretation":"Solubilidade moderada a alta","consequence":"Valor de referência; o pH pode alterar a solubilidade."},"logKow":{"value":"-0,602","unit":"Log P","conditions":"19 °C; pH 7","interpretation":"Baixa lipofilicidade","consequence":"Indica preferência relativa pela fase aquosa."},"pKa":{"value":"5,1","unit":"","conditions":"25 °C; ácido fraco","interpretation":"Composto ionizável","consequence":"A ionização aumenta com o pH e pode reduzir a sorção."},"vaporPressure":{"value":"2,49 × 10⁻¹¹","unit":"mPa","conditions":"20 °C","interpretation":"Volatilidade extremamente baixa","consequence":"Não se espera volatilização relevante do ingrediente ativo."},"koc":{"value":"76,8","unit":"mL/g","conditions":"Valor central do dossiê UE 2024; faixa 12,5–253 mL/g","interpretation":"Sorção baixa a moderada","consequence":"O comportamento pode variar conforme o solo; a sorção aumenta com a redução do pH."}}
     },
     {
       id:"cyhalofop", name:"Cialofope-butílico", aliases:["cyhalofop-butyl","cyhalofop butyl","cialofop butilico","cialofope butilico"],
       hrac:"1", mechanism:"Inibição da ACCase, comprometendo a síntese de lipídios e o crescimento de gramíneas suscetíveis, especialmente em arroz.",
       target:"Acetil-CoA carboxilase (ACCase)", chemicalGroup:"Ariloxifenoxipropionatos (FOPs)",
-      weedStages:["Pós-emergência"], spectrum:["Folhas estreitas"]
+      weedStages:["Pós-emergência"], spectrum:["Folhas estreitas"],
+      physicochemicalSource:"https://sitem.herts.ac.uk/aeru/ppdb/en/Reports/193.htm",
+      physicochemicalSourceLabel:"PPDB",
+      physicochemical:{"solubility":{"value":"0,44","unit":"mg/L","conditions":"20 °C; pH 7; cyhalofop-butílico","interpretation":"Baixa solubilidade em água","consequence":"O valor refere-se ao éster butílico, não ao ácido cyhalofop."},"logKow":{"value":"3,32","unit":"Log P","conditions":"pH 7; 20 °C; cyhalofop-butílico","interpretation":"Lipofilicidade elevada","consequence":"Indica afinidade pela fase orgânica; refere-se ao éster butílico."},"vaporPressure":{"value":"0,053","unit":"mPa","conditions":"25 °C; cyhalofop-butílico","interpretation":"Baixa volatilidade","consequence":"Valor reportado para o éster butílico."},"koc":{"value":"5.247","unit":"mL/g","conditions":"Valor linear central; dossiê UE reporta faixa de 2.066–9.637 mL/g","interpretation":"Sorção elevada","consequence":"Indica forte retenção pelo carbono orgânico do solo, nas condições dos estudos."}}
     },
     {
       id:"bispyribac", name:"Bispiribaque-sódico", aliases:["bispyribac-sodium","bispyribac sodium","bispiribaque sodico","bispiribaque-sodico"],
       hrac:"2", mechanism:"Inibição da ALS, interrompendo a síntese dos aminoácidos de cadeia ramificada.",
       target:"Acetolactato sintase (ALS/AHAS)", chemicalGroup:"Benzoatos de pirimidinila",
-      weedStages:["Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas","Ciperáceas"]
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas","Ciperáceas"],
+      physicochemicalSource:"https://sitem.herts.ac.uk/aeru/iupac/Reports/83.htm",
+      physicochemicalSourceLabel:"PPDB / IUPAC",
+      physicochemicalAdditionalSources:[{"label":"Artigo brasileiro — solubilidade, pKa e Koc","url":"https://www.scielo.br/j/qn/a/gz89678ShDQcPrq7L6B3Vsy/?lang=en"},{"label":"Dados técnicos complementares","url":"https://www.unionagrochem.com/html/Herbicides/20171218/31.html"}],
+      physicochemical:{"solubility":{"value":"73.300","unit":"mg/L","conditions":"25 °C; pH 7; bispiribaque-sódico","interpretation":"Muito alta solubilidade em água","consequence":"Valor para o sal sódico; não deve ser confundido com a solubilidade do ácido livre."},"logKow":{"value":"-1,03","unit":"Log P","conditions":"23–25 °C; pH 7; sal sódico","interpretation":"Baixa lipofilicidade","consequence":"Indica forte preferência pela fase aquosa."},"pKa":{"value":"3,05","unit":"","conditions":"Valor reportado para o sal sódico em literatura brasileira","interpretation":"Composto ionizável","consequence":"O estado de ionização depende do pH."},"vaporPressure":{"value":"5,05 × 10⁻⁶","unit":"mPa","conditions":"25 °C; sal sódico","interpretation":"Volatilidade muito baixa","consequence":"A pressão de vapor é muito baixa nas condições de referência."},"koc":{"value":"5.000","unit":"mL/g","conditions":"Valor citado em artigo brasileiro; condições e solo específicos do estudo","interpretation":"Sorção reportada como elevada","consequence":"Usar como referência bibliográfica, não como constante universal; o comportamento depende de solo e pH."}}
     },
     {
       id:"quinclorac", name:"Quincloraque", aliases:["quinclorac","quincloraque"],
       hrac:"4", mechanism:"Herbicida auxínico que altera o crescimento e pode estimular a produção de etileno e o acúmulo de cianeto em gramíneas suscetíveis.",
       target:"Sinalização de auxina (resposta associada a etileno)", chemicalGroup:"Ácidos quinolinocarboxílicos",
-      weedStages:["Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas"]
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas"],
+      physicochemicalSource:"https://sitem.herts.ac.uk/aeru/ppdb/en/Reports/577.htm",
+      physicochemicalSourceLabel:"PPDB / IUPAC",
+      physicochemical:{"solubility":{"value":"0,065","unit":"mg/L","conditions":"20 °C; pH 7","interpretation":"Muito baixa solubilidade na condição reportada","consequence":"O comportamento em água e solo também depende da ionização."},"logKow":{"value":"-1,15","unit":"Log P","conditions":"pH 7; 20 °C","interpretation":"Baixa lipofilicidade","consequence":"Indica maior afinidade relativa pela fase aquosa."},"pKa":{"value":"4,34","unit":"","conditions":"25 °C; ácido fraco","interpretation":"Composto ionizável","consequence":"A ionização pode aumentar em pH acima do pKa."},"vaporPressure":{"value":"0,01","unit":"mPa","conditions":"20 °C","interpretation":"Baixa volatilidade","consequence":"A pressão de vapor é baixa."},"koc":{"value":"50","unit":"mL/g","conditions":"Valor central de literatura; faixa geral 13–54 mL/g","interpretation":"Baixa sorção","consequence":"Pode apresentar mobilidade maior em solos com baixo carbono orgânico."}}
     },
     {
       id:"propanil", name:"Propanil", aliases:["propanil"],
       hrac:"5", mechanism:"Inibição do transporte de elétrons no fotossistema II por interação com a proteína D1, reduzindo a atividade fotossintética.",
       target:"Proteína D1 do fotossistema II (sítio QB)", chemicalGroup:"Anilidas",
-      weedStages:["Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas"]
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas"],
+      physicochemicalSource:"https://sitem.herts.ac.uk/aeru/ppdb/en/Reports/545.htm",
+      physicochemicalSourceLabel:"PPDB",
+      physicochemical:{"solubility":{"value":"95","unit":"mg/L","conditions":"20 °C; pH 7","interpretation":"Solubilidade moderada","consequence":"O valor varia conforme a fonte e a condição experimental."},"logKow":{"value":"2,29","unit":"Log P","conditions":"pH 7; 20 °C","interpretation":"Lipofilicidade intermediária","consequence":"Indica partição moderada para a fase orgânica."},"pKa":{"value":"19,1","unit":"","conditions":"Valor reportado; não representa dissociação relevante em pH ambiental","interpretation":"Praticamente não ionizável em pH ambiental","consequence":"A molécula permanece predominantemente neutra nas condições usuais do solo."},"vaporPressure":{"value":"0,02","unit":"mPa","conditions":"20 °C","interpretation":"Baixa volatilidade","consequence":"Baixa tendência de passagem à fase gasosa."},"koc":{"value":"149","unit":"mL/g","conditions":"Valor linear central reportado na PPDB","interpretation":"Sorção baixa a moderada","consequence":"A retenção depende da matéria orgânica e da textura do solo."}}
     },
     {
       id:"ethoxysulfuron", name:"Etoxissulfurom", aliases:["ethoxysulfuron","etoxissulfurom"],
       hrac:"2", mechanism:"Inibição da ALS, bloqueando a síntese dos aminoácidos de cadeia ramificada.",
       target:"Acetolactato sintase (ALS/AHAS)", chemicalGroup:"Sulfonilureias",
-      weedStages:["Pós-emergência"], spectrum:["Folhas largas","Ciperáceas"]
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas","Ciperáceas"],
+      physicochemicalSource:"https://sitem.herts.ac.uk/aeru/ppdb/en/Reports/281.htm",
+      physicochemicalSourceLabel:"PPDB",
+      physicochemical:{"solubility":{"value":"5.000","unit":"mg/L","conditions":"20 °C; pH 7","interpretation":"Alta solubilidade em água","consequence":"A mobilidade depende também da sorção e da degradação."},"logKow":{"value":"1,01","unit":"Log P","conditions":"pH 7; 20 °C","interpretation":"Lipofilicidade baixa a intermediária","consequence":"Indica partição moderada entre água e fase orgânica."},"pKa":{"value":"5,28","unit":"","conditions":"25 °C; ácido fraco","interpretation":"Composto ionizável","consequence":"A ionização pode influenciar sorção e mobilidade."},"vaporPressure":{"value":"0,066","unit":"mPa","conditions":"20 °C","interpretation":"Baixa volatilidade","consequence":"Baixa tendência de passagem à fase gasosa."}}
     },
     {
       id:"oxyfluorfen", name:"Oxifluorfem", aliases:["oxyfluorfen","oxifluorfem"],
       hrac:"14", mechanism:"Inibição da PPO, provocando acúmulo de protoporfirina IX e peroxidação de membranas celulares.",
       target:"Protoporfirinogênio oxidase (PPO)", chemicalGroup:"Éteres difenílicos",
-      weedStages:["Pré-emergência","Pós-emergência inicial"], spectrum:["Folhas largas","Folhas estreitas"]
+      weedStages:["Pré-emergência","Pós-emergência inicial"], spectrum:["Folhas largas","Folhas estreitas"],
+      physicochemicalSource:"https://sitem.herts.ac.uk/aeru/ppdb/en/Reports/502.htm",
+      physicochemicalSourceLabel:"PPDB",
+      physicochemicalAdditionalSources:[{"label":"Koc estimado — Pacific Northwest Extension","url":"https://pnwhandbooks.org/node/8192/print"}],
+      physicochemical:{"solubility":{"value":"0,116","unit":"mg/L","conditions":"20 °C; pH 7","interpretation":"Muito baixa solubilidade em água","consequence":"Possui forte afinidade pela fase orgânica e partículas do solo."},"logKow":{"value":"4,86","unit":"Log P","conditions":"pH 7; 20 °C","interpretation":"Lipofilicidade elevada","consequence":"Indica forte partição para a fase orgânica."},"pKa":{"value":"Não aplicável","unit":"","conditions":"Não há dissociação relevante reportada","interpretation":"Não ionizável","consequence":"A interpretação por pKa não se aplica."},"vaporPressure":{"value":"0,026","unit":"mPa","conditions":"20 °C","interpretation":"Baixa volatilidade","consequence":"Baixa tendência de passagem à fase gasosa."},"koc":{"value":"100.000","unit":"mL/g","conditions":"Estimativa média de manual de extensão; não é Kfoc da PPDB","interpretation":"Sorção muito elevada","consequence":"Valor estimado; a PPDB apresenta Kfoc em parâmetro separado, não intercambiável com Koc."}}
     },
     {
       id:"pyrithiobac", name:"Piritiobaque-sódico", aliases:["pyrithiobac-sodium","pyrithiobac sodium","piritiobaque sodico","piritiobaque-sodico"],
       hrac:"2", mechanism:"Inibição da ALS, interrompendo a síntese dos aminoácidos de cadeia ramificada.",
       target:"Acetolactato sintase (ALS/AHAS)", chemicalGroup:"Piridinooxibenzoatos",
-      weedStages:["Pós-emergência"], spectrum:["Folhas largas"]
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas"],
+      physicochemicalSource:"https://sitem.herts.ac.uk/aeru/ppdb/en/Reports/1029.htm",
+      physicochemicalSourceLabel:"PPDB",
+      physicochemical:{"solubility":{"value":"728.000","unit":"mg/L","conditions":"20 °C; pH 7; piritiobaque-sódico","interpretation":"Muito alta solubilidade em água","consequence":"Valor para o sal sódico; a forma química e o pH são determinantes."},"logKow":{"value":"-0,84","unit":"Log P","conditions":"pH 7; 20 °C; sal sódico","interpretation":"Baixa lipofilicidade","consequence":"Indica preferência pela fase aquosa."},"pKa":{"value":"2,34","unit":"","conditions":"25 °C; ácido forte","interpretation":"Composto ionizável","consequence":"O estado de ionização muda com o pH."},"vaporPressure":{"value":"4,80 × 10⁻⁶","unit":"mPa","conditions":"20 °C; valor de literatura","interpretation":"Volatilidade muito baixa","consequence":"A pressão de vapor é muito baixa nas condições de referência."}}
     },
     {
       id:"trifloxysulfuron", name:"Trifloxissulfurom-sódico", aliases:["trifloxysulfuron-sodium","trifloxysulfuron sodium","trifloxissulfurom sodico","trifloxissulfurom-sodico"],
       hrac:"2", mechanism:"Inibição da ALS, bloqueando a síntese de aminoácidos de cadeia ramificada e o crescimento de plantas suscetíveis.",
       target:"Acetolactato sintase (ALS/AHAS)", chemicalGroup:"Sulfonilureias",
-      weedStages:["Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas","Ciperáceas"]
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas","Ciperáceas"],
+      physicochemicalSource:"https://sitem.herts.ac.uk/aeru/ppdb/en/Reports/1151.htm",
+      physicochemicalSourceLabel:"PPDB",
+      physicochemical:{"solubility":{"value":"25.700","unit":"mg/L","conditions":"20 °C; pH 7; sal sódico","interpretation":"Muito alta solubilidade em água","consequence":"Valor para o sal sódico."},"logKow":{"value":"-0,42","unit":"Log P","conditions":"pH 7; 20 °C","interpretation":"Baixa lipofilicidade","consequence":"Indica preferência pela fase aquosa."},"pKa":{"value":"4,76","unit":"","conditions":"25 °C; ácido fraco","interpretation":"Composto ionizável","consequence":"A ionização pode alterar o comportamento no solo."},"vaporPressure":{"value":"0,001","unit":"mPa","conditions":"20 °C","interpretation":"Baixa volatilidade","consequence":"A pressão de vapor é baixa nas condições de referência."}}
     },
     {
       id:"foramsulfuron", name:"Foramsulfurom", aliases:["foramsulfuron","foramsulfurom"],
       hrac:"2", mechanism:"Inibição da ALS, interrompendo a síntese dos aminoácidos de cadeia ramificada.",
       target:"Acetolactato sintase (ALS/AHAS)", chemicalGroup:"Sulfonilureias",
-      weedStages:["Pós-emergência"], spectrum:["Folhas estreitas","Folhas largas"]
+      weedStages:["Pós-emergência"], spectrum:["Folhas estreitas","Folhas largas"],
+      physicochemicalSource:"https://sitem.herts.ac.uk/aeru/ppdb/en/Reports/357.htm",
+      physicochemicalSourceLabel:"PPDB",
+      physicochemical:{"solubility":{"value":"3.293","unit":"mg/L","conditions":"20 °C; pH 7","interpretation":"Alta solubilidade em água","consequence":"A mobilidade depende do pH e da sorção ao solo."},"logKow":{"value":"-0,78","unit":"Log P","conditions":"pH 7; 20 °C","interpretation":"Baixa lipofilicidade","consequence":"Indica preferência pela fase aquosa."},"pKa":{"value":"4,6","unit":"","conditions":"25 °C; ácido fraco","interpretation":"Composto ionizável","consequence":"O estado de ionização varia com o pH."},"vaporPressure":{"value":"4,2 × 10⁻⁸","unit":"mPa","conditions":"20 °C","interpretation":"Volatilidade extremamente baixa","consequence":"Não se espera volatilização relevante nas condições de referência."}}
     },
     {
       id:"iodosulfuron", name:"Iodosulfurom-metílico-sódico", aliases:["iodosulfuron-methyl-sodium","iodosulfuron methyl sodium","iodosulfurom metilico sodico","iodosulfurom-metilico-sodico"],
       hrac:"2", mechanism:"Inibição da ALS, bloqueando a síntese dos aminoácidos de cadeia ramificada.",
       target:"Acetolactato sintase (ALS/AHAS)", chemicalGroup:"Sulfonilureias",
-      weedStages:["Pós-emergência"], spectrum:["Folhas largas"]
+      weedStages:["Pós-emergência"], spectrum:["Folhas largas"],
+      physicochemicalSource:"https://sitem.herts.ac.uk/aeru/ppdb/en/Reports/401.htm",
+      physicochemicalSourceLabel:"PPDB",
+      physicochemical:{"solubility":{"value":"25.000","unit":"mg/L","conditions":"20 °C; pH 7; sal sódico","interpretation":"Muito alta solubilidade em água","consequence":"Valor para o sal sódico."},"logKow":{"value":"-0,70","unit":"Log P","conditions":"pH 7; 25 °C; sal sódico","interpretation":"Baixa lipofilicidade","consequence":"Indica preferência pela fase aquosa nas condições informadas."},"pKa":{"value":"3,22","unit":"","conditions":"25 °C","interpretation":"Composto ionizável","consequence":"A ionização pode alterar sorção e mobilidade."},"vaporPressure":{"value":"2,6 × 10⁻⁶","unit":"mPa","conditions":"20 °C","interpretation":"Volatilidade muito baixa","consequence":"A pressão de vapor é muito baixa."}}
     },
     {
       id:"tiafenacil", name:"Tiafenacil", aliases:["tiafenacil","confiantebr","confiante br","terrador"],
@@ -399,7 +477,10 @@
       weedStages:["Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas"],
       applicationNote:"A bula do ConfianteBR contempla dessecação pré-plantio e usos específicos de dessecação pré-colheita/desfolha. Alvos, estádios e culturas variam conforme a modalidade; seguir a bula vigente.",
       regulatoryNote:"Registrado no Brasil: ConfianteBR® (MAPA nº 20623). O cadastro do ingrediente ativo não substitui a consulta à bula do produto, à cultura e ao alvo autorizados.",
-      regulatorySource:sources.confianteLabel
+      regulatorySource:sources.confianteLabel,
+      physicochemicalSource:"https://downloads.regulations.gov/EPA-HQ-OPP-2019-0413-0013/content.pdf",
+      physicochemicalSourceLabel:"EPA — avaliação regulatória",
+      physicochemical:{"solubility":{"value":"110","unit":"mg/L","conditions":"20 °C; composto técnico","interpretation":"Solubilidade moderada","consequence":"Valor de avaliação regulatória do composto técnico."},"logKow":{"value":"2,0","unit":"Log P","conditions":"20 °C; composto técnico","interpretation":"Lipofilicidade intermediária","consequence":"Indica partição moderada entre água e fase orgânica."},"pKa":{"value":"10,4","unit":"","conditions":"25 °C; valor reportado em avaliação regulatória","interpretation":"Composto ionizável em pH elevado","consequence":"O estado de ionização deve ser interpretado em relação ao pH."},"vaporPressure":{"value":"≤1,48 × 10⁻⁵","unit":"mPa","conditions":"20 °C; limite superior convertido de Pa para mPa","interpretation":"Volatilidade muito baixa","consequence":"O valor corresponde a limite superior reportado pela avaliação regulatória."}}
     },
     {
       id:"epyrifenacil", name:"Epyrifenacil", aliases:["epyrifenacil","rapidicil","rapidicil active","empera","s-3100"],
@@ -408,7 +489,10 @@
       weedStages:["Pós-emergência"], spectrum:["Folhas largas","Folhas estreitas"],
       applicationNote:"A tecnologia Rapidicil® foi desenvolvida para aplicações foliares em pós-emergência das plantas daninhas, inclusive em dessecação antes da semeadura. As indicações brasileiras dependem de registro e bula aprovados.",
       regulatoryNote:"A Sumitomo informou que o dossiê foi submetido no Brasil e, em 2026, que ainda trabalhava no registro brasileiro. Não considerar como produto liberado para uso no país sem confirmação no AGROFIT.",
-      regulatorySource:sources.sumitomoRapidicil
+      regulatorySource:sources.sumitomoRapidicil,
+      physicochemicalSource:"https://www.mda.state.mn.us/epyrifenacil",
+      physicochemicalSourceLabel:"Minnesota Department of Agriculture / EPA",
+      physicochemical:{"solubility":{"value":"3,91","unit":"mg/L","conditions":"20 °C; composto original S-3100","interpretation":"Baixa solubilidade em água","consequence":"Valor do composto original, não do metabólito ácido."},"logKow":{"value":"3,42","unit":"Log P","conditions":"20 °C; composto original S-3100","interpretation":"Lipofilicidade elevada","consequence":"Indica afinidade pela fase orgânica; não deve ser confundida com o Log Kow de metabólitos."},"pKa":{"value":"Não aplicável","unit":"","conditions":"O composto original é reportado como não ionizável","interpretation":"Não ionizável","consequence":"Não se espera alteração importante de carga por dissociação ácido-base nas condições usuais."},"vaporPressure":{"value":"1,3 × 10⁻¹⁰","unit":"mPa","conditions":"20 °C; convertido de Pa para mPa; composto original","interpretation":"Volatilidade extremamente baixa","consequence":"Valor de avaliação regulatória."},"koc":{"value":"184–428","unit":"mL/g","conditions":"Faixa reportada para o composto original; Minnesota Department of Agriculture","interpretation":"Sorção baixa a moderada","consequence":"A faixa indica variação entre estudos/solos; não é uma constante única."}}
     },
     {
       id:"trifludimoxazin", name:"Trifludimoxazin", aliases:["trifludimoxazin","trifludimoxazine","tirexor","tirexor active"],
@@ -417,7 +501,10 @@
       weedStages:["Pré-emergência","Pós-emergência"], spectrum:["Folhas largas"],
       applicationNote:"Ingrediente de ação residual e de dessecação, descrito para controle principalmente de folhas largas. A contribuição sobre gramíneas pode depender da mistura e da formulação.",
       regulatoryNote:"Tirexor® é uma tecnologia comercializada internacionalmente. A disponibilidade e o registro de produtos com trifludimoxazin no Brasil não foram confirmados nesta checagem; verificar o AGROFIT antes de qualquer recomendação.",
-      regulatorySource:sources.basfTirexor
+      regulatorySource:sources.basfTirexor,
+      physicochemicalSource:"https://sitem.herts.ac.uk/aeru/iupac/Reports/3282.htm",
+      physicochemicalSourceLabel:"PPDB / IUPAC",
+      physicochemical:{"solubility":{"value":"1,78","unit":"mg/L","conditions":"20 °C; pH 7","interpretation":"Baixa solubilidade em água","consequence":"A baixa solubilidade deve ser interpretada junto com a lipofilicidade e a formulação."},"logKow":{"value":"3,33","unit":"Log P","conditions":"pH 7; 20 °C","interpretation":"Lipofilicidade elevada","consequence":"Indica afinidade pela fase orgânica."},"vaporPressure":{"value":"1,1 × 10⁻⁷","unit":"mPa","conditions":"20 °C","interpretation":"Volatilidade extremamente baixa","consequence":"A pressão de vapor é muito baixa nas condições de referência."}}
     },
     {
       id:"fendioxypyracil", name:"Fendioxypyracil", aliases:["fendioxypyracil","fendioxipiracila","replexor","replexor active"],

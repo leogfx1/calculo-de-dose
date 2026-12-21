@@ -171,6 +171,19 @@ assert(herbicideDatabase.find('Setoxidim')?.mechanismLabel === 'Inibidor da ACCa
 assert(herbicideDatabase.find('Pendimetalina')?.mechanismLabel === 'Inibidor da formação de microtúbulos', 'Pendimetalina deve apresentar o mecanismo de inibição de microtúbulos.');
 assert(herbicideDatabase.find('Piroxasulfona')?.hrac === '15', 'A piroxasulfona deve estar na base com o grupo HRAC atual.');
 assert(herbicideDatabase.ingredients.every(item => item.hrac && item.mechanism && item.target && item.chemicalGroup && item.weedStages?.length && item.spectrum?.length), 'Cada ingrediente cadastrado deve ter HRAC, mecanismo, alvo, grupo químico, época e espectro.');
+const physicochemicalAdded = ["propaquizafop","sethoxydim","cyhalofop","flumetsulam","imazaquin","imazapic","penoxsulam","bispyribac","ethoxysulfuron","pyrithiobac","trifloxysulfuron","foramsulfuron","iodosulfuron","pendimethalin","trifluralin","quinclorac","propanil","bentazon","acifluorfen","carfentrazone","lactofen","oxyfluorfen","acetochlor","alachlor","tiafenacil","epyrifenacil","trifludimoxazin"];
+assert(physicochemicalAdded.length === 27, 'Todos os 27 novos ativos com dados disponíveis devem ter ficha físico-química.');
+for (const id of physicochemicalAdded) {
+  const info = herbicideDatabase.find(id);
+  assert(info?.physicochemicalSource, id + ' deve registrar a fonte físico-química.');
+  assert(info?.physicochemical && Object.values(info.physicochemical).some(value => value?.value), id + ' deve ter ao menos uma propriedade físico-química documentada.');
+}
+assert(herbicideDatabase.find('Fendioxypyracil')?.physicochemical == null, 'Não se deve inventar propriedades físico-químicas de fendioxypyracil sem fonte verificável.');
+assert(herbicideDatabase.find('Cyhalofop')?.physicochemical?.koc?.value === '5.247', 'Cyhalofop deve conter Koc e não Kfoc.');
+assert(herbicideDatabase.find('Penoxsulam')?.physicochemical?.koc?.value === '76,8', 'Penoxsulam deve conter Koc documentado.');
+assert(herbicideDatabase.find('Flumetsulam')?.physicochemical?.koc?.value === '28', 'Flumetsulam deve conter Koc documentado.');
+assert(herbicideDatabase.find('Trifluralina')?.physicochemical?.koc?.value === '6.457–13.490', 'Trifluralina deve converter a faixa log Koc em Koc com unidade explícita.');
+assert(html.includes('physicochemicalAdditionalSources') && html.includes('physicochemicalSourceLabel'), 'A ficha deve mostrar a fonte principal e as fontes complementares.');
 assert(herbicideDatabase.ingredients.some(item => item.id === 'clomazone' && item.applicationNote?.includes('microencapsulada')), 'A ficha da clomazona deve diferenciar o uso pós-inicial de formulações CS específicas.');
 
 const curveSorterStart = html.indexOf('function sortCurveRuns(records){');
