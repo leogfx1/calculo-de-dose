@@ -97,8 +97,8 @@ assert(windowsUpdaterSource.includes('process.resourcesPath') && windowsUpdaterS
 assert(!windowsUpdaterSource.toLowerCase().includes('powershell') && !windowsUpdaterSource.includes('.ps1'), 'Nenhuma etapa da atualização deve chamar PowerShell.');
 assert(windowsUpdaterSource.includes("crypto.createHash('sha256')") && windowsUpdaterSource.includes('availableManifest.sha256'), 'O download deve continuar sendo validado por SHA-256 antes da instalação.');
 assert(windowsUpdaterSource.includes('stderrPath') && windowsUpdaterSource.includes('FALHA NA INICIALIZAÇÃO DO AUXILIAR NATIVO'), 'Falhas do auxiliar nativo devem preservar diagnóstico em log e stderr.');
-assert(preloadSource.includes("ipcRenderer.invoke('updates:check')") && preloadSource.includes("ipcRenderer.invoke('updates:download')") && preloadSource.includes("ipcRenderer.invoke('updates:install')") && !preloadSource.includes("ipcRenderer.invoke('updates:test')"), 'O preload deve expor somente as etapas normais de atualização.');
-assert(updaterMainSource.includes("ipcMain.handle('updates:check'") && updaterMainSource.includes("ipcMain.handle('updates:download'") && updaterMainSource.includes("ipcMain.handle('updates:install'") && !updaterMainSource.includes("ipcMain.handle('updates:test'"), 'O processo principal deve atender somente às etapas normais de atualização.');
+assert(preloadSource.includes("ipcRenderer.invoke('app:version')") && preloadSource.includes("ipcRenderer.invoke('updates:check')") && preloadSource.includes("ipcRenderer.invoke('updates:download')") && preloadSource.includes("ipcRenderer.invoke('updates:install')") && !preloadSource.includes("ipcRenderer.invoke('updates:test')"), 'O preload deve expor a versão da build e somente as etapas normais de atualização.');
+assert(updaterMainSource.includes("ipcMain.handle('app:version'") && updaterMainSource.includes('app.getVersion()') && updaterMainSource.includes("ipcMain.handle('updates:check'") && updaterMainSource.includes("ipcMain.handle('updates:download'") && updaterMainSource.includes("ipcMain.handle('updates:install'") && !updaterMainSource.includes("ipcMain.handle('updates:test'"), 'O processo principal deve informar a versão real da build e atender somente às etapas normais de atualização.');
 assert(updateWorkflow.includes('WEEDLAB_RELEASE_TOKEN') && updateWorkflow.includes('latest.json') && updateWorkflow.includes('weedlab-updates'), 'A workflow deve publicar executável e manifesto no canal público.');
 const packageConfig = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8'));
 assert(/^\d+\.\d+\.\d+$/.test(packageConfig.version), 'A versão do aplicativo deve seguir o formato semântico X.Y.Z.');
@@ -209,7 +209,9 @@ assert(html.includes("curveRuns=sortCurveRuns([...curveRuns,...records]);") && h
 assert(html.includes("const curves=sortCurveRuns(protocol.curves||[]);"), 'Protocolos de curva salvos também devem exibir os tratamentos em ordem crescente.');
 
 
-assert(html.includes('id="sidebar-update-button"') && html.includes('id="sidebar-update-label"') && html.includes('openUpdatesFromSidebar()'), 'O acesso manual às atualizações deve ficar discreto no rodapé da barra lateral.');
+assert(html.includes('id="sidebar-update-button"') && html.includes('id="sidebar-update-label"') && html.includes('openUpdatesFromSidebar()') && html.includes('id="sidebar-build-version"'), 'O acesso às atualizações e a versão real da build devem aparecer no rodapé lateral.');
+assert(html.indexOf('id="sidebar-build-version"') < html.indexOf('id="sidebar-update-button"'), 'O botão Atualizações deve ficar logo abaixo da versão da build.');
+assert(html.includes('class="sidebar-action theme-toggle"') && html.includes('class="sidebar-action sidebar-update"') && html.includes('.sidebar-action{width:100%;height:38px'), 'Tema escuro e Atualizações devem compartilhar o mesmo padrão visual.');
 assert(!html.includes('sidebar-update-test-button') && !html.includes('testUpdaterFromSidebar') && !html.includes('updateTesting'), 'A interface não deve exibir nem executar um botão de teste do atualizador.');
 assert(!html.includes('homeUpdatePanel()') && !html.includes('home-update-button'), 'A tela Início não deve exibir o painel de atualização.');
 assert(!html.includes('id="updates-button"'), 'O acesso às atualizações não deve ficar na barra superior.');
@@ -407,7 +409,7 @@ assert(!evaluationExpandedMarkup.includes('Salvar avaliação'), 'O botão Salva
 assert((evaluationExpandedMarkup.match(/onclick="saveCurrentEvaluation\(\)"/g) || []).length === 1, 'Deve existir apenas um botão manual para salvar a ficha.');
 
 assert(!html.includes('<button class="topbtn" onclick="toggleTheme()">'), 'O controle de tema não deve permanecer no cabeçalho das páginas.');
-assert(html.includes('<div class="sidebar-footer">') && html.includes('class="theme-toggle"') && html.includes('onclick="toggleTheme()"'), 'O controle de tema deve existir apenas no rodapé do menu lateral.');
+assert(html.includes('<div class="sidebar-footer">') && html.includes('class="sidebar-action theme-toggle"') && html.includes('onclick="toggleTheme()"'), 'O controle de tema deve existir apenas no rodapé do menu lateral e usar o padrão visual compartilhado.');
 assert(html.includes('.sidebar-footer{margin-top:auto;') && html.includes('id="theme-label"'), 'O controle de tema deve ficar ancorado à parte inferior da barra lateral e manter a atualização do rótulo.');
 assert(html.includes('<img class="brandmark" src="assets/weedlab.svg" alt="" aria-hidden="true">'), 'A marca lateral deve reutilizar o mesmo arquivo SVG do ícone oficial do WeedLab.');
 assert(html.includes('.brandmark{width:36px;height:36px;display:block;object-fit:contain;flex:none}'), 'O ícone oficial deve ocupar seu próprio bloco e permanecer centralizado, sem alinhamento de texto deslocá-lo.');

@@ -304,6 +304,7 @@ ipcMain.handle('run', async (_e, action, data = {}) => {
     return { error: e.message, undoAvailable: Boolean(lastUndoSnapshot) };
   }
 });
+ipcMain.handle('app:version', () => app.getVersion());
 ipcMain.handle('updates:check', async () => {
   try { return await windowsUpdater.check(); }
   catch (error) { return { error: error.message || 'Não foi possível verificar atualizações.' }; }

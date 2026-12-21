@@ -11,14 +11,14 @@ html[data-theme="dark"]{color-scheme:dark;--bg:#121722;--surface:#1a2230;--surfa
 button,input,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .windowbar{height:34px;flex:none;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:flex-start;padding:0 18px;font-size:11px;color:var(--muted2);-webkit-app-region:drag;user-select:none}.wleft{display:flex;align-items:center;gap:8px}.titlebar-icon{width:16px;height:16px;display:block;object-fit:contain;flex:none}
 .app{height:calc(100% - 34px);display:flex;min-height:0}aside{width:248px;flex:none;background:var(--surface);border-right:1px solid var(--line);padding:25px 15px 18px;display:flex;flex-direction:column}.brand{display:flex;align-items:center;gap:11px;padding:0 12px 29px}.brandmark{width:36px;height:36px;display:block;object-fit:contain;flex:none}.brandname{font-size:15px;font-weight:750;letter-spacing:-.35px}.brandtag{font-size:10px;color:var(--muted2);margin-top:3px}.navlabel{font-size:9px;font-weight:750;letter-spacing:1.2px;color:var(--muted2);padding:0 14px 9px}.nav{display:flex;flex-direction:column;gap:4px}.nav button{border:0;background:transparent;height:43px;border-radius:11px;display:flex;align-items:center;gap:12px;padding:0 13px;text-align:left;color:var(--muted);font:600 12px "Segoe UI Variable","Segoe UI",Arial,sans-serif;cursor:pointer;transition:background .15s,color .15s}.nav button:hover{background:var(--surface-2)}.nav button.active{background:var(--blue-soft);color:var(--blue);font-weight:700}.nav button svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.sidebar-footer{margin-top:auto;padding:12px 8px 0;border-top:1px solid var(--line);flex:none}
-.theme-toggle{width:100%;height:40px;border:0;border-radius:10px;background:transparent;color:var(--muted);display:flex;align-items:center;gap:12px;padding:0 13px;text-align:left;font:600 12px "Segoe UI Variable","Segoe UI",Arial,sans-serif;transition:background .15s,color .15s}
-.theme-toggle:hover{background:var(--surface-2);color:var(--text)}
-.theme-toggle svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.sidebar-update{width:100%;height:34px;margin-top:2px;border:0;border-radius:9px;background:transparent;color:var(--muted2);display:flex;align-items:center;gap:12px;padding:0 13px;text-align:left;font:500 11px "Segoe UI Variable","Segoe UI",Arial,sans-serif;transition:background .15s,color .15s}
-.sidebar-update:hover{background:var(--surface-2);color:var(--muted)}
-.sidebar-update:disabled{opacity:.65;cursor:default}
-.sidebar-update svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sidebar-footer{margin-top:auto;padding:12px 8px 10px;border-top:1px solid var(--line);flex:none;display:flex;flex-direction:column;gap:3px}
+.sidebar-action{width:100%;height:38px;border:0;border-radius:9px;background:transparent;color:var(--muted);display:flex;align-items:center;gap:12px;padding:0 13px;text-align:left;font:500 11px "Segoe UI Variable","Segoe UI",Arial,sans-serif;transition:background .15s,color .15s;cursor:pointer}
+.sidebar-action:hover{background:var(--surface-2);color:var(--text)}
+.sidebar-action:disabled{opacity:.65;cursor:default}
+.sidebar-action svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sidebar-build{display:flex;align-items:center;gap:6px;padding:8px 13px 3px;color:var(--muted2);font-size:9px;line-height:1.3}
+.sidebar-build-label{font-weight:500}
+.sidebar-build-version{font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
 .sidebar-update[hidden]{display:none!important}
 main{min-width:0;flex:1;overflow:hidden;display:flex;flex-direction:column}.topbar{height:68px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 35px;border-bottom:1px solid var(--line);background:var(--surface)}.crumb{font-size:11px;color:var(--muted2)}.crumb strong{color:var(--muted)}.topactions{display:flex;align-items:center;gap:9px}.topbtn{height:35px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--muted);padding:0 12px;font:600 10px "Segoe UI Variable","Segoe UI",Arial,sans-serif;display:flex;gap:8px;align-items:center;transition:background .15s,border .15s}.topbtn:hover{background:var(--surface-2)}.update-modal{max-width:620px}.update-version-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 16px}.update-version-pill{padding:6px 9px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;font-size:10px;color:var(--muted)}.update-notes{max-height:170px;overflow:auto;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);font-size:11px;line-height:1.6;color:var(--muted);white-space:pre-wrap}.update-progress{height:9px;border-radius:20px;background:var(--surface-3);overflow:hidden;margin-top:12px}.update-progress-fill{height:100%;width:0;background:var(--blue);transition:width .18s}.update-progress-caption{display:flex;justify-content:space-between;gap:10px;font-size:10px;color:var(--muted);margin-top:7px}.update-error{font-size:10px;color:var(--red);margin-top:9px}.topbtn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8}.maincontent{overflow:auto;flex:1;padding:30px 36px 35px}.page{max-width:1160px;margin:0 auto}.title-row{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:23px}.eyebrow{font-size:10px;color:var(--muted2);font-weight:700;letter-spacing:1.1px;text-transform:uppercase;margin-bottom:7px}.title{font-size:26px;font-weight:760;letter-spacing:-.9px;margin:0;color:var(--text)}.subtitle{font-size:12px;color:var(--muted);margin-top:7px;line-height:1.5}.pill{display:inline-flex;align-items:center;gap:6px;background:var(--green-soft);color:var(--green);border-radius:30px;padding:7px 11px;font-size:10px;font-weight:700;white-space:nowrap}.dot{width:6px;height:6px;border-radius:50%;background:var(--green)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}.grid-main{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:15px}.calc-tile{padding:19px 20px;min-height:153px;display:flex;gap:16px;align-items:flex-start;cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s}.calc-tile:hover{transform:translateY(-2px);border-color:#c8d8ed;box-shadow:0 14px 28px rgba(27,46,77,.08)}.icon-tile{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;flex:none}.icon-tile svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.i-blue{background:var(--blue-soft);color:var(--blue)}.i-green{background:var(--green-soft);color:var(--green)}.i-violet{background:#f2efff;color:#7766c8}.i-amber{background:var(--amber-soft);color:var(--amber)}html[data-theme="dark"] .i-violet{background:#302a49;color:#b6a8ff}.tilecopy{flex:1}.tiletitle{font-size:14px;font-weight:730;margin:2px 0 5px;letter-spacing:-.2px}.tiletext{font-size:11px;color:var(--muted);line-height:1.5;margin:0 0 14px}.tileaction{font-size:10px;font-weight:700;color:var(--blue);display:inline-flex;gap:5px;align-items:center}.tileaction span{font-size:15px;line-height:10px}
@@ -817,11 +817,15 @@ html[data-theme="dark"] .home-tip{background:color-mix(in srgb,var(--blue) 13%,v
   <div class="navlabel">MENU PRINCIPAL</div>
   <div class="nav" id="nav"></div>
   <div class="sidebar-footer">
-    <button class="theme-toggle" type="button" onclick="toggleTheme()">
+    <button class="sidebar-action theme-toggle" type="button" onclick="toggleTheme()">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7.8 7.8 0 0 1-9-9Z"/></svg>
       <span id="theme-label">Tema escuro</span>
     </button>
-    <button id="sidebar-update-button" class="sidebar-update" type="button" onclick="openUpdatesFromSidebar()" aria-label="Verificar atualizações" hidden>
+    <div class="sidebar-build" aria-label="Versão instalada">
+      <span class="sidebar-build-label">Build</span>
+      <strong id="sidebar-build-version" class="sidebar-build-version">—</strong>
+    </div>
+    <button id="sidebar-update-button" class="sidebar-action sidebar-update" type="button" onclick="openUpdatesFromSidebar()" aria-label="Verificar atualizações" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5.6 9a7 7 0 0 1 11.7-2L20 12M4 12l2.7 5a7 7 0 0 0 11.7-2"/></svg>
       <span id="sidebar-update-label">Atualizações</span>
     </button>
@@ -1033,7 +1037,7 @@ async function checkForAppUpdates(openWhenAvailable=false,notifyWhenCurrent=true
         updateError='';
         draw();
       }else{
-        toast('A versão '+result.version+' do WeedLab está disponível. Acesse Atualizações na tela Início para instalar.');
+        toast('A versão '+result.version+' do WeedLab está disponível. Acesse Atualizações, abaixo da versão na barra lateral, para instalar.');
       }
     }else if(openWhenAvailable&&notifyWhenCurrent){
       toast(result&&result.message?result.message:(result&&result.configured===false?'O canal de atualizações ainda não foi publicado.':'O WeedLab já está atualizado.'));
@@ -2717,7 +2721,19 @@ document.addEventListener('keydown',handleKeyboardShortcuts);
 document.addEventListener('input',clearValidationFieldError);
 document.addEventListener('change',clearValidationFieldError);
 
-async function boot(){const r=await api.run('load');syncUndoState(r);if(r.error){showActionError(r.error);return}S=r;if(S.db.sessionResults?.length)calcContainer=S.db.sessionResults[0].container==='2000'?'2000':'100';syncTheme();draw();connectUpdateProgress();if(typeof api.checkForUpdates==='function')checkForAppUpdates(true,false)}
+async function refreshBuildVersion(){
+  const target=$('sidebar-build-version');
+  if(!target||typeof api.getAppVersion!=='function')return;
+  try{
+    const version=await api.getAppVersion();
+    const current=$('sidebar-build-version');
+    if(current)current.textContent=version||'—';
+  }catch{
+    const current=$('sidebar-build-version');
+    if(current)current.textContent='—';
+  }
+}
+async function boot(){refreshBuildVersion();const r=await api.run('load');syncUndoState(r);if(r.error){showActionError(r.error);return}S=r;if(S.db.sessionResults?.length)calcContainer=S.db.sessionResults[0].container==='2000'?'2000':'100';syncTheme();draw();connectUpdateProgress();if(typeof api.checkForUpdates==='function')checkForAppUpdates(true,false)}
 boot();
 </script>
 </body>
