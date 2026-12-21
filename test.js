@@ -328,7 +328,7 @@ assert(dashboardHomeStart >= 0 && dashboardHomeEnd > dashboardHomeStart, 'A tela
 const dashboardHomeMarkup = html.slice(dashboardHomeStart, dashboardHomeEnd);
 assert(dashboardHomeMarkup.includes('class="home-hero"') && dashboardHomeMarkup.includes('Pesquisa e experimentação'), 'A tela inicial deve manter o cabeçalho do dashboard reorganizado.');
 assert(html.includes('assets/vassourinha-dashboard.webp'), 'O cabeçalho deve usar a imagem botânica de vassourinha-de-botão.');
-const dashboardHomeTileCount = (dashboardHomeMarkup.match(/tile\\('i-/g) || []).length;
+const dashboardHomeTileCount = (dashboardHomeMarkup.match(/tile\('i-/g) || []).length;
 assert(dashboardHomeTileCount === 3, 'O dashboard deve destacar três ferramentas principais.');
 const dashboardHomeTileOrder = ['Cálculo de doses', 'Curva dose-resposta', 'Ficha de avaliação'].map(label => dashboardHomeMarkup.indexOf(label));
 assert(dashboardHomeTileOrder.every((pos, i) => pos >= 0 && (i === 0 || pos > dashboardHomeTileOrder[i - 1])), 'As três ferramentas principais devem aparecer na ordem definida.');
