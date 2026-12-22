@@ -1,6 +1,7 @@
-WeedLab 2.1.27
+WeedLab 2.1.28
 
-- Rodapé da barra lateral reorganizado: a versão real da build aparece abaixo de “Tema escuro” e o acesso “Atualizações” fica logo abaixo da versão.
-- Os controles “Tema escuro” e “Atualizações” agora compartilham o mesmo padrão visual.
-- Removida a faixa “Dica de uso” da tela inicial, mantendo a central de ajuda e os atalhos de teclado.
-- Mantidas as melhorias de navegação, trabalhos recentes e ferramentas introduzidas na versão 2.1.26.
+- Atualiza as propriedades físico-químicas de Haloxifope-P com dados da forma R-metílica e fonte FAO/WHO JMPR.
+- Amplia a ficha de Tiafenacil com Koc e meia-vida do solo; inclui Kfoc e DT50 de Trifludimoxazin, distinguindo Koc de Kfoc e resultados de laboratório/campo.
+- Mantém as propriedades dos demais herbicidas novos já cadastradas com fontes. Fendioxypyracil permanece sem valores experimentais não validados.
+- Remove o item “Ajuda e atalhos” do menu lateral e elimina o botão “Atualizações”. A verificação automática e a janela de atualização continuam disponíveis.
+- Reidentifica a versão instalada como “Versão” no rodapé inferior da barra lateral.

@@ -178,14 +178,21 @@ assert(herbicideDatabase.find('Setoxidim')?.mechanismLabel === 'Inibidor da ACCa
 assert(herbicideDatabase.find('Pendimetalina')?.mechanismLabel === 'Inibidor da formação de microtúbulos', 'Pendimetalina deve apresentar o mecanismo de inibição de microtúbulos.');
 assert(herbicideDatabase.find('Piroxasulfona')?.hrac === '15', 'A piroxasulfona deve estar na base com o grupo HRAC atual.');
 assert(herbicideDatabase.ingredients.every(item => item.hrac && item.mechanism && item.target && item.chemicalGroup && item.weedStages?.length && item.spectrum?.length), 'Cada ingrediente cadastrado deve ter HRAC, mecanismo, alvo, grupo químico, época e espectro.');
-const physicochemicalAdded = ["propaquizafop","sethoxydim","cyhalofop","flumetsulam","imazaquin","imazapic","penoxsulam","bispyribac","ethoxysulfuron","pyrithiobac","trifloxysulfuron","foramsulfuron","iodosulfuron","pendimethalin","trifluralin","quinclorac","propanil","bentazon","acifluorfen","carfentrazone","lactofen","oxyfluorfen","acetochlor","alachlor","tiafenacil","epyrifenacil","trifludimoxazin"];
-assert(physicochemicalAdded.length === 27, 'Todos os 27 novos ativos com dados disponíveis devem ter ficha físico-química.');
+const physicochemicalAdded = ["propaquizafop","sethoxydim","cyhalofop","flumetsulam","imazaquin","imazapic","penoxsulam","bispyribac","ethoxysulfuron","pyrithiobac","trifloxysulfuron","foramsulfuron","iodosulfuron","pendimethalin","trifluralin","quinclorac","propanil","bentazon","acifluorfen","carfentrazone","lactofen","oxyfluorfen","acetochlor","alachlor","tiafenacil","epyrifenacil","trifludimoxazin","haloxyfop"];
+assert(physicochemicalAdded.length === 28, 'Todos os 27 novos ativos com dados disponíveis devem ter ficha físico-química.');
 for (const id of physicochemicalAdded) {
   const info = herbicideDatabase.find(id);
   assert(info?.physicochemicalSource, id + ' deve registrar a fonte físico-química.');
   assert(info?.physicochemical && Object.values(info.physicochemical).some(value => value?.value), id + ' deve ter ao menos uma propriedade físico-química documentada.');
 }
 assert(herbicideDatabase.find('Fendioxypyracil')?.physicochemical == null, 'Não se deve inventar propriedades físico-químicas de fendioxypyracil sem fonte verificável.');
+assert(herbicideDatabase.find('Haloxifope-P')?.physicochemical?.solubility?.value === '9,08', 'Haloxifope-P deve conter solubilidade do éster R-metílico com forma química identificada.');
+assert(herbicideDatabase.find('Tiafenacil')?.physicochemical?.koc?.value === '1.965', 'Tiafenacil deve conter Koc documentado pela MDA.');
+assert(herbicideDatabase.find('Tiafenacil')?.physicochemical?.soilHalfLife?.value === '0,03–0,10', 'Tiafenacil deve conter DT50 aeróbio do solo com condição informada.');
+assert(herbicideDatabase.find('Trifludimoxazin')?.physicochemical?.kfoc?.value === '315–698', 'Trifludimoxazin deve manter Kfoc identificado separadamente de Koc.');
+assert(herbicideDatabase.find('Trifludimoxazin')?.physicochemical?.soilHalfLife?.value === '52 (laboratório); 14 (campo)', 'Trifludimoxazin deve apresentar DT50 com distinção entre laboratório e campo.');
+assert(html.includes("['kfoc','Kfoc (Freundlich)']") && html.includes("['soilHalfLife','Meia-vida no solo (DT50)']"), 'A ficha deve exibir Kfoc e meia-vida do solo em linhas próprias.');
+
 assert(herbicideDatabase.find('Cyhalofop-butyl')?.physicochemical?.koc?.value === '5.247', 'Cyhalofop deve conter Koc e não Kfoc.');
 assert(herbicideDatabase.find('Penoxsulam')?.physicochemical?.koc?.value === '76,8', 'Penoxsulam deve conter Koc documentado.');
 assert(herbicideDatabase.find('Flumetsulam')?.physicochemical?.koc?.value === '28', 'Flumetsulam deve conter Koc documentado.');
@@ -209,9 +216,10 @@ assert(html.includes("curveRuns=sortCurveRuns([...curveRuns,...records]);") && h
 assert(html.includes("const curves=sortCurveRuns(protocol.curves||[]);"), 'Protocolos de curva salvos também devem exibir os tratamentos em ordem crescente.');
 
 
-assert(html.includes('id="sidebar-update-button"') && html.includes('id="sidebar-update-label"') && html.includes('openUpdatesFromSidebar()') && html.includes('id="sidebar-build-version"'), 'O acesso às atualizações e a versão real da build devem aparecer no rodapé lateral.');
-assert(html.indexOf('id="sidebar-build-version"') < html.indexOf('id="sidebar-update-button"'), 'O botão Atualizações deve ficar logo abaixo da versão da build.');
-assert(html.includes('class="sidebar-action theme-toggle"') && html.includes('class="sidebar-action sidebar-update"') && html.includes('.sidebar-action{width:100%;height:38px'), 'Tema escuro e Atualizações devem compartilhar o mesmo padrão visual.');
+assert(html.includes('id="sidebar-build-version"') && html.includes('<span class="sidebar-build-label">Versão</span>'), 'A versão instalada deve aparecer no rodapé lateral identificada como Versão.');
+assert(html.indexOf('class="sidebar-build"') > html.indexOf('class="sidebar-action theme-toggle"'), 'A identificação da versão deve ficar na parte inferior, abaixo do seletor de tema.');
+assert(!html.includes('id="sidebar-update-button"') && !html.includes('id="sidebar-update-label"') && !html.includes('openUpdatesFromSidebar()') && !html.includes('sidebar-update'), 'A barra lateral não deve exibir botão de Atualizações.');
+assert(html.includes("Object.keys(labels).filter(k=>k!=='help')"), 'Ajuda e atalhos não deve aparecer como botão no menu lateral.');
 assert(!html.includes('sidebar-update-test-button') && !html.includes('testUpdaterFromSidebar') && !html.includes('updateTesting'), 'A interface não deve exibir nem executar um botão de teste do atualizador.');
 assert(!html.includes('homeUpdatePanel()') && !html.includes('home-update-button'), 'A tela Início não deve exibir o painel de atualização.');
 assert(!html.includes('id="updates-button"'), 'O acesso às atualizações não deve ficar na barra superior.');
