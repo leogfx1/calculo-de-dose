@@ -1,7 +1,9 @@
-WeedLab 2.1.28
+WeedLab 2.1.28 — correção de sintaxe
 
 - Atualiza as propriedades físico-químicas de Haloxifope-P com dados da forma R-metílica e fonte FAO/WHO JMPR.
 - Amplia a ficha de Tiafenacil com Koc e meia-vida do solo; inclui Kfoc e DT50 de Trifludimoxazin, distinguindo Koc de Kfoc e resultados de laboratório/campo.
 - Mantém as propriedades dos demais herbicidas novos já cadastradas com fontes. Fendioxypyracil permanece sem valores experimentais não validados.
 - Remove o item “Ajuda e atalhos” do menu lateral e elimina o botão “Atualizações”. A verificação automática e a janela de atualização continuam disponíveis.
 - Reidentifica a versão instalada como “Versão” no rodapé inferior da barra lateral.
+
+Correção: ajusta o fechamento do objeto de propriedades de Haloxifope-P para permitir a execução dos testes e a compilação.
