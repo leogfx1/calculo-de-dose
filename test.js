@@ -218,6 +218,7 @@ assert(html.includes("const curves=sortCurveRuns(protocol.curves||[]);"), 'Proto
 
 assert(!html.includes('applicationConditionsMarkup()') && !html.includes('${applicationConditionsMarkup()}'), 'As condições de aplicação não devem aparecer na aba de cálculo.');
 assert(html.includes('protocolConditionsActionMarkup(p,id)') && html.includes('protocolConditionsPanelMarkup(protocol)') && html.includes('Salvar condições'), 'As condições devem ser acessadas e preenchidas dentro do protocolo salvo.');
+assert(html.includes('Câmara de pulverização (Spray Chamber)') && html.includes('nozzleHeight'), 'A tecnologia de aplicação deve contemplar a Spray Chamber e a altura da ponta.');
 assert(mainProcessSource.includes('updateProtocolConditions') && mainProcessSource.includes('normalizeApplicationConditions(d.applicationConditions)'), 'As condições editadas devem ser persistidas no protocolo existente.');
 assert(html.includes('id="sidebar-build-version"') && html.includes('<span class="sidebar-build-label">Versão</span>'), 'A versão instalada deve aparecer no rodapé lateral identificada como Versão.');
 assert(html.indexOf('class="sidebar-build"') > html.indexOf('class="sidebar-action theme-toggle"'), 'A identificação da versão deve ficar na parte inferior, abaixo do seletor de tema.');
@@ -661,12 +662,12 @@ assert.strictEqual(protocol.container, '100', 'Protocolos antigos sem recipiente
 assert.deepStrictEqual(protocol.applicationConditions, {}, 'Protocolos sem condições informadas devem continuar válidos.');
 const protocolWithConditions = c.createProtocol('Aplicação registrada', [{ ...t1, container: '100' }], {
   date: '2026-12-21', temperature: '25.5', humidity: '68', windSpeed: '3.6', windDirection: 'Noroeste',
-  equipment: 'Pulverizador pressurizado por CO₂', notes: 'Sem chuva no período',
+  equipment: 'Câmara de pulverização (Spray Chamber)', nozzle: 'XR 110.02', nozzleHeight: '50', notes: 'Sem chuva no período',
   invalidProperty: 'não deve ser salva',
 });
 assert.deepStrictEqual(protocolWithConditions.applicationConditions, {
   date: '2026-12-21', temperature: '25.5', humidity: '68', windSpeed: '3.6', windDirection: 'Noroeste',
-  equipment: 'Pulverizador pressurizado por CO₂', notes: 'Sem chuva no período',
+  equipment: 'Câmara de pulverização (Spray Chamber)', nozzle: 'XR 110.02', nozzleHeight: '50', notes: 'Sem chuva no período',
 }, 'As condições opcionais devem ser armazenadas no protocolo, apenas com campos reconhecidos.');
 assert.deepStrictEqual(c.normalizeApplicationConditions({temperature:'25,5',humidity:'68',unknown:'x'}),{temperature:'25,5',humidity:'68'},'A edição deve preservar apenas campos reconhecidos.');
 const protocol2L = c.createProtocol('Protocolo 2 L', [{ ...t1, container: '2000' }]);

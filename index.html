@@ -1445,11 +1445,11 @@ const applicationConditionLabels={
   date:'Data da aplicação',time:'Horário',temperature:'Temperatura (°C)',humidity:'Umidade relativa (%)',
   windSpeed:'Vento (km/h)',windDirection:'Direção do vento',cloudiness:'Nebulosidade',crop:'Cultura',cropStage:'Estádio da cultura',
   target:'Alvo / espécie daninha',targetStage:'Estádio das plantas daninhas',equipment:'Equipamento',
-  nozzle:'Ponta de pulverização',pressure:'Pressão (bar)',travelSpeed:'Velocidade (km/h)',notes:'Observações'
+  nozzle:'Ponta de pulverização',nozzleHeight:'Altura da ponta (cm)',pressure:'Pressão (bar)',travelSpeed:'Velocidade (km/h)',notes:'Observações'
 };
 const emptyProtocolConditions=()=>({
   date:'',time:'',temperature:'',humidity:'',windSpeed:'',windDirection:'',cloudiness:'',
-  crop:'',cropStage:'',target:'',targetStage:'',equipment:'',nozzle:'',pressure:'',travelSpeed:'',notes:''
+  crop:'',cropStage:'',target:'',targetStage:'',equipment:'',nozzle:'',nozzleHeight:'',pressure:'',travelSpeed:'',notes:''
 });
 let activeProtocolConditionsId=null,protocolConditionsDraft=emptyProtocolConditions(),protocolConditionsEditing=false;
 function protocolConditionsCount(conditions){return Object.values(conditions||{}).filter(v=>String(v??'').trim()).length}
@@ -1493,7 +1493,7 @@ function protocolConditionsReadViewMarkup(conditions){
   const sections=[
     ['Condições ambientais',['date','time','temperature','humidity','windSpeed','windDirection','cloudiness']],
     ['Cultura e alvo',['crop','cropStage','target','targetStage']],
-    ['Tecnologia de aplicação',['equipment','nozzle','pressure','travelSpeed']],
+    ['Tecnologia de aplicação',['equipment','nozzle','nozzleHeight','pressure','travelSpeed']],
     ['Observações',['notes']]
   ];
   const content=sections.map(([title,keys])=>{
@@ -1518,8 +1518,8 @@ function protocolConditionsPanelMarkup(protocol){
       protocolConditionsFormField('target','Alvo / espécie daninha','text','Ex.: Buva')+protocolConditionsFormField('targetStage','Estádio das plantas daninhas','text','Ex.: 8–10 folhas')+
     '</div></div>'+
     '<div class="protocol-conditions-form-group"><div class="protocol-conditions-group-title">Tecnologia de aplicação</div><div class="protocol-conditions-form-grid equipment-grid">'+
-      protocolConditionsFormSelect('equipment','Equipamento',['Pulverizador pressurizado por CO₂','Pulverizador costal manual','Pulverizador costal motorizado','Barra tratorizada','Pulverizador autopropelido','Outro'])+
-      protocolConditionsFormField('nozzle','Ponta de pulverização','text','Ex.: XR 110.02')+protocolConditionsFormField('pressure','Pressão (bar)','number','Ex.: 2,2')+
+      protocolConditionsFormSelect('equipment','Equipamento',['Pulverizador pressurizado por CO₂','Câmara de pulverização (Spray Chamber)','Pulverizador costal manual','Pulverizador costal motorizado','Barra tratorizada','Pulverizador autopropelido','Outro'])+
+      protocolConditionsFormField('nozzle','Ponta de pulverização','text','Ex.: XR 110.02')+protocolConditionsFormField('nozzleHeight','Altura da ponta (cm)','number','Ex.: 50')+protocolConditionsFormField('pressure','Pressão (bar)','number','Ex.: 2,2')+
       protocolConditionsFormField('travelSpeed','Velocidade (km/h)','number','Ex.: 3,6')+
     '</div></div><div class="protocol-conditions-form-group"><div class="protocol-conditions-group-title">Observações</div>'+
       protocolConditionsFormField('notes','Anotações adicionais','text','Ex.: condições da área, horário sem vento forte')+
