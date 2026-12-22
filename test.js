@@ -219,6 +219,24 @@ assert(html.includes("const curves=sortCurveRuns(protocol.curves||[]);"), 'Proto
 assert(!html.includes('applicationConditionsMarkup()') && !html.includes('${applicationConditionsMarkup()}'), 'As condições de aplicação não devem aparecer na aba de cálculo.');
 assert(html.includes('protocolConditionsActionMarkup(p,id)') && html.includes('protocolConditionsPanelMarkup(protocol)') && html.includes('Salvar condições'), 'As condições devem ser acessadas e preenchidas dentro do protocolo salvo.');
 assert(html.includes('Câmara de pulverização (Spray Chamber)') && html.includes('nozzleHeight'), 'A tecnologia de aplicação deve contemplar a Spray Chamber e a altura da ponta.');
+assert(html.includes('protocolPressureFieldsMarkup') && html.includes('Pressão (psi)') && html.includes('setProtocolPressure'), 'O formulário deve apresentar bar e psi com conversão sincronizada.');
+assert(html.includes('identifyProtocolIsoNozzle') && html.includes('protocolIsoNozzleColors') && html.includes('protocolNozzleColorMarkup'), 'O formulário deve identificar a cor ISO da ponta durante a digitação.');
+const isoStart=html.indexOf('const protocolIsoNozzleColors =');
+const isoEnd=html.indexOf('const applicationConditionLabels=',isoStart);
+const isoContext={};
+vm.runInNewContext(html.slice(isoStart,isoEnd)+';this.identifyProtocolIsoNozzle=identifyProtocolIsoNozzle;',isoContext);
+for(const [input,code,color] of [['XR 110.02','02','Amarelo'],['XR11003','03','Azul'],['AI 110-015','015','Verde'],['XR 110.025','025','Violeta'],['XR 110.035','035','Vermelho-púrpura'],['XR 110.08','08','Branco-tráfego'],['XR 110.999',null,null]]){
+ const match=isoContext.identifyProtocolIsoNozzle(input);
+ if(code===null)assert.strictEqual(match,null,'Código sem correspondência não deve receber cor por aproximação.');
+ else{assert.strictEqual(match.code,code);assert.strictEqual(match.name,color);}
+}
+const pressureStart=html.indexOf('const BAR_TO_PSI=14.5037738;');
+const pressureEnd=html.indexOf('function toggleProtocolConditions',pressureStart);
+const pressureContext={protocolConditionsDraft:{pressure:'',pressurePsi:''},$:()=>null};
+vm.runInNewContext(html.slice(pressureStart,pressureEnd)+';this.protocolPressureLinkedValues=protocolPressureLinkedValues;',pressureContext);
+assert.deepStrictEqual(JSON.parse(JSON.stringify(pressureContext.protocolPressureLinkedValues('bar','2,2'))),{pressure:'2,2',pressurePsi:'31,9'});
+assert.deepStrictEqual(JSON.parse(JSON.stringify(pressureContext.protocolPressureLinkedValues('psi','31,9'))),{pressure:'2,20',pressurePsi:'31,9'});
+
 assert(mainProcessSource.includes('updateProtocolConditions') && mainProcessSource.includes('normalizeApplicationConditions(d.applicationConditions)'), 'As condições editadas devem ser persistidas no protocolo existente.');
 assert(html.includes('id="sidebar-build-version"') && html.includes('<span class="sidebar-build-label">Versão</span>'), 'A versão instalada deve aparecer no rodapé lateral identificada como Versão.');
 assert(html.indexOf('class="sidebar-build"') > html.indexOf('class="sidebar-action theme-toggle"'), 'A identificação da versão deve ficar na parte inferior, abaixo do seletor de tema.');
@@ -662,14 +680,14 @@ assert.strictEqual(protocol.container, '100', 'Protocolos antigos sem recipiente
 assert.deepStrictEqual(protocol.applicationConditions, {}, 'Protocolos sem condições informadas devem continuar válidos.');
 const protocolWithConditions = c.createProtocol('Aplicação registrada', [{ ...t1, container: '100' }], {
   date: '2026-12-21', temperature: '25.5', humidity: '68', windSpeed: '3.6', windDirection: 'Noroeste',
-  equipment: 'Câmara de pulverização (Spray Chamber)', nozzle: 'XR 110.02', nozzleHeight: '50', notes: 'Sem chuva no período',
+  equipment: 'Câmara de pulverização (Spray Chamber)', nozzle: 'XR 110.02', nozzleHeight: '50', pressure: '2,2', pressurePsi: '31,9', notes: 'Sem chuva no período',
   invalidProperty: 'não deve ser salva',
 });
 assert.deepStrictEqual(protocolWithConditions.applicationConditions, {
   date: '2026-12-21', temperature: '25.5', humidity: '68', windSpeed: '3.6', windDirection: 'Noroeste',
-  equipment: 'Câmara de pulverização (Spray Chamber)', nozzle: 'XR 110.02', nozzleHeight: '50', notes: 'Sem chuva no período',
+  equipment: 'Câmara de pulverização (Spray Chamber)', nozzle: 'XR 110.02', nozzleHeight: '50', pressure: '2,2', pressurePsi: '31,9', notes: 'Sem chuva no período',
 }, 'As condições opcionais devem ser armazenadas no protocolo, apenas com campos reconhecidos.');
-assert.deepStrictEqual(c.normalizeApplicationConditions({temperature:'25,5',humidity:'68',unknown:'x'}),{temperature:'25,5',humidity:'68'},'A edição deve preservar apenas campos reconhecidos.');
+assert.deepStrictEqual(c.normalizeApplicationConditions({temperature:'25,5',humidity:'68',pressure:'2,2',pressurePsi:'31,9',unknown:'x'}),{temperature:'25,5',humidity:'68',pressure:'2,2',pressurePsi:'31,9'},'A edição deve preservar os dois formatos de pressão e filtrar campos desconhecidos.');
 const protocol2L = c.createProtocol('Protocolo 2 L', [{ ...t1, container: '2000' }]);
 assert.strictEqual(protocol2L.container, '2000', 'O recipiente escolhido deve ficar salvo no protocolo.');
 assert.throws(() => c.createProtocol('Protocolo misto', [

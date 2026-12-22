@@ -820,7 +820,11 @@ html[data-theme="dark"] .home-hero .subtitle{color:var(--muted)}
 .protocol-conditions-form-grid .field input,.protocol-conditions-form-grid .field select{height:34px;border-radius:8px;padding:0 9px;font-size:10px}
 .protocol-conditions-form-grid.environment-grid{grid-template-columns:repeat(7,minmax(0,1fr))}
 .protocol-conditions-form-grid.target-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
-.protocol-conditions-form-grid.equipment-grid{grid-template-columns:1.4fr 1.1fr .9fr .8fr .8fr}
+.protocol-conditions-form-grid.equipment-grid{grid-template-columns:1.35fr 1.1fr .9fr .8fr .8fr .8fr}
+.protocol-iso-nozzle-feedback{display:flex;align-items:center;gap:7px;min-height:18px;margin-top:4px;font-size:9px;color:var(--muted)}
+.protocol-iso-nozzle-swatch{display:inline-block;width:12px;height:12px;flex:0 0 12px;border:1px solid rgba(0,0,0,.18);border-radius:4px}
+.protocol-iso-nozzle-feedback small{color:var(--muted2);font-size:8px}
+.protocol-iso-nozzle-unknown{color:var(--muted2);font-size:8px}
 .protocol-conditions-view-group+.protocol-conditions-view-group{margin-top:11px}
 .protocol-conditions-view-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:9px 14px}
 .protocol-conditions-value{display:flex;flex-direction:column;gap:3px;min-width:0}
@@ -1441,19 +1445,79 @@ function sessionRows(){
     <button class="unified-remove-treatment" onclick="removeTreatment(${js(r.id)})" title="Remover tratamento">×</button>
   </div>`).join('')||`<div class="empty-state">${querySession?'Nenhum tratamento corresponde à busca.':'Adicione o primeiro tratamento ao protocolo.'}</div>`;
 }
+const protocolIsoNozzleColors={
+ '0050':{name:'Lilás azulado',hex:'#7661A8',ral:'4005-P',flowRate:0.2},
+ '0067':{name:'Verde-oliva',hex:'#596B3F',ral:'6003-P',flowRate:0.25},
+ '0075':{name:'Rosa-claro',hex:'#E7A0B4',ral:'3015-P',flowRate:0.3},
+ '01':{name:'Laranja',hex:'#F36D21',ral:'2004-P',flowRate:0.4},
+ '015':{name:'Verde',hex:'#009B50',ral:'6024-P',flowRate:0.6},
+ '02':{name:'Amarelo',hex:'#F2CF24',ral:'1018-P',flowRate:0.8},
+ '025':{name:'Violeta',hex:'#7E3F98',ral:'4008-P',flowRate:1},
+ '03':{name:'Azul',hex:'#245AA6',ral:'5010-P',flowRate:1.2},
+ '035':{name:'Vermelho-púrpura',hex:'#A62654',ral:'3004-P',flowRate:1.4},
+ '04':{name:'Vermelho',hex:'#D92F2F',ral:'3000-P',flowRate:1.6},
+ '05':{name:'Marrom-noz',hex:'#754C24',ral:'8011-P',flowRate:2},
+ '06':{name:'Cinza-sinalização',hex:'#8C8F91',ral:'7004-P',flowRate:2.4},
+ '08':{name:'Branco-tráfego',hex:'#F4F4F0',ral:'9016-P',flowRate:3.2},
+ '10':{name:'Azul-claro',hex:'#53A4D5',ral:'5012-P',flowRate:4},
+ '12':{name:'Vermelho-framboesa',hex:'#C2185B',ral:'3027-P',flowRate:4.8},
+ '14':{name:'Amarelo-oliva',hex:'#B2A33A',ral:'1020-P',flowRate:5.6},
+ '15':{name:'Verde-amarelado',hex:'#8CBF3F',ral:'6018-P',flowRate:6},
+ '16':{name:'Marrom-alaranjado',hex:'#A75A2B',ral:'8023-P',flowRate:6.4},
+ '18':{name:'Azul-turquesa',hex:'#5FA6A3',ral:'5024-P',flowRate:7.2}
+};
+function identifyProtocolIsoNozzle(value){
+ const nozzle=String(value??'').toUpperCase().replace(/,/g,'.').trim();
+ if(!nozzle)return null;
+ const codes=Object.keys(protocolIsoNozzleColors).sort((a,b)=>b.length-a.length);
+ const pattern=codes.join('|');
+ const separated=nozzle.match(new RegExp('(?:^|[\\s./_-])('+pattern+')$'));
+ let code=separated?.[1]||null;
+ if(!code){
+  const compact=nozzle.replace(/[^A-Z0-9]/g,'');
+  const match=compact.match(new RegExp('(?:80|90|100|110|120|130|150)('+pattern+')$'));
+  code=match?.[1]||null;
+ }
+ return code?{code,...protocolIsoNozzleColors[code],standard:'ISO 10625:2018'}:null;
+}
 const applicationConditionLabels={
   date:'Data da aplicação',time:'Horário',temperature:'Temperatura (°C)',humidity:'Umidade relativa (%)',
   windSpeed:'Vento (km/h)',windDirection:'Direção do vento',cloudiness:'Nebulosidade',crop:'Cultura',cropStage:'Estádio da cultura',
   target:'Alvo / espécie daninha',targetStage:'Estádio das plantas daninhas',equipment:'Equipamento',
-  nozzle:'Ponta de pulverização',nozzleHeight:'Altura da ponta (cm)',pressure:'Pressão (bar)',travelSpeed:'Velocidade (km/h)',notes:'Observações'
+  nozzle:'Ponta de pulverização',nozzleHeight:'Altura da ponta (cm)',pressure:'Pressão (bar)',pressurePsi:'Pressão (psi)',travelSpeed:'Velocidade (km/h)',notes:'Observações'
 };
 const emptyProtocolConditions=()=>({
   date:'',time:'',temperature:'',humidity:'',windSpeed:'',windDirection:'',cloudiness:'',
-  crop:'',cropStage:'',target:'',targetStage:'',equipment:'',nozzle:'',nozzleHeight:'',pressure:'',travelSpeed:'',notes:''
+  crop:'',cropStage:'',target:'',targetStage:'',equipment:'',nozzle:'',nozzleHeight:'',pressure:'',pressurePsi:'',travelSpeed:'',notes:''
 });
 let activeProtocolConditionsId=null,protocolConditionsDraft=emptyProtocolConditions(),protocolConditionsEditing=false;
 function protocolConditionsCount(conditions){return Object.values(conditions||{}).filter(v=>String(v??'').trim()).length}
-function normalizeProtocolConditionsDraft(conditions){return {...emptyProtocolConditions(),...(conditions&&typeof conditions==='object'?conditions:{})}}
+const BAR_TO_PSI=14.5037738;
+function protocolPressureLinkedValues(unit,value){
+ const raw=String(value??'').trim();
+ if(!raw)return {pressure:'',pressurePsi:''};
+ const number=Number(raw.replace(',','.'));
+ if(!Number.isFinite(number)||number<0)return null;
+ return unit==='psi'
+  ? {pressure:(number/BAR_TO_PSI).toFixed(2).replace('.',','),pressurePsi:raw}
+  : {pressure:raw,pressurePsi:(number*BAR_TO_PSI).toFixed(1).replace('.',',')};
+}
+function setProtocolPressure(unit,value){
+ const linked=protocolPressureLinkedValues(unit,value);
+ if(linked){protocolConditionsDraft.pressure=linked.pressure;protocolConditionsDraft.pressurePsi=linked.pressurePsi;}
+ else protocolConditionsDraft[unit==='psi'?'pressurePsi':'pressure']=String(value??'');
+ const otherKey=unit==='psi'?'pressure':'pressurePsi',otherInput=$('protocol-condition-'+otherKey);
+ if(otherInput)otherInput.value=protocolConditionsDraft[otherKey]??'';
+}
+function normalizeProtocolConditionsDraft(conditions){
+ const draft={...emptyProtocolConditions(),...(conditions&&typeof conditions==='object'?conditions:{})};
+ if(draft.pressure&&!draft.pressurePsi){
+  const linked=protocolPressureLinkedValues('bar',draft.pressure);if(linked)draft.pressurePsi=linked.pressurePsi;
+ }else if(draft.pressurePsi&&!draft.pressure){
+  const linked=protocolPressureLinkedValues('psi',draft.pressurePsi);if(linked)draft.pressure=linked.pressure;
+ }
+ return draft;
+}
 function toggleProtocolConditions(id){
   if(String(activeProtocolConditionsId)===String(id)){activeProtocolConditionsId=null;protocolConditionsEditing=false}
   else{
@@ -1480,26 +1544,51 @@ async function saveProtocolConditions(id){
   const p=(S.db.protocols||[]).find(x=>String(x.id)===String(id));
   protocolConditionsDraft=normalizeProtocolConditionsDraft(p?.applicationConditions);protocolConditionsEditing=false;activeProtocolConditionsId=id;draw();
 }
+function protocolNozzleColorMarkup(value){
+ const raw=String(value??'').trim();if(!raw)return '';
+ const info=identifyProtocolIsoNozzle(raw);
+ if(!info)return '<span class="protocol-iso-nozzle-unknown">Tamanho ISO não identificado — confira o código da ponta.</span>';
+ const flow=info.flowRate.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:2});
+ return '<span class="protocol-iso-nozzle-swatch" style="background:'+info.hex+'" aria-hidden="true"></span><strong>'+esc(info.name)+'</strong><span>· ISO '+info.code+'</span><small>RAL '+info.ral+' · '+flow+' L/min a 3 bar</small>';
+}
+function updateProtocolNozzleColor(){
+ const feedback=$('protocol-nozzle-color-feedback');
+ if(feedback)feedback.innerHTML=protocolNozzleColorMarkup(protocolConditionsDraft.nozzle);
+}
+function protocolNozzleColorViewMarkup(value){
+ const info=identifyProtocolIsoNozzle(value);if(!info)return '';
+ return '<div class="protocol-iso-nozzle-feedback"><span class="protocol-iso-nozzle-swatch" style="background:'+info.hex+'" aria-hidden="true"></span><strong>'+esc(info.name)+'</strong><span>· ISO '+info.code+'</span></div>';
+}
+function protocolPressureField(unit,label,value){
+ const key=unit==='psi'?'pressurePsi':'pressure';
+ return '<div class="field"><label for="protocol-condition-'+key+'">'+label+'</label><input id="protocol-condition-'+key+'" type="text" inputmode="decimal" value="'+esc(value??'')+'" placeholder="'+(unit==='psi'?'Ex.: 31,9':'Ex.: 2,2')+'" oninput="setProtocolPressure(&quot;'+unit+'&quot;,sanitizeNumericInput(this))"></div>';
+}
+function protocolPressureFieldsMarkup(){
+ return protocolPressureField('bar','Pressão (bar)',protocolConditionsDraft.pressure)+protocolPressureField('psi','Pressão (psi)',protocolConditionsDraft.pressurePsi);
+}
 function protocolConditionsFormField(key,label,type='text',placeholder=''){
   const numeric=type==='number',inputType=numeric?'text':type,inputMode=numeric?' inputmode="decimal"':'';
   const handler=numeric?'sanitizeNumericInput(this)':'this.value',value=protocolConditionsDraft[key]??'';
-  return '<div class="field"><label for="protocol-condition-'+key+'">'+label+'</label><input id="protocol-condition-'+key+'" type="'+inputType+'" value="'+esc(value)+'" placeholder="'+placeholder+'"'+inputMode+' oninput="setProtocolCondition(&quot;'+key+'&quot;,'+handler+')"></div>';
+  const nozzleFeedback=key==='nozzle'?'<div id="protocol-nozzle-color-feedback" class="protocol-iso-nozzle-feedback">'+protocolNozzleColorMarkup(value)+'</div>':'';
+  const nozzleUpdate=key==='nozzle'?';updateProtocolNozzleColor()':'';
+  return '<div class="field"><label for="protocol-condition-'+key+'">'+label+'</label><input id="protocol-condition-'+key+'" type="'+inputType+'" value="'+esc(value)+'" placeholder="'+placeholder+'"'+inputMode+' oninput="setProtocolCondition(&quot;'+key+'&quot;,'+handler+')'+nozzleUpdate+'">'+nozzleFeedback+'</div>';
 }
 function protocolConditionsFormSelect(key,label,values){
   return '<div class="field"><label for="protocol-condition-'+key+'">'+label+'</label><select id="protocol-condition-'+key+'" onchange="setProtocolCondition(&quot;'+key+'&quot;,this.value)"><option value="">Não informado</option>'+
     values.map(v=>'<option value="'+esc(v)+'" '+(protocolConditionsDraft[key]===v?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></div>';
 }
 function protocolConditionsReadViewMarkup(conditions){
+  const shown=normalizeProtocolConditionsDraft(conditions);
   const sections=[
     ['Condições ambientais',['date','time','temperature','humidity','windSpeed','windDirection','cloudiness']],
     ['Cultura e alvo',['crop','cropStage','target','targetStage']],
-    ['Tecnologia de aplicação',['equipment','nozzle','nozzleHeight','pressure','travelSpeed']],
+    ['Tecnologia de aplicação',['equipment','nozzle','nozzleHeight','pressure','pressurePsi','travelSpeed']],
     ['Observações',['notes']]
   ];
   const content=sections.map(([title,keys])=>{
-    const rows=keys.filter(k=>String(conditions?.[k]??'').trim());if(!rows.length)return '';
+    const rows=keys.filter(k=>String(shown?.[k]??'').trim());if(!rows.length)return '';
     return '<div class="protocol-conditions-view-group"><div class="protocol-conditions-group-title">'+title+'</div><div class="protocol-conditions-view-grid">'+
-      rows.map(k=>'<div class="protocol-conditions-value"><span>'+applicationConditionLabels[k]+'</span><strong>'+esc(k==='date'?String(conditions[k]).split('-').reverse().join('/'):conditions[k])+'</strong></div>').join('')+'</div></div>';
+      rows.map(k=>'<div class="protocol-conditions-value"><span>'+applicationConditionLabels[k]+'</span><strong>'+esc(k==='date'?String(shown[k]).split('-').reverse().join('/'):shown[k])+'</strong>'+(k==='nozzle'?protocolNozzleColorViewMarkup(shown[k]):'')+'</div>').join('')+'</div></div>';
   }).join('');
   return content||'<div class="protocol-conditions-empty">Nenhuma condição foi registrada neste protocolo.</div>';
 }
@@ -1519,7 +1608,7 @@ function protocolConditionsPanelMarkup(protocol){
     '</div></div>'+
     '<div class="protocol-conditions-form-group"><div class="protocol-conditions-group-title">Tecnologia de aplicação</div><div class="protocol-conditions-form-grid equipment-grid">'+
       protocolConditionsFormSelect('equipment','Equipamento',['Pulverizador pressurizado por CO₂','Câmara de pulverização (Spray Chamber)','Pulverizador costal manual','Pulverizador costal motorizado','Barra tratorizada','Pulverizador autopropelido','Outro'])+
-      protocolConditionsFormField('nozzle','Ponta de pulverização','text','Ex.: XR 110.02')+protocolConditionsFormField('nozzleHeight','Altura da ponta (cm)','number','Ex.: 50')+protocolConditionsFormField('pressure','Pressão (bar)','number','Ex.: 2,2')+
+      protocolConditionsFormField('nozzle','Ponta de pulverização','text','Ex.: XR 110.02')+protocolConditionsFormField('nozzleHeight','Altura da ponta (cm)','number','Ex.: 50')+protocolPressureFieldsMarkup()+
       protocolConditionsFormField('travelSpeed','Velocidade (km/h)','number','Ex.: 3,6')+
     '</div></div><div class="protocol-conditions-form-group"><div class="protocol-conditions-group-title">Observações</div>'+
       protocolConditionsFormField('notes','Anotações adicionais','text','Ex.: condições da área, horário sem vento forte')+
