@@ -1527,7 +1527,7 @@ function protocolConditionsPanelMarkup(protocol){
 }
 function protocolConditionsActionMarkup(protocol,id){
   const count=protocolConditionsCount(protocol.applicationConditions),open=String(activeProtocolConditionsId)===String(protocol.id);
-  return '<div class="protocol-conditions-action-row"><div class="protocol-conditions-action-copy"><span class="protocol-conditions-small-icon">☼</span><span><strong>Condições de aplicação</strong><small>'+(count?'Registradas · '+count+' campos':'Não preenchidas')+'</small></span></div><button class="protocol-conditions-button '+(count?'has-data':'')+'" type="button" onclick="toggleProtocolConditions('+id+')">'+(open?'Fechar':count?'Ver condições':'Preencher condições')+'</button></div>'+(open?protocolConditionsPanelMarkup(protocol):'');
+  return '<div class="protocol-conditions-action-row"><div class="protocol-conditions-action-copy"><span class="protocol-conditions-small-icon">☼</span><span><strong>Condições de aplicação</strong></span></div><button class="protocol-conditions-button '+(count?'has-data':'')+'" type="button" onclick="toggleProtocolConditions('+id+')">'+(open?'Fechar':count?'Ver condições':'Preencher condições')+'</button></div>'+(open?protocolConditionsPanelMarkup(protocol):'');
 }
 
 function calcPage(){
