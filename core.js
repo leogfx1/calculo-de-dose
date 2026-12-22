@@ -156,7 +156,7 @@ function treatment(label, sprayVolume, inputs) {
 
 
 const applicationConditionKeys = [
-  'date','time','temperature','humidity','windSpeed','cloudiness','crop','cropStage',
+  'date','time','temperature','humidity','windSpeed','windDirection','cloudiness','crop','cropStage',
   'target','targetStage','equipment','nozzle','pressure','travelSpeed','notes',
 ];
 function normalizeApplicationConditions(value) {

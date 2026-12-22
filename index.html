@@ -818,7 +818,7 @@ html[data-theme="dark"] .home-hero .subtitle{color:var(--muted)}
 .protocol-conditions-form-grid .field{gap:5px}
 .protocol-conditions-form-grid .field label{font-size:9px}
 .protocol-conditions-form-grid .field input,.protocol-conditions-form-grid .field select{height:34px;border-radius:8px;padding:0 9px;font-size:10px}
-.protocol-conditions-form-grid.environment-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+.protocol-conditions-form-grid.environment-grid{grid-template-columns:repeat(7,minmax(0,1fr))}
 .protocol-conditions-form-grid.target-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 .protocol-conditions-form-grid.equipment-grid{grid-template-columns:1.5fr 1.1fr .8fr .8fr}
 .protocol-conditions-view-group+.protocol-conditions-view-group{margin-top:11px}
@@ -1443,12 +1443,12 @@ function sessionRows(){
 }
 const applicationConditionLabels={
   date:'Data da aplicação',time:'Horário',temperature:'Temperatura (°C)',humidity:'Umidade relativa (%)',
-  windSpeed:'Vento (km/h)',cloudiness:'Nebulosidade',crop:'Cultura',cropStage:'Estádio da cultura',
+  windSpeed:'Vento (km/h)',windDirection:'Direção do vento',cloudiness:'Nebulosidade',crop:'Cultura',cropStage:'Estádio da cultura',
   target:'Alvo / espécie daninha',targetStage:'Estádio das plantas daninhas',equipment:'Equipamento',
   nozzle:'Ponta de pulverização',pressure:'Pressão (bar)',travelSpeed:'Velocidade (km/h)',notes:'Observações'
 };
 const emptyProtocolConditions=()=>({
-  date:'',time:'',temperature:'',humidity:'',windSpeed:'',cloudiness:'',
+  date:'',time:'',temperature:'',humidity:'',windSpeed:'',windDirection:'',cloudiness:'',
   crop:'',cropStage:'',target:'',targetStage:'',equipment:'',nozzle:'',pressure:'',travelSpeed:'',notes:''
 });
 let activeProtocolConditionsId=null,protocolConditionsDraft=emptyProtocolConditions(),protocolConditionsEditing=false;
@@ -1491,7 +1491,7 @@ function protocolConditionsFormSelect(key,label,values){
 }
 function protocolConditionsReadViewMarkup(conditions){
   const sections=[
-    ['Condições ambientais',['date','time','temperature','humidity','windSpeed','cloudiness']],
+    ['Condições ambientais',['date','time','temperature','humidity','windSpeed','windDirection','cloudiness']],
     ['Cultura e alvo',['crop','cropStage','target','targetStage']],
     ['Tecnologia de aplicação',['equipment','nozzle','pressure','travelSpeed']],
     ['Observações',['notes']]
@@ -1511,7 +1511,7 @@ function protocolConditionsPanelMarkup(protocol){
     '<div class="protocol-conditions-form-group"><div class="protocol-conditions-group-title">Condições ambientais</div><div class="protocol-conditions-form-grid environment-grid">'+
       protocolConditionsFormField('date','Data da aplicação','date')+protocolConditionsFormField('time','Horário','time')+
       protocolConditionsFormField('temperature','Temperatura (°C)','number','Ex.: 25,5')+protocolConditionsFormField('humidity','Umidade relativa (%)','number','Ex.: 70')+
-      protocolConditionsFormField('windSpeed','Vento (km/h)','number','Ex.: 3,6')+protocolConditionsFormSelect('cloudiness','Nebulosidade',['Céu aberto','Parcialmente nublado','Nublado'])+
+      protocolConditionsFormField('windSpeed','Vento (km/h)','number','Ex.: 3,6')+protocolConditionsFormField('windDirection','Direção do vento','text','Ex.: Noroeste')+protocolConditionsFormSelect('cloudiness','Nebulosidade',['Céu aberto','Parcialmente nublado','Nublado'])+
     '</div></div>'+
     '<div class="protocol-conditions-form-group"><div class="protocol-conditions-group-title">Cultura e alvo</div><div class="protocol-conditions-form-grid target-grid">'+
       protocolConditionsFormField('crop','Cultura','text','Ex.: Soja')+protocolConditionsFormField('cropStage','Estádio da cultura','text','Ex.: V4')+
