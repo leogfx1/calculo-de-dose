@@ -690,6 +690,6 @@ function read(file) {
   return normalized;
 }
 
-const WeedLabCore = { formulations, aliases, makeId, now, parseNumber, fmt, state, validateEvaluationData, validateProduct, assertUniqueTreatmentName, treatment, createProtocol, createCurveProtocol, curveProtocolEvaluationTreatments, convert, exportXlsx, exportCurveXlsx, exportEvaluationR, read };
+const WeedLabCore = { formulations, aliases, makeId, now, parseNumber, fmt, state, validateEvaluationData, validateProduct, assertUniqueTreatmentName, treatment, normalizeApplicationConditions, createProtocol, createCurveProtocol, curveProtocolEvaluationTreatments, convert, exportXlsx, exportCurveXlsx, exportEvaluationR, read };
 if (typeof module !== 'undefined' && module.exports) module.exports = WeedLabCore;
 if (typeof window !== 'undefined') window.WeedLabCore = WeedLabCore;

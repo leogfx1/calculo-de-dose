@@ -797,49 +797,40 @@ html[data-theme="dark"] .home-hero .subtitle{color:var(--muted)}
 }
 
 
-/* Condições da aplicação: bloco opcional, compacto e compartilhado pelo protocolo. */
-.application-conditions-card{padding:0 13px;border-radius:13px;box-shadow:none}
-.application-conditions-toggle{width:100%;display:flex;align-items:center;gap:10px;min-height:52px;padding:5px 0;border:0;background:transparent;color:var(--text);text-align:left}
-.application-conditions-icon{width:30px;height:30px;display:grid;place-items:center;flex:none;border-radius:9px;background:var(--blue-soft);color:var(--blue)}
-.application-conditions-icon svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.application-conditions-heading{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
-.application-conditions-heading strong{font-size:12px;font-weight:750}
-.application-conditions-heading small{font-size:9px;color:var(--muted);font-weight:450}
-.application-conditions-status{font-size:9px;color:var(--muted2);padding:4px 7px;border:1px solid var(--line);border-radius:20px;white-space:nowrap}
-.application-conditions-status.is-filled{color:var(--green);border-color:var(--green-soft);background:var(--green-soft);font-weight:700}
-.application-conditions-chevron{width:25px;height:25px;display:grid;place-items:center;border-radius:7px;color:var(--muted2);transition:transform .18s,background .18s;flex:none}
-.application-conditions-chevron svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.application-conditions-chevron.expanded{transform:rotate(180deg);background:var(--surface-3);color:var(--blue)}
-.application-conditions-summary{padding:0 0 10px 40px;color:var(--muted2);font-size:9px;line-height:1.4}
-.application-conditions-body{border-top:1px solid var(--line-soft);padding:12px 0 13px}
-.application-conditions-group+.application-conditions-group{margin-top:13px}
-.application-conditions-group-title{font-size:9px;font-weight:800;letter-spacing:.55px;text-transform:uppercase;color:var(--muted2);margin:0 0 8px}
-.application-conditions-grid{display:grid;gap:9px}
-.application-conditions-grid .field{gap:5px}
-.application-conditions-grid .field label,.application-conditions-notes .field label{font-size:9px}
-.application-conditions-grid .field input,.application-conditions-grid .field select,.application-conditions-notes .field input{height:34px;border-radius:8px;padding:0 9px;font-size:10px}
-.environment-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
-.target-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
-.equipment-grid{grid-template-columns:1.5fr 1.1fr .8fr .8fr}
-.application-conditions-notes{margin-top:10px;max-width:100%}
-.saved-application-conditions{margin:9px 0 12px;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
-.saved-application-conditions-title{font-size:9px;font-weight:800;color:var(--text);margin:0 0 8px}
-.saved-application-conditions-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px 13px}
-.saved-application-condition{display:flex;flex-direction:column;gap:3px;min-width:0}
-.saved-application-condition span{font-size:8px;color:var(--muted2)}
-.saved-application-condition strong{font-size:9px;font-weight:700;overflow-wrap:anywhere}
-@media(max-width:1120px){
-  .environment-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .equipment-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media(max-width:680px){
-  .application-conditions-card{padding:0 10px}
-  .application-conditions-toggle{gap:7px}
-  .application-conditions-heading small{max-width:200px}
-  .application-conditions-status{font-size:8px;padding:3px 6px}
-  .environment-grid,.target-grid,.equipment-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .application-conditions-summary{padding-left:37px}
-}
+/* Condições de aplicação dentro do protocolo salvo. */
+.protocol-conditions-action-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 10px;margin:8px 0 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.protocol-conditions-action-copy{display:flex;align-items:center;gap:9px;min-width:0}
+.protocol-conditions-small-icon{width:28px;height:28px;display:grid;place-items:center;flex:none;border-radius:8px;background:var(--blue-soft);color:var(--blue);font-size:17px}
+.protocol-conditions-action-copy>span:last-child{display:flex;flex-direction:column;gap:3px}
+.protocol-conditions-action-copy strong{font-size:10px;font-weight:750;color:var(--text)}
+.protocol-conditions-action-copy small{font-size:9px;color:var(--muted2)}
+.protocol-conditions-button,.protocol-conditions-edit{height:29px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);color:var(--blue);font-size:9px;font-weight:750;white-space:nowrap}
+.protocol-conditions-button:hover,.protocol-conditions-edit:hover{background:var(--blue-soft);border-color:var(--blue-soft)}
+.protocol-conditions-button.has-data{background:var(--blue-soft);border-color:var(--blue-soft)}
+.protocol-conditions-panel{margin:0 0 12px;padding:13px 14px;border:1px solid var(--line);border-radius:11px;background:var(--surface)}
+.protocol-conditions-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.protocol-conditions-panel-head>div{display:flex;flex-direction:column;gap:4px}
+.protocol-conditions-panel-head strong{font-size:11px;font-weight:750}
+.protocol-conditions-panel-head span{font-size:9px;color:var(--muted)}
+.protocol-conditions-group-title{font-size:8px;font-weight:800;letter-spacing:.55px;text-transform:uppercase;color:var(--muted2);margin:0 0 8px}
+.protocol-conditions-form-group+.protocol-conditions-form-group{margin-top:13px}
+.protocol-conditions-form-grid{display:grid;gap:9px}
+.protocol-conditions-form-grid .field{gap:5px}
+.protocol-conditions-form-grid .field label{font-size:9px}
+.protocol-conditions-form-grid .field input,.protocol-conditions-form-grid .field select{height:34px;border-radius:8px;padding:0 9px;font-size:10px}
+.protocol-conditions-form-grid.environment-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+.protocol-conditions-form-grid.target-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.protocol-conditions-form-grid.equipment-grid{grid-template-columns:1.5fr 1.1fr .8fr .8fr}
+.protocol-conditions-view-group+.protocol-conditions-view-group{margin-top:11px}
+.protocol-conditions-view-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:9px 14px}
+.protocol-conditions-value{display:flex;flex-direction:column;gap:3px;min-width:0}
+.protocol-conditions-value span{font-size:8px;color:var(--muted2)}
+.protocol-conditions-value strong{font-size:9px;font-weight:700;overflow-wrap:anywhere;color:var(--text)}
+.protocol-conditions-empty{padding:12px;border-radius:8px;background:var(--surface-2);font-size:9px;color:var(--muted)}
+.protocol-conditions-panel-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:13px;padding-top:10px;border-top:1px solid var(--line-soft)}
+.protocol-conditions-panel-foot button{height:31px;padding:0 12px;font-size:9px}
+@media(max-width:1120px){.protocol-conditions-form-grid.environment-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.protocol-conditions-form-grid.equipment-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.protocol-conditions-action-row{align-items:flex-start;flex-direction:column}.protocol-conditions-button{align-self:flex-end}.protocol-conditions-form-grid.environment-grid,.protocol-conditions-form-grid.target-grid,.protocol-conditions-form-grid.equipment-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.protocol-conditions-panel{padding:10px}.protocol-conditions-panel-head{align-items:flex-start;flex-direction:column}}
 
 </style>
 </head>
@@ -889,13 +880,6 @@ let activeIngredientInfoName=null;
 let S=null,page='home',edit={},modalTargetIndex=null,detailId=null,queryHistory='',queryProducts='',querySession='',formulationFilter='all',expandedProtocolId=null,saveProtocolModal=false,saveProtocolName='',calculationHelpType=null;
 let updateInfo=null,updateModalVisible=false,updateChecking=false,updateDownloading=false,updateDownloaded=false,updateProgress=0,updateError='';
 let F={treatment:'',volume:'',products:[blank()]};
-const emptyApplicationConditions=()=>({
-  date:'',time:'',temperature:'',humidity:'',windSpeed:'',cloudiness:'',
-  crop:'',cropStage:'',target:'',targetStage:'',
-  equipment:'',nozzle:'',pressure:'',travelSpeed:'',notes:''
-});
-let applicationConditions=emptyApplicationConditions();
-let applicationConditionsOpen=false;
 let curveModalTargetIndex=null;
 let conv={state:'Líquido',basis:'ia',unit:'g/L',ia:'',conc:'',out:null,direction:'ia-to-pc'};
 const blankCurveProduct=()=>({name:'',formulationCode:'',referenceDose:''});
@@ -1278,12 +1262,7 @@ async function reuseCalculation(id){
 }
 function showDetails(id){detailId=id;draw()}
 function removeTreatment(id){if(api.confirm('Remover este tratamento da lista?'))run('remove',{id})}
-function clearSession(){
-  if(!api.confirm('Limpar todos os tratamentos adicionados?'))return;
-  applicationConditions=emptyApplicationConditions();
-  applicationConditionsOpen=false;
-  run('remove');
-}
+function clearSession(){if(api.confirm('Limpar todos os tratamentos adicionados?'))run('remove')}
 function openSaveProtocolModal(){
   if(!S.db.sessionResults.length){toast('Adicione pelo menos um tratamento antes de salvar o protocolo.');return}
   saveProtocolName='';saveProtocolModal=true;draw();
@@ -1294,10 +1273,9 @@ async function confirmSaveProtocol(){
   const name=String(saveProtocolName||'').trim();
   if(!name){toast('Informe um nome para o protocolo.');$('protocol-name')?.focus();return}
   saveProtocolModal=false;
-  const r=await run('save',{name,applicationConditions:{...applicationConditions}});
+  const r=await run('save',{name});
   if(!r){saveProtocolModal=true;draw();return}
   saveProtocolName='';expandedProtocolId=null;F={treatment:'',volume:'',products:[blank()]};querySession='';
-  applicationConditions=emptyApplicationConditions();applicationConditionsOpen=false;
   page='history';draw();
 }
 function openSaveCurveProtocolModal(){
@@ -1315,7 +1293,7 @@ async function confirmSaveCurveProtocol(){
   curveRuns=[];expandedCurveRunId=null;saveCurveProtocolName='';curve={treatment:'',products:[blankCurveProduct()],volume:'',factors:curve.factors};
   historyTab='curves';expandedCurveProtocolId=saved?.id||null;expandedSavedCurveId=null;page='history';draw();
 }
-function setHistoryTab(tab){historyTab=tab;expandedProtocolId=null;expandedCurveProtocolId=null;expandedSavedCurveId=null;draw()}
+function setHistoryTab(tab){historyTab=tab;expandedProtocolId=null;expandedCurveProtocolId=null;expandedSavedCurveId=null;activeProtocolConditionsId=null;protocolConditionsEditing=false;draw()}
 function toggleSavedCurveProtocol(id){expandedCurveProtocolId=expandedCurveProtocolId===id?null:id;expandedSavedCurveId=null;draw()}
 function toggleSavedCurve(id){expandedSavedCurveId=expandedSavedCurveId===id?null:id;draw()}
 function toggleCurveRun(id){expandedCurveRunId=expandedCurveRunId===id?null:id;renderCurveOutput()}
@@ -1325,7 +1303,11 @@ function deleteCurveProtocol(id){
   const protocol=(S.db.curveProtocols||[]).find(p=>String(p.id)===String(id));if(!protocol)return;
   if(api.confirm(`Excluir o protocolo de curvas "${protocol.name}"?`))run('delete',{kind:'curveProtocols',id});
 }
-function toggleProtocol(id){expandedProtocolId=expandedProtocolId===id?null:id;draw()}
+function toggleProtocol(id){
+  expandedProtocolId=expandedProtocolId===id?null:id;
+  if(expandedProtocolId===null||String(activeProtocolConditionsId)!==String(id)){activeProtocolConditionsId=null;protocolConditionsEditing=false}
+  draw();
+}
 function deleteProtocol(id){
   const protocol=S.db.protocols.find(p=>String(p.id)===String(id));
   if(!protocol)return;
@@ -1460,106 +1442,92 @@ function sessionRows(){
   </div>`).join('')||`<div class="empty-state">${querySession?'Nenhum tratamento corresponde à busca.':'Adicione o primeiro tratamento ao protocolo.'}</div>`;
 }
 const applicationConditionLabels={
-  date:'Data',time:'Horário',temperature:'Temperatura',humidity:'Umidade relativa',
-  windSpeed:'Velocidade do vento',cloudiness:'Nebulosidade',crop:'Cultura',
-  cropStage:'Estádio da cultura',target:'Alvo / espécie daninha',
-  targetStage:'Estádio das plantas daninhas',equipment:'Equipamento',
-  nozzle:'Ponta de pulverização',pressure:'Pressão',travelSpeed:'Velocidade de deslocamento',
-  notes:'Observações'
+  date:'Data da aplicação',time:'Horário',temperature:'Temperatura (°C)',humidity:'Umidade relativa (%)',
+  windSpeed:'Vento (km/h)',cloudiness:'Nebulosidade',crop:'Cultura',cropStage:'Estádio da cultura',
+  target:'Alvo / espécie daninha',targetStage:'Estádio das plantas daninhas',equipment:'Equipamento',
+  nozzle:'Ponta de pulverização',pressure:'Pressão (bar)',travelSpeed:'Velocidade (km/h)',notes:'Observações'
 };
-function applicationConditionsCount(){
-  return Object.values(applicationConditions).filter(value=>String(value||'').trim()).length;
-}
-function applicationConditionsSummary(){
-  const c=applicationConditions,parts=[];
-  if(c.date)parts.push(c.date.split('-').reverse().join('/'));
-  if(c.temperature)parts.push(c.temperature+' °C');
-  if(c.humidity)parts.push(c.humidity+'% UR');
-  if(c.windSpeed)parts.push(c.windSpeed+' km/h vento');
-  if(c.equipment)parts.push(c.equipment);
-  if(parts.length)return parts.join(' · ');
-  const count=applicationConditionsCount();
-  return count?count+' campo(s) preenchido(s)':'Registre clima, alvo e tecnologia de aplicação. Todos os campos são opcionais.';
-}
-function refreshApplicationConditionsSummary(){
-  const summary=$('application-conditions-summary');
-  const status=$('application-conditions-status');
-  if(summary)summary.textContent=applicationConditionsSummary();
-  if(status){
-    const count=applicationConditionsCount();
-    status.textContent=count?count+' campos':'Opcional';
-    status.classList.toggle('is-filled',count>0);
+const emptyProtocolConditions=()=>({
+  date:'',time:'',temperature:'',humidity:'',windSpeed:'',cloudiness:'',
+  crop:'',cropStage:'',target:'',targetStage:'',equipment:'',nozzle:'',pressure:'',travelSpeed:'',notes:''
+});
+let activeProtocolConditionsId=null,protocolConditionsDraft=emptyProtocolConditions(),protocolConditionsEditing=false;
+function protocolConditionsCount(conditions){return Object.values(conditions||{}).filter(v=>String(v??'').trim()).length}
+function normalizeProtocolConditionsDraft(conditions){return {...emptyProtocolConditions(),...(conditions&&typeof conditions==='object'?conditions:{})}}
+function toggleProtocolConditions(id){
+  if(String(activeProtocolConditionsId)===String(id)){activeProtocolConditionsId=null;protocolConditionsEditing=false}
+  else{
+    const p=(S.db.protocols||[]).find(x=>String(x.id)===String(id));if(!p)return;
+    activeProtocolConditionsId=id;protocolConditionsDraft=normalizeProtocolConditionsDraft(p.applicationConditions);
+    protocolConditionsEditing=protocolConditionsCount(p.applicationConditions)===0;
   }
-}
-function setApplicationCondition(key,value){
-  if(!Object.prototype.hasOwnProperty.call(applicationConditions,key))return;
-  applicationConditions[key]=String(value??'');
-  refreshApplicationConditionsSummary();
-}
-function toggleApplicationConditions(){
-  applicationConditionsOpen=!applicationConditionsOpen;
   draw();
 }
-function applicationConditionsMarkup(){
-  const c=applicationConditions;
-  const field=(key,label,type='text',placeholder='')=>{
-    const numeric=type==='number',inputType=numeric?'text':type;
-    const inputMode=numeric?' inputmode="decimal"':'';
-    const handler=numeric?'sanitizeNumericInput(this)':'this.value';
-    return '<div class="field"><label for="app-condition-'+key+'">'+label+'</label><input id="app-condition-'+key+'" type="'+inputType+'" value="'+esc(c[key])+'" placeholder="'+placeholder+'"'+inputMode+' oninput="setApplicationCondition(&quot;'+key+'&quot;,'+handler+')"></div>';
-  };
-  const select=(key,label,values)=>
-    '<div class="field"><label for="app-condition-'+key+'">'+label+'</label><select id="app-condition-'+key+'" onchange="setApplicationCondition(&quot;'+key+'&quot;,this.value)"><option value="">Não informado</option>'+values.map(value=>'<option value="'+esc(value)+'" '+(c[key]===value?'selected':'')+'>'+esc(value)+'</option>').join('')+'</select></div>';
-  const count=applicationConditionsCount();
-  return '<section class="card application-conditions-card">'+
-    '<button type="button" class="application-conditions-toggle" onclick="toggleApplicationConditions()" aria-expanded="'+(applicationConditionsOpen?'true':'false')+'">'+
-      '<span class="application-conditions-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10M8.5 6.5a5 5 0 1 0 7 0"/><path d="M5 19h14M7 16.5l-2 2.5M17 16.5l2 2.5"/></svg></span>'+
-      '<span class="application-conditions-heading"><strong>Condições de aplicação</strong><small>Informações compartilhadas por todos os tratamentos deste protocolo.</small></span>'+
-      '<span id="application-conditions-status" class="application-conditions-status '+(count?'is-filled':'')+'">'+(count?count+' campos':'Opcional')+'</span>'+
-      '<span class="application-conditions-chevron '+(applicationConditionsOpen?'expanded':'')+'"><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></span>'+
-    '</button>'+
-    '<div id="application-conditions-summary" class="application-conditions-summary">'+esc(applicationConditionsSummary())+'</div>'+
-    (applicationConditionsOpen?
-      '<div class="application-conditions-body">'+
-        '<div class="application-conditions-group"><div class="application-conditions-group-title">Condições ambientais</div><div class="application-conditions-grid environment-grid">'+
-          field('date','Data da aplicação','date')+
-          field('time','Horário','time')+
-          field('temperature','Temperatura (°C)','number','Ex.: 25,5')+
-          field('humidity','Umidade relativa (%)','number','Ex.: 70')+
-          field('windSpeed','Vento (km/h)','number','Ex.: 3,6')+
-          select('cloudiness','Nebulosidade',['Céu aberto','Parcialmente nublado','Nublado'])+
-        '</div></div>'+
-        '<div class="application-conditions-group"><div class="application-conditions-group-title">Cultura e alvo</div><div class="application-conditions-grid target-grid">'+
-          field('crop','Cultura','text','Ex.: Soja')+
-          field('cropStage','Estádio da cultura','text','Ex.: V4')+
-          field('target','Alvo / espécie daninha','text','Ex.: Buva')+
-          field('targetStage','Estádio das plantas daninhas','text','Ex.: 8–10 folhas')+
-        '</div></div>'+
-        '<div class="application-conditions-group"><div class="application-conditions-group-title">Tecnologia de aplicação</div><div class="application-conditions-grid equipment-grid">'+
-          select('equipment','Equipamento',['Pulverizador pressurizado por CO₂','Pulverizador costal manual','Pulverizador costal motorizado','Barra tratorizada','Pulverizador autopropelido','Outro'])+
-          field('nozzle','Ponta de pulverização','text','Ex.: XR 110.02')+
-          field('pressure','Pressão (bar)','number','Ex.: 2,2')+
-          field('travelSpeed','Velocidade (km/h)','number','Ex.: 3,6')+
-        '</div></div>'+
-        '<div class="application-conditions-notes">'+field('notes','Observações','text','Ex.: plantas sem estresse hídrico')+'</div>'+
-      '</div>':'')+
-  '</section>';
+function editProtocolConditions(id){
+  const p=(S.db.protocols||[]).find(x=>String(x.id)===String(id));if(!p)return;
+  activeProtocolConditionsId=id;protocolConditionsDraft=normalizeProtocolConditionsDraft(p.applicationConditions);protocolConditionsEditing=true;draw();
 }
-function savedApplicationConditionsMarkup(conditions){
-  const c=conditions&&typeof conditions==='object'?conditions:{};
-  const entries=Object.entries(applicationConditionLabels).filter(([key])=>String(c[key]||'').trim());
-  if(!entries.length)return '';
-  const format=(key,value)=>{
-    if(key==='date')return String(value).split('-').reverse().join('/');
-    if(key==='temperature')return value+' °C';
-    if(key==='humidity')return value+'%';
-    if(key==='windSpeed'||key==='travelSpeed')return value+' km/h';
-    if(key==='pressure')return value+' bar';
-    return value;
-  };
-  return '<section class="saved-application-conditions"><div class="saved-application-conditions-title">Condições de aplicação</div><div class="saved-application-conditions-grid">'+
-    entries.map(([key,label])=>'<div class="saved-application-condition"><span>'+esc(label)+'</span><strong>'+esc(format(key,c[key]))+'</strong></div>').join('')+
-  '</div></section>';
+function setProtocolCondition(key,value){if(Object.prototype.hasOwnProperty.call(protocolConditionsDraft,key))protocolConditionsDraft[key]=String(value??'')}
+function cancelProtocolConditions(id){
+  const p=(S.db.protocols||[]).find(x=>String(x.id)===String(id));
+  if(p&&protocolConditionsCount(p.applicationConditions)){protocolConditionsDraft=normalizeProtocolConditionsDraft(p.applicationConditions);protocolConditionsEditing=false}
+  else{activeProtocolConditionsId=null;protocolConditionsEditing=false}
+  draw();
+}
+async function saveProtocolConditions(id){
+  const result=await run('updateProtocolConditions',{id,applicationConditions:{...protocolConditionsDraft}});
+  if(!result)return;
+  const p=(S.db.protocols||[]).find(x=>String(x.id)===String(id));
+  protocolConditionsDraft=normalizeProtocolConditionsDraft(p?.applicationConditions);protocolConditionsEditing=false;activeProtocolConditionsId=id;draw();
+}
+function protocolConditionsFormField(key,label,type='text',placeholder=''){
+  const numeric=type==='number',inputType=numeric?'text':type,inputMode=numeric?' inputmode="decimal"':'';
+  const handler=numeric?'sanitizeNumericInput(this)':'this.value',value=protocolConditionsDraft[key]??'';
+  return '<div class="field"><label for="protocol-condition-'+key+'">'+label+'</label><input id="protocol-condition-'+key+'" type="'+inputType+'" value="'+esc(value)+'" placeholder="'+placeholder+'"'+inputMode+' oninput="setProtocolCondition(&quot;'+key+'&quot;,'+handler+')"></div>';
+}
+function protocolConditionsFormSelect(key,label,values){
+  return '<div class="field"><label for="protocol-condition-'+key+'">'+label+'</label><select id="protocol-condition-'+key+'" onchange="setProtocolCondition(&quot;'+key+'&quot;,this.value)"><option value="">Não informado</option>'+
+    values.map(v=>'<option value="'+esc(v)+'" '+(protocolConditionsDraft[key]===v?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></div>';
+}
+function protocolConditionsReadViewMarkup(conditions){
+  const sections=[
+    ['Condições ambientais',['date','time','temperature','humidity','windSpeed','cloudiness']],
+    ['Cultura e alvo',['crop','cropStage','target','targetStage']],
+    ['Tecnologia de aplicação',['equipment','nozzle','pressure','travelSpeed']],
+    ['Observações',['notes']]
+  ];
+  const content=sections.map(([title,keys])=>{
+    const rows=keys.filter(k=>String(conditions?.[k]??'').trim());if(!rows.length)return '';
+    return '<div class="protocol-conditions-view-group"><div class="protocol-conditions-group-title">'+title+'</div><div class="protocol-conditions-view-grid">'+
+      rows.map(k=>'<div class="protocol-conditions-value"><span>'+applicationConditionLabels[k]+'</span><strong>'+esc(k==='date'?String(conditions[k]).split('-').reverse().join('/'):conditions[k])+'</strong></div>').join('')+'</div></div>';
+  }).join('');
+  return content||'<div class="protocol-conditions-empty">Nenhuma condição foi registrada neste protocolo.</div>';
+}
+function protocolConditionsPanelMarkup(protocol){
+  const id=js(protocol.id),conditions=protocol.applicationConditions||{},count=protocolConditionsCount(conditions);
+  if(!protocolConditionsEditing)return '<div class="protocol-conditions-panel"><div class="protocol-conditions-panel-head"><div><strong>Condições registradas</strong><span>'+count+' informação(ões) no protocolo</span></div><button class="protocol-conditions-edit" type="button" onclick="editProtocolConditions('+id+')">Editar condições</button></div>'+
+    protocolConditionsReadViewMarkup(conditions)+'<div class="protocol-conditions-panel-foot"><button class="secondary" type="button" onclick="toggleProtocolConditions('+id+')">Fechar</button></div></div>';
+  return '<div class="protocol-conditions-panel"><div class="protocol-conditions-panel-head"><div><strong>'+(count?'Editar condições de aplicação':'Registrar condições de aplicação')+'</strong><span>Preencha os dados disponíveis. Os campos são opcionais.</span></div></div>'+
+    '<div class="protocol-conditions-form-group"><div class="protocol-conditions-group-title">Condições ambientais</div><div class="protocol-conditions-form-grid environment-grid">'+
+      protocolConditionsFormField('date','Data da aplicação','date')+protocolConditionsFormField('time','Horário','time')+
+      protocolConditionsFormField('temperature','Temperatura (°C)','number','Ex.: 25,5')+protocolConditionsFormField('humidity','Umidade relativa (%)','number','Ex.: 70')+
+      protocolConditionsFormField('windSpeed','Vento (km/h)','number','Ex.: 3,6')+protocolConditionsFormSelect('cloudiness','Nebulosidade',['Céu aberto','Parcialmente nublado','Nublado'])+
+    '</div></div>'+
+    '<div class="protocol-conditions-form-group"><div class="protocol-conditions-group-title">Cultura e alvo</div><div class="protocol-conditions-form-grid target-grid">'+
+      protocolConditionsFormField('crop','Cultura','text','Ex.: Soja')+protocolConditionsFormField('cropStage','Estádio da cultura','text','Ex.: V4')+
+      protocolConditionsFormField('target','Alvo / espécie daninha','text','Ex.: Buva')+protocolConditionsFormField('targetStage','Estádio das plantas daninhas','text','Ex.: 8–10 folhas')+
+    '</div></div>'+
+    '<div class="protocol-conditions-form-group"><div class="protocol-conditions-group-title">Tecnologia de aplicação</div><div class="protocol-conditions-form-grid equipment-grid">'+
+      protocolConditionsFormSelect('equipment','Equipamento',['Pulverizador pressurizado por CO₂','Pulverizador costal manual','Pulverizador costal motorizado','Barra tratorizada','Pulverizador autopropelido','Outro'])+
+      protocolConditionsFormField('nozzle','Ponta de pulverização','text','Ex.: XR 110.02')+protocolConditionsFormField('pressure','Pressão (bar)','number','Ex.: 2,2')+
+      protocolConditionsFormField('travelSpeed','Velocidade (km/h)','number','Ex.: 3,6')+
+    '</div></div><div class="protocol-conditions-form-group"><div class="protocol-conditions-group-title">Observações</div>'+
+      protocolConditionsFormField('notes','Anotações adicionais','text','Ex.: condições da área, horário sem vento forte')+
+    '</div><div class="protocol-conditions-panel-foot"><button class="secondary" type="button" onclick="cancelProtocolConditions('+id+')">Cancelar</button><button class="primary" type="button" onclick="saveProtocolConditions('+id+')">Salvar condições</button></div></div>';
+}
+function protocolConditionsActionMarkup(protocol,id){
+  const count=protocolConditionsCount(protocol.applicationConditions),open=String(activeProtocolConditionsId)===String(protocol.id);
+  return '<div class="protocol-conditions-action-row"><div class="protocol-conditions-action-copy"><span class="protocol-conditions-small-icon">☼</span><span><strong>Condições de aplicação</strong><small>'+(count?'Registradas · '+count+' campos':'Não preenchidas')+'</small></span></div><button class="protocol-conditions-button '+(count?'has-data':'')+'" type="button" onclick="toggleProtocolConditions('+id+')">'+(open?'Fechar':'Abrir condições')+'</button></div>'+(open?protocolConditionsPanelMarkup(protocol):'');
 }
 
 function calcPage(){
@@ -1602,7 +1570,6 @@ function calcPage(){
           <button class="unified-add-product" onclick="addProductRow()" ${F.products.length>=3?'disabled':''}>＋ Adicionar outro produto</button>
         </div>
       </section>
-      ${applicationConditionsMarkup()}
       <div class="workflow-action-row">
         <button class="primary unified-submit" onclick="addTreatment()">＋ Adicionar tratamento à lista</button>
         <span class="unified-hint">O tratamento será incluído na lista abaixo.</span>
@@ -1655,7 +1622,7 @@ function historyPage(){
         </div>
         ${open?`<div class="protocol-card-body">
           <div class="protocol-meta-line">${(p.treatments||[]).length} tratamento(s) neste protocolo · ${p.createdAt?new Date(p.createdAt).toLocaleDateString('pt-BR'):'data não informada'}</div>
-          ${savedApplicationConditionsMarkup(p.applicationConditions)}
+          ${protocolConditionsActionMarkup(p,id)}
           <div class="protocol-table-head"><span>TRATAMENTO</span><span>PRODUTOS</span><span>DOSE · 100 mL</span><span>DOSE · 2 L</span><span></span></div>
           <div class="protocol-treatment-list">${protocolRows(p)}</div>
         </div>`:''}

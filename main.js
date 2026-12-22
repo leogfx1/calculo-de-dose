@@ -46,11 +46,18 @@ const actions = {
     return d.id ? 'Tratamento removido.' : 'Lista limpa.';
   },
   save(d) {
-    const protocol = core.createProtocol(d.name, db.sessionResults, d.applicationConditions);
+    const protocol = core.createProtocol(d.name, db.sessionResults);
     db.protocols.unshift(protocol);
     // Depois de salvar, a calculadora fica pronta para montar o próximo protocolo.
     db.sessionResults = [];
     return `Protocolo "${protocol.name}" salvo com ${protocol.treatments.length} tratamento(s).`;
+  },
+  updateProtocolConditions(d) {
+    const protocol = db.protocols.find(item => String(item.id) === String(d.id));
+    if (!protocol) throw new Error('O protocolo selecionado não foi encontrado.');
+    protocol.applicationConditions = core.normalizeApplicationConditions(d.applicationConditions);
+    protocol.updatedAt = core.now();
+    return 'Condições de aplicação atualizadas.';
   },
   saveCurveProtocol(d) {
     const protocol = core.createCurveProtocol(d.name, d.curves);
