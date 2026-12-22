@@ -216,6 +216,8 @@ assert(html.includes("curveRuns=sortCurveRuns([...curveRuns,...records]);") && h
 assert(html.includes("const curves=sortCurveRuns(protocol.curves||[]);"), 'Protocolos de curva salvos também devem exibir os tratamentos em ordem crescente.');
 
 
+assert(html.includes('Condições de aplicação') && html.includes('applicationConditionsMarkup()') && html.includes('savedApplicationConditionsMarkup(p.applicationConditions)'), 'O formulário deve permitir informar condições de aplicação e mostrá-las no protocolo salvo.');
+assert(html.includes("run('save',{name,applicationConditions:{...applicationConditions}})") && mainProcessSource.includes('d.applicationConditions'), 'As condições devem acompanhar o salvamento do protocolo até o processo principal.');
 assert(html.includes('id="sidebar-build-version"') && html.includes('<span class="sidebar-build-label">Versão</span>'), 'A versão instalada deve aparecer no rodapé lateral identificada como Versão.');
 assert(html.indexOf('class="sidebar-build"') > html.indexOf('class="sidebar-action theme-toggle"'), 'A identificação da versão deve ficar na parte inferior, abaixo do seletor de tema.');
 assert(!html.includes('id="sidebar-update-button"') && !html.includes('id="sidebar-update-label"') && !html.includes('openUpdatesFromSidebar()') && !html.includes('sidebar-update'), 'A barra lateral não deve exibir botão de Atualizações.');
@@ -655,6 +657,16 @@ const protocol = c.createProtocol('Manejo de buva — área 1', [t1, t2, t3]);
 assert.strictEqual(protocol.name, 'Manejo de buva — área 1');
 assert.strictEqual(protocol.treatments.length, 3);
 assert.strictEqual(protocol.container, '100', 'Protocolos antigos sem recipiente definido devem manter o padrão de 100 mL.');
+assert.deepStrictEqual(protocol.applicationConditions, {}, 'Protocolos sem condições informadas devem continuar válidos.');
+const protocolWithConditions = c.createProtocol('Aplicação registrada', [{ ...t1, container: '100' }], {
+  date: '2026-12-21', temperature: '25.5', humidity: '68', windSpeed: '3.6',
+  equipment: 'Pulverizador pressurizado por CO₂', notes: 'Sem chuva no período',
+  invalidProperty: 'não deve ser salva',
+});
+assert.deepStrictEqual(protocolWithConditions.applicationConditions, {
+  date: '2026-12-21', temperature: '25.5', humidity: '68', windSpeed: '3.6',
+  equipment: 'Pulverizador pressurizado por CO₂', notes: 'Sem chuva no período',
+}, 'As condições opcionais devem ser armazenadas no protocolo, apenas com campos reconhecidos.');
 const protocol2L = c.createProtocol('Protocolo 2 L', [{ ...t1, container: '2000' }]);
 assert.strictEqual(protocol2L.container, '2000', 'O recipiente escolhido deve ficar salvo no protocolo.');
 assert.throws(() => c.createProtocol('Protocolo misto', [

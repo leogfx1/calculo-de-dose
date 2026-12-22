@@ -155,7 +155,21 @@ function treatment(label, sprayVolume, inputs) {
 }
 
 
-function createProtocol(name, treatments) {
+const applicationConditionKeys = [
+  'date','time','temperature','humidity','windSpeed','cloudiness','crop','cropStage',
+  'target','targetStage','equipment','nozzle','pressure','travelSpeed','notes',
+];
+function normalizeApplicationConditions(value) {
+  const source = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  const normalized = {};
+  applicationConditionKeys.forEach(key => {
+    const entry = str(source[key]);
+    if (entry) normalized[key] = entry.slice(0, 500);
+  });
+  return normalized;
+}
+
+function createProtocol(name, treatments, applicationConditions = {}) {
   const title = str(name);
   if (!title) throw new Error('Informe um nome para o protocolo.');
   if (!Array.isArray(treatments) || !treatments.length) throw new Error('Adicione pelo menos um tratamento antes de salvar o protocolo.');
@@ -165,7 +179,10 @@ function createProtocol(name, treatments) {
     throw new Error('Todos os tratamentos de um mesmo protocolo devem usar o mesmo recipiente.');
   const container = containers[0] || '100';
   cloned.forEach(t => { t.container = container; });
-  return { id: makeId(), name: title, container, createdAt: now(), treatments: cloned };
+  return {
+    id: makeId(), name: title, container, createdAt: now(), treatments: cloned,
+    applicationConditions: normalizeApplicationConditions(applicationConditions),
+  };
 }
 
 function createCurveProtocol(name, curves) {

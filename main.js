@@ -46,7 +46,7 @@ const actions = {
     return d.id ? 'Tratamento removido.' : 'Lista limpa.';
   },
   save(d) {
-    const protocol = core.createProtocol(d.name, db.sessionResults);
+    const protocol = core.createProtocol(d.name, db.sessionResults, d.applicationConditions);
     db.protocols.unshift(protocol);
     // Depois de salvar, a calculadora fica pronta para montar o próximo protocolo.
     db.sessionResults = [];
