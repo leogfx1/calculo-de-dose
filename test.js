@@ -221,6 +221,7 @@ assert(html.includes('protocolConditionsActionMarkup(p,id)') && html.includes('p
 assert(html.includes('Câmara de pulverização (Spray Chamber)') && html.includes('nozzleHeight'), 'A tecnologia de aplicação deve contemplar a Spray Chamber e a altura da ponta.');
 assert(html.includes('protocolPressureFieldsMarkup') && html.includes('Pressão (psi)') && html.includes('setProtocolPressure'), 'O formulário deve apresentar bar e psi com conversão sincronizada.');
 assert(html.includes('identifyProtocolIsoNozzle') && html.includes('protocolIsoNozzleColors') && html.includes('protocolNozzleColorMarkup'), 'O formulário deve identificar a cor ISO da ponta durante a digitação.');
+assert(html.includes('protocolNozzleColorViewMarkup(shown[k])'), 'A cor ISO deve continuar visível na leitura do protocolo salvo.');
 const isoStart=html.indexOf('const protocolIsoNozzleColors=');
 const isoEnd=html.indexOf('const applicationConditionLabels=',isoStart);
 const isoContext={};
