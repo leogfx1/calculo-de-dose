@@ -1477,7 +1477,9 @@ function applicationConditionsSummary(){
   if(c.humidity)parts.push(c.humidity+'% UR');
   if(c.windSpeed)parts.push(c.windSpeed+' km/h vento');
   if(c.equipment)parts.push(c.equipment);
-  return parts.length?parts.join(' · '):'Registre clima, alvo e tecnologia de aplicação. Todos os campos são opcionais.';
+  if(parts.length)return parts.join(' · ');
+  const count=applicationConditionsCount();
+  return count?count+' campo(s) preenchido(s)':'Registre clima, alvo e tecnologia de aplicação. Todos os campos são opcionais.';
 }
 function refreshApplicationConditionsSummary(){
   const summary=$('application-conditions-summary');
@@ -1500,8 +1502,12 @@ function toggleApplicationConditions(){
 }
 function applicationConditionsMarkup(){
   const c=applicationConditions;
-  const field=(key,label,type='text',placeholder='',extra='')=>
-    '<div class="field"><label for="app-condition-'+key+'">'+label+'</label><input id="app-condition-'+key+'" type="'+type+'" value="'+esc(c[key])+'" placeholder="'+placeholder+'" '+extra+' oninput="setApplicationCondition(&quot;'+key+'&quot;,this.value)"></div>';
+  const field=(key,label,type='text',placeholder='')=>{
+    const numeric=type==='number',inputType=numeric?'text':type;
+    const inputMode=numeric?' inputmode="decimal"':'';
+    const handler=numeric?'sanitizeNumericInput(this)':'this.value';
+    return '<div class="field"><label for="app-condition-'+key+'">'+label+'</label><input id="app-condition-'+key+'" type="'+inputType+'" value="'+esc(c[key])+'" placeholder="'+placeholder+'"'+inputMode+' oninput="setApplicationCondition(&quot;'+key+'&quot;,'+handler+')"></div>';
+  };
   const select=(key,label,values)=>
     '<div class="field"><label for="app-condition-'+key+'">'+label+'</label><select id="app-condition-'+key+'" onchange="setApplicationCondition(&quot;'+key+'&quot;,this.value)"><option value="">Não informado</option>'+values.map(value=>'<option value="'+esc(value)+'" '+(c[key]===value?'selected':'')+'>'+esc(value)+'</option>').join('')+'</select></div>';
   const count=applicationConditionsCount();
@@ -1518,9 +1524,9 @@ function applicationConditionsMarkup(){
         '<div class="application-conditions-group"><div class="application-conditions-group-title">Condições ambientais</div><div class="application-conditions-grid environment-grid">'+
           field('date','Data da aplicação','date')+
           field('time','Horário','time')+
-          field('temperature','Temperatura (°C)','number','Ex.: 25','step="0.1" min="-5" max="60"')+
-          field('humidity','Umidade relativa (%)','number','Ex.: 70','step="1" min="0" max="100"')+
-          field('windSpeed','Vento (km/h)','number','Ex.: 3,6','step="0.1" min="0"')+
+          field('temperature','Temperatura (°C)','number','Ex.: 25,5')+
+          field('humidity','Umidade relativa (%)','number','Ex.: 70')+
+          field('windSpeed','Vento (km/h)','number','Ex.: 3,6')+
           select('cloudiness','Nebulosidade',['Céu aberto','Parcialmente nublado','Nublado'])+
         '</div></div>'+
         '<div class="application-conditions-group"><div class="application-conditions-group-title">Cultura e alvo</div><div class="application-conditions-grid target-grid">'+
@@ -1532,8 +1538,8 @@ function applicationConditionsMarkup(){
         '<div class="application-conditions-group"><div class="application-conditions-group-title">Tecnologia de aplicação</div><div class="application-conditions-grid equipment-grid">'+
           select('equipment','Equipamento',['Pulverizador pressurizado por CO₂','Pulverizador costal manual','Pulverizador costal motorizado','Barra tratorizada','Pulverizador autopropelido','Outro'])+
           field('nozzle','Ponta de pulverização','text','Ex.: XR 110.02')+
-          field('pressure','Pressão (bar)','number','Ex.: 2,2','step="0.1" min="0"')+
-          field('travelSpeed','Velocidade (km/h)','number','Ex.: 3,6','step="0.1" min="0"')+
+          field('pressure','Pressão (bar)','number','Ex.: 2,2')+
+          field('travelSpeed','Velocidade (km/h)','number','Ex.: 3,6')+
         '</div></div>'+
         '<div class="application-conditions-notes">'+field('notes','Observações','text','Ex.: plantas sem estresse hídrico')+'</div>'+
       '</div>':'')+
