@@ -660,12 +660,12 @@ assert.strictEqual(protocol.treatments.length, 3);
 assert.strictEqual(protocol.container, '100', 'Protocolos antigos sem recipiente definido devem manter o padrão de 100 mL.');
 assert.deepStrictEqual(protocol.applicationConditions, {}, 'Protocolos sem condições informadas devem continuar válidos.');
 const protocolWithConditions = c.createProtocol('Aplicação registrada', [{ ...t1, container: '100' }], {
-  date: '2026-12-21', temperature: '25.5', humidity: '68', windSpeed: '3.6',
+  date: '2026-12-21', temperature: '25.5', humidity: '68', windSpeed: '3.6', windDirection: 'Noroeste',
   equipment: 'Pulverizador pressurizado por CO₂', notes: 'Sem chuva no período',
   invalidProperty: 'não deve ser salva',
 });
 assert.deepStrictEqual(protocolWithConditions.applicationConditions, {
-  date: '2026-12-21', temperature: '25.5', humidity: '68', windSpeed: '3.6',
+  date: '2026-12-21', temperature: '25.5', humidity: '68', windSpeed: '3.6', windDirection: 'Noroeste',
   equipment: 'Pulverizador pressurizado por CO₂', notes: 'Sem chuva no período',
 }, 'As condições opcionais devem ser armazenadas no protocolo, apenas com campos reconhecidos.');
 assert.deepStrictEqual(c.normalizeApplicationConditions({temperature:'25,5',humidity:'68',unknown:'x'}),{temperature:'25,5',humidity:'68'},'A edição deve preservar apenas campos reconhecidos.');
