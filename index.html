@@ -1501,9 +1501,9 @@ function toggleApplicationConditions(){
 function applicationConditionsMarkup(){
   const c=applicationConditions;
   const field=(key,label,type='text',placeholder='',extra='')=>
-    '<div class="field"><label for="app-condition-'+key+'">'+label+'</label><input id="app-condition-'+key+'" type="'+type+'" value="'+esc(c[key])+'" placeholder="'+placeholder+'" '+extra+' oninput="setApplicationCondition(\\''+key+'\\',this.value)"></div>';
+    '<div class="field"><label for="app-condition-'+key+'">'+label+'</label><input id="app-condition-'+key+'" type="'+type+'" value="'+esc(c[key])+'" placeholder="'+placeholder+'" '+extra+' oninput="setApplicationCondition(&quot;'+key+'&quot;,this.value)"></div>';
   const select=(key,label,values)=>
-    '<div class="field"><label for="app-condition-'+key+'">'+label+'</label><select id="app-condition-'+key+'" onchange="setApplicationCondition(\\''+key+'\\',this.value)"><option value="">Não informado</option>'+values.map(value=>'<option value="'+esc(value)+'" '+(c[key]===value?'selected':'')+'>'+esc(value)+'</option>').join('')+'</select></div>';
+    '<div class="field"><label for="app-condition-'+key+'">'+label+'</label><select id="app-condition-'+key+'" onchange="setApplicationCondition(&quot;'+key+'&quot;,this.value)"><option value="">Não informado</option>'+values.map(value=>'<option value="'+esc(value)+'" '+(c[key]===value?'selected':'')+'>'+esc(value)+'</option>').join('')+'</select></div>';
   const count=applicationConditionsCount();
   return '<section class="card application-conditions-card">'+
     '<button type="button" class="application-conditions-toggle" onclick="toggleApplicationConditions()" aria-expanded="'+(applicationConditionsOpen?'true':'false')+'">'+
