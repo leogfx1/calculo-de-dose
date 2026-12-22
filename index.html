@@ -825,6 +825,7 @@ html[data-theme="dark"] .home-hero .subtitle{color:var(--muted)}
 .protocol-iso-nozzle-swatch{display:inline-block;width:12px;height:12px;flex:0 0 12px;border:1px solid rgba(0,0,0,.18);border-radius:4px}
 .protocol-iso-nozzle-feedback small{color:var(--muted2);font-size:8px}
 .protocol-iso-nozzle-unknown{color:var(--muted2);font-size:8px}
+.protocol-pressure-conversion{font-size:9px;color:var(--muted2);margin-top:3px;min-height:12px}
 .protocol-conditions-view-group+.protocol-conditions-view-group{margin-top:11px}
 .protocol-conditions-view-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:9px 14px}
 .protocol-conditions-value{display:flex;flex-direction:column;gap:3px;min-width:0}
@@ -1484,39 +1485,40 @@ const applicationConditionLabels={
   date:'Data da aplicação',time:'Horário',temperature:'Temperatura (°C)',humidity:'Umidade relativa (%)',
   windSpeed:'Vento (km/h)',windDirection:'Direção do vento',cloudiness:'Nebulosidade',crop:'Cultura',cropStage:'Estádio da cultura',
   target:'Alvo / espécie daninha',targetStage:'Estádio das plantas daninhas',equipment:'Equipamento',
-  nozzle:'Ponta de pulverização',nozzleHeight:'Altura da ponta (cm)',pressure:'Pressão (bar)',pressurePsi:'Pressão (psi)',travelSpeed:'Velocidade (km/h)',notes:'Observações'
+  nozzle:'Ponta de pulverização',nozzleHeight:'Altura da ponta (cm)',pressure:'Pressão (bar)',travelSpeed:'Velocidade (km/h)',notes:'Observações'
 };
 const emptyProtocolConditions=()=>({
   date:'',time:'',temperature:'',humidity:'',windSpeed:'',windDirection:'',cloudiness:'',
-  crop:'',cropStage:'',target:'',targetStage:'',equipment:'',nozzle:'',nozzleHeight:'',pressure:'',pressurePsi:'',travelSpeed:'',notes:''
+  crop:'',cropStage:'',target:'',targetStage:'',equipment:'',nozzle:'',nozzleHeight:'',pressure:'',travelSpeed:'',notes:''
 });
 let activeProtocolConditionsId=null,protocolConditionsDraft=emptyProtocolConditions(),protocolConditionsEditing=false;
 function protocolConditionsCount(conditions){return Object.values(conditions||{}).filter(v=>String(v??'').trim()).length}
 const BAR_TO_PSI=14.5037738;
-function protocolPressureLinkedValues(unit,value){
- const raw=String(value??'').trim();
- if(!raw)return {pressure:'',pressurePsi:''};
+function protocolPressurePsi(value){
+ const raw=String(value??'').trim();if(!raw)return '';
  const number=Number(raw.replace(',','.'));
- if(!Number.isFinite(number)||number<0)return null;
- return unit==='psi'
-  ? {pressure:(number/BAR_TO_PSI).toFixed(2).replace('.',','),pressurePsi:raw}
-  : {pressure:raw,pressurePsi:(number*BAR_TO_PSI).toFixed(1).replace('.',',')};
+ if(!Number.isFinite(number)||number<0)return '';
+ return (number*BAR_TO_PSI).toFixed(1).replace('.',',');
 }
-function setProtocolPressure(unit,value){
- const linked=protocolPressureLinkedValues(unit,value);
- if(linked){protocolConditionsDraft.pressure=linked.pressure;protocolConditionsDraft.pressurePsi=linked.pressurePsi;}
- else protocolConditionsDraft[unit==='psi'?'pressurePsi':'pressure']=String(value??'');
- const otherKey=unit==='psi'?'pressure':'pressurePsi',otherInput=$('protocol-condition-'+otherKey);
- if(otherInput)otherInput.value=protocolConditionsDraft[otherKey]??'';
+function protocolPressurePsiMarkup(value){
+ const psi=protocolPressurePsi(value);
+ return psi?'('+psi+' psi)':'';
+}
+function updateProtocolPressurePsi(){
+ const feedback=$('protocol-pressure-psi-feedback');
+ if(feedback)feedback.textContent=protocolPressurePsiMarkup(protocolConditionsDraft.pressure);
+}
+function protocolConditionDisplayValue(key,conditions){
+ const value=conditions[key];
+ if(key==='date')return String(value).split('-').reverse().join('/');
+ if(key==='pressure'){
+  const psi=protocolPressurePsi(value);
+  return String(value)+(psi?' ('+psi+' psi)':'');
+ }
+ return value;
 }
 function normalizeProtocolConditionsDraft(conditions){
- const draft={...emptyProtocolConditions(),...(conditions&&typeof conditions==='object'?conditions:{})};
- if(draft.pressure&&!draft.pressurePsi){
-  const linked=protocolPressureLinkedValues('bar',draft.pressure);if(linked)draft.pressurePsi=linked.pressurePsi;
- }else if(draft.pressurePsi&&!draft.pressure){
-  const linked=protocolPressureLinkedValues('psi',draft.pressurePsi);if(linked)draft.pressure=linked.pressure;
- }
- return draft;
+ return {...emptyProtocolConditions(),...(conditions&&typeof conditions==='object'?conditions:{})};
 }
 function toggleProtocolConditions(id){
   if(String(activeProtocolConditionsId)===String(id)){activeProtocolConditionsId=null;protocolConditionsEditing=false}
@@ -1559,19 +1561,14 @@ function protocolNozzleColorViewMarkup(value){
  const info=identifyProtocolIsoNozzle(value);if(!info)return '';
  return '<div class="protocol-iso-nozzle-feedback"><span class="protocol-iso-nozzle-swatch" style="background:'+info.hex+'" aria-hidden="true"></span><strong>'+esc(info.name)+'</strong><span>· ISO '+info.code+'</span></div>';
 }
-function protocolPressureField(unit,label,value){
- const key=unit==='psi'?'pressurePsi':'pressure';
- return '<div class="field"><label for="protocol-condition-'+key+'">'+label+'</label><input id="protocol-condition-'+key+'" type="text" inputmode="decimal" value="'+esc(value??'')+'" placeholder="'+(unit==='psi'?'Ex.: 31,9':'Ex.: 2,2')+'" oninput="setProtocolPressure(&quot;'+unit+'&quot;,sanitizeNumericInput(this))"></div>';
-}
-function protocolPressureFieldsMarkup(){
- return protocolPressureField('bar','Pressão (bar)',protocolConditionsDraft.pressure)+protocolPressureField('psi','Pressão (psi)',protocolConditionsDraft.pressurePsi);
-}
 function protocolConditionsFormField(key,label,type='text',placeholder=''){
   const numeric=type==='number',inputType=numeric?'text':type,inputMode=numeric?' inputmode="decimal"':'';
   const handler=numeric?'sanitizeNumericInput(this)':'this.value',value=protocolConditionsDraft[key]??'';
   const nozzleFeedback=key==='nozzle'?'<div id="protocol-nozzle-color-feedback" class="protocol-iso-nozzle-feedback">'+protocolNozzleColorMarkup(value)+'</div>':'';
   const nozzleUpdate=key==='nozzle'?';updateProtocolNozzleColor()':'';
-  return '<div class="field"><label for="protocol-condition-'+key+'">'+label+'</label><input id="protocol-condition-'+key+'" type="'+inputType+'" value="'+esc(value)+'" placeholder="'+placeholder+'"'+inputMode+' oninput="setProtocolCondition(&quot;'+key+'&quot;,'+handler+')'+nozzleUpdate+'">'+nozzleFeedback+'</div>';
+  const pressureFeedback=key==='pressure'?'<div id="protocol-pressure-psi-feedback" class="protocol-pressure-conversion">'+protocolPressurePsiMarkup(value)+'</div>':'';
+  const pressureUpdate=key==='pressure'?';updateProtocolPressurePsi()':'';
+  return '<div class="field"><label for="protocol-condition-'+key+'">'+label+'</label><input id="protocol-condition-'+key+'" type="'+inputType+'" value="'+esc(value)+'" placeholder="'+placeholder+'"'+inputMode+' oninput="setProtocolCondition(&quot;'+key+'&quot;,'+handler+')'+nozzleUpdate+pressureUpdate+'">'+nozzleFeedback+pressureFeedback+'</div>';
 }
 function protocolConditionsFormSelect(key,label,values){
   return '<div class="field"><label for="protocol-condition-'+key+'">'+label+'</label><select id="protocol-condition-'+key+'" onchange="setProtocolCondition(&quot;'+key+'&quot;,this.value)"><option value="">Não informado</option>'+
@@ -1582,13 +1579,13 @@ function protocolConditionsReadViewMarkup(conditions){
   const sections=[
     ['Condições ambientais',['date','time','temperature','humidity','windSpeed','windDirection','cloudiness']],
     ['Cultura e alvo',['crop','cropStage','target','targetStage']],
-    ['Tecnologia de aplicação',['equipment','nozzle','nozzleHeight','pressure','pressurePsi','travelSpeed']],
+    ['Tecnologia de aplicação',['equipment','nozzle','nozzleHeight','pressure','travelSpeed']],
     ['Observações',['notes']]
   ];
   const content=sections.map(([title,keys])=>{
     const rows=keys.filter(k=>String(shown?.[k]??'').trim());if(!rows.length)return '';
     return '<div class="protocol-conditions-view-group"><div class="protocol-conditions-group-title">'+title+'</div><div class="protocol-conditions-view-grid">'+
-      rows.map(k=>'<div class="protocol-conditions-value"><span>'+applicationConditionLabels[k]+'</span><strong>'+esc(k==='date'?String(shown[k]).split('-').reverse().join('/'):shown[k])+'</strong>'+(k==='nozzle'?protocolNozzleColorViewMarkup(shown[k]):'')+'</div>').join('')+'</div></div>';
+      rows.map(k=>'<div class="protocol-conditions-value"><span>'+applicationConditionLabels[k]+'</span><strong>'+esc(protocolConditionDisplayValue(k,shown))+'</strong>'+(k==='nozzle'?protocolNozzleColorViewMarkup(shown[k]):'')+'</div>').join('')+'</div></div>';
   }).join('');
   return content||'<div class="protocol-conditions-empty">Nenhuma condição foi registrada neste protocolo.</div>';
 }
@@ -1608,7 +1605,7 @@ function protocolConditionsPanelMarkup(protocol){
     '</div></div>'+
     '<div class="protocol-conditions-form-group"><div class="protocol-conditions-group-title">Tecnologia de aplicação</div><div class="protocol-conditions-form-grid equipment-grid">'+
       protocolConditionsFormSelect('equipment','Equipamento',['Pulverizador pressurizado por CO₂','Câmara de pulverização (Spray Chamber)','Pulverizador costal manual','Pulverizador costal motorizado','Barra tratorizada','Pulverizador autopropelido','Outro'])+
-      protocolConditionsFormField('nozzle','Ponta de pulverização','text','Ex.: XR 110.02')+protocolConditionsFormField('nozzleHeight','Altura da ponta (cm)','number','Ex.: 50')+protocolPressureFieldsMarkup()+
+      protocolConditionsFormField('nozzle','Ponta de pulverização','text','Ex.: XR 110.02')+protocolConditionsFormField('nozzleHeight','Altura da ponta (cm)','number','Ex.: 50')+protocolConditionsFormField('pressure','Pressão (bar)','number','Ex.: 2,2')+
       protocolConditionsFormField('travelSpeed','Velocidade (km/h)','number','Ex.: 3,6')+
     '</div></div><div class="protocol-conditions-form-group"><div class="protocol-conditions-group-title">Observações</div>'+
       protocolConditionsFormField('notes','Anotações adicionais','text','Ex.: condições da área, horário sem vento forte')+
