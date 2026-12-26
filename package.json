@@ -12,7 +12,7 @@
     "build:stats": "node scripts/build-statistics.js",
     "prestart": "npm run build:stats",
     "pretest": "npm run build:stats",
-    "pre:dist": "npm run build:stats"
+    "predist": "npm run build:stats"
   },
   "dependencies": {
     "exceljs-community": "5.3.0",
