@@ -70,6 +70,7 @@ function showDataset() {
 }
 function acceptData(parsed, name, analysisHints = null) {
   dataset = { ...parsed, name: name || parsed.name || 'Dados importados', analysisHints: analysisHints || parsed.analysisHints || null, meta: parsed.meta || null };
+  if (!dataset.meta?.source || dataset.meta.source !== 'evaluation-sheet') $('back-to-evaluation')?.classList.add('hidden');
   lastResult = null;
   $('results').innerHTML = '<div class="results-empty">Dados carregados. Configure a análise e execute.</div>';
   $('result-subtitle').textContent = 'Aguardando análise';
