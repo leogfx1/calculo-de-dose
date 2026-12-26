@@ -6,7 +6,7 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node test.js",
+    "test": "node test.js && node statistics-test.js",
     "dist": "electron-builder --win portable --publish never",
     "android:prepare": "node scripts/prepare-android.js"
   },
@@ -14,7 +14,9 @@
     "exceljs-community": "5.3.0",
     "@capacitor/core": "^9.2.0",
     "@capacitor/filesystem": "^9.0.0",
-    "@capacitor/share": "^9.0.2"
+    "@capacitor/share": "^9.0.2",
+    "jstat": "^1.9.6",
+    "@stdlib/stats-base-dists-studentized-range": "^0.2.2"
   },
   "devDependencies": {
     "electron": "43.9.0",
@@ -37,7 +39,8 @@
       "assets/weedlab.ico",
       "assets/weedlab.svg",
       "assets/vassourinha-dashboard.webp",
-      "herbicide-database.js"
+      "herbicide-database.js",
+      "statistics-core.js"
     ],
     "win": {
       "target": "portable",
