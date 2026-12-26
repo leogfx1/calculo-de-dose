@@ -43,6 +43,33 @@ html,body{height:100%;min-height:100%;margin:0}body{background:transparent;color
 @media(max-width:620px){.analysis-tabs .mode{padding:9px 7px;font-size:9px}.stat-results-actions{gap:6px}.stat-results-actions .btn{padding:0 9px}.metric-grid{grid-template-columns:1fr 1fr}.row,.row.three,.mapping{grid-template-columns:1fr}}
 @media print{html,body{height:auto;overflow:visible;background:#fff!important}.layout{display:block!important;height:auto;overflow:visible;padding:0}.analysis-tabs,#input-screen{display:none!important}.stat-results-screen{position:static;display:flex!important;overflow:visible;padding:0;background:#fff;gap:0}.stat-results-header{display:block;margin-bottom:12px}.stat-results-actions{display:none!important}.stat-results-screen .results{overflow:visible;box-shadow:none;border:0}.stat-results-screen .result-block{padding:10px 0;break-inside:avoid}.chartbox{border:0;padding:0}.chart-actions{display:none!important}}
 
+
+.workflow-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.workflow-step{display:flex;align-items:center;gap:9px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--muted)}
+.workflow-step>span{width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:var(--surface2);color:var(--muted);font-size:10px;font-weight:800;flex:none}
+.workflow-step strong{display:block;font-size:10px;color:var(--text);font-weight:750}
+.workflow-step small{display:block;font-size:9px;color:var(--muted2);margin-top:2px}
+.workflow-step.active{border-color:var(--blue);background:var(--blueSoft)}
+.workflow-step.active>span{background:var(--blue);color:#fff}
+.workflow-step.done>span{background:var(--greenSoft);color:var(--green)}
+.data-card{margin-bottom:12px}
+.configuration-card{margin-bottom:10px}
+.configuration-card .cardhead{border-bottom:1px solid var(--line)}
+.configuration-card .cardbody{padding:16px 18px 18px}
+.configuration-heading{font-size:11px;font-weight:750;margin:16px 0 10px}
+.result-tabs{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:8px 12px;background:var(--surface2);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+.result-tab{border:1px solid transparent;border-radius:8px;padding:8px 12px;background:transparent;color:var(--muted);font:650 10px "Segoe UI Variable","Segoe UI",Arial,sans-serif;cursor:pointer}
+.result-tab:hover{background:var(--surface);color:var(--text)}
+.result-tab.active{background:var(--surface);border-color:var(--line);color:var(--blue);box-shadow:0 1px 2px rgba(20,40,70,.06)}
+.result-panel[hidden]{display:none!important}
+.result-panel .result-block{border-bottom:1px solid var(--line)}
+.result-panel .result-block:last-child{border-bottom:0}
+.stat-results-screen .results{overflow:hidden;display:flex;flex-direction:column}
+.stat-results-screen .result-panels{flex:1;min-height:0;overflow:auto;background:var(--surface)}
+.stat-results-screen .result-tabs{flex:none}
+@media(max-width:700px){.workflow-steps{gap:5px}.workflow-step{padding:8px 6px;gap:6px}.workflow-step>span{width:22px;height:22px}.workflow-step small{display:none}.result-tabs{gap:3px;padding:7px}.result-tab{padding:8px 9px;font-size:9px}}
+@media print{.result-tabs{display:none!important}.result-panel[hidden]{display:block!important}.result-panels{overflow:visible!important}.result-panel{display:block!important;break-inside:auto}}
+
 </style>
 </head>
 <body>
@@ -52,20 +79,29 @@ html,body{height:100%;min-height:100%;margin:0}body{background:transparent;color
 <button class="mode" data-mode="drc" onclick="setMode('drc')"><span class="ico">⌁</span>Regressão não linear</button>
 </nav>
 <section id="input-screen" class="input-screen">
+<div class="workflow-steps" aria-label="Etapas da análise">
+<div class="workflow-step active"><span>1</span><div><strong>Dados</strong><small>Importar ou colar</small></div></div>
+<div class="workflow-step"><span>2</span><div><strong>Configuração</strong><small>Definir as variáveis</small></div></div>
+<div class="workflow-step"><span>3</span><div><strong>Resultados</strong><small>Executar e interpretar</small></div></div>
+</div>
 <section class="card data-card">
-<div class="cardhead"><div><h2>Dados experimentais</h2><p>Importe uma planilha Excel/CSV ou cole a tabela abaixo.</p></div><span class="pill" id="dataset-status">Nenhum conjunto de dados carregado</span></div>
+<div class="cardhead"><div><h2>1. Conjunto de dados</h2><p>Carregue os dados do experimento. Cada linha deve representar uma observação.</p></div><span class="pill" id="dataset-status">Nenhum conjunto de dados carregado</span></div>
 <div class="cardbody">
 <div class="toolbar">
 <label class="file">↑ Importar Excel / CSV<input id="file-input" type="file" accept=".xlsx,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/tab-separated-values" onchange="loadFile(event)"></label>
 <button class="btn" type="button" onclick="parsePastedData()">Ler dados colados</button>
-<button class="btn" type="button" onclick="loadExample()">Exemplo</button>
+<button class="btn" type="button" onclick="loadExample()">Usar exemplo</button>
 <button class="btn" type="button" onclick="downloadData()">Exportar dados</button>
 </div>
-<div class="field"><label for="raw-data">Dados (cabeçalho na primeira linha)</label><textarea id="raw-data" spellcheck="false" placeholder="Tratamento;Bloco;Resposta&#10;T1;1;12,4&#10;T2;1;18,6&#10;T1;2;11,8&#10;T2;2;17,9"></textarea><div class="hint">Aceita .xlsx (primeira aba), .csv e .tsv. Também é possível colar diretamente do Excel.</div></div>
-<div id="import-message" class="hint" aria-live="polite">A tabela será validada antes de qualquer cálculo.</div>
+<div class="field"><label for="raw-data">Dados experimentais (cabeçalho na primeira linha)</label><textarea id="raw-data" spellcheck="false" placeholder="Tratamento;Controle_28_DAA_pct;Bloco&#10;Testemunha;1,0;1&#10;Herbicida X 0,25x;18,5;1&#10;Herbicida X 0,50x;53,0;1"></textarea><div class="hint">Compatível com Excel (.xlsx), CSV e TSV. Também pode colar diretamente uma tabela copiada do Excel. Use os nomes das variáveis nas colunas.</div></div>
+<div id="import-message" class="hint" aria-live="polite">Importe ou cole os dados para visualizar a prévia e configurar a análise.</div>
 <div class="preview-wrap" id="preview"><div class="empty">A prévia dos dados aparecerá aqui.</div></div>
-<div id="mapping-box" class="hidden"><div class="configuration-heading">Configuração da análise</div><div id="configuration"></div><div class="runbar"><button class="btn primary" type="button" onclick="runAnalysis()">Executar análise</button></div></div>
-</div></section></section>
+</div></section>
+<section id="mapping-box" class="card configuration-card hidden">
+<div class="cardhead"><div><h2>2. Configuração da análise</h2><p>Confirme o delineamento e indique quais colunas representam os fatores e a variável resposta.</p></div><span class="tag">Próxima etapa</span></div>
+<div class="cardbody"><div id="configuration"></div><div class="runbar"><button class="btn primary" type="button" onclick="runAnalysis()">Executar análise</button></div></div>
+</section>
+</section>
 <section id="results-screen" class="stat-results-screen hidden" aria-label="Resultados da análise">
 <div class="stat-results-header">
 <div class="eval-full-title"><div class="eval-full-title-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M7 15l4-4 3 2 5-7"/></svg></div><div><h1 id="result-page-title">Resultado da análise</h1><div id="result-page-subtitle" class="eval-full-sub"></div></div></div>
