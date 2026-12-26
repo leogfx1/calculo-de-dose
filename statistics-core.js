@@ -385,7 +385,10 @@ function fitDoseResponse(rows, options = {}) {
   if (maxY - minY <= EPS) throw new Error('A variável resposta não apresenta variação.');
   const medianDose = data.map(item => item.x).sort((a, b) => a - b)[Math.floor(data.length / 2)];
   const fixBottom = String(model).toUpperCase() === 'LL.3';
-  let params = fixBottom ? [1, 0, maxY, medianDose] : [1, minY, maxY, medianDose];
+  const lowDoseMean = mean(data.filter(item => item.x <= medianDose).map(item => item.y));
+  const highDoseMean = mean(data.filter(item => item.x > medianDose).map(item => item.y));
+  const initialSlope = lowDoseMean >= highDoseMean ? 1 : -1;
+  let params = fixBottom ? [initialSlope, maxY, medianDose] : [initialSlope, minY, maxY, medianDose];
   const predict = p => data.map(item => logistic4(item.x, fixBottom ? [p[0], 0, p[1], p[2]] : p));
   const sse = p => {
     const values = predict(p);
@@ -419,7 +422,10 @@ function fitDoseResponse(rows, options = {}) {
     const delta = solveLinear(normal, gradient);
     if (!delta) { lambda *= 10; continue; }
     const candidate = params.map((value, i) => value + delta[i]);
-    if (candidate[0] <= 0 || candidate[2] <= candidate[1] || candidate[3] <= 0) { lambda *= 10; continue; }
+    const invalidCandidate = fixBottom
+      ? (Math.abs(candidate[0]) < 1e-5 || candidate[1] <= 0 || candidate[2] <= 0)
+      : (Math.abs(candidate[0]) < 1e-5 || candidate[2] <= candidate[1] || candidate[3] <= 0);
+    if (invalidCandidate) { lambda *= 10; continue; }
     const candidateSse = sse(candidate);
     if (candidateSse < best) {
       params = candidate; best = candidateSse; lambda = Math.max(1e-9, lambda / 3);
