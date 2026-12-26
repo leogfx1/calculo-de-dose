@@ -2648,7 +2648,7 @@ function statisticsPage(){return '<div class="statistics-embed"><iframe id="stat
 function deliverPendingStatistics(){
   const frame=$('statistics-frame');
   if(!frame?.contentWindow||!pendingStatisticsPayload)return;
-  frame.contentWindow.postMessage({type:'weedlab:load-evaluation-dataset',payload:pendingStatisticsPayload},window.location.origin);
+  frame.contentWindow.postMessage({type:'weedlab:load-evaluation-dataset',payload:pendingStatisticsPayload},'*');
   pendingStatisticsPayload=null;
 }
 async function openStatisticsFromEvaluation(id){
