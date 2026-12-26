@@ -54,14 +54,14 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-vis
     </section>
     <div class="grid">
       <section class="card">
-        <div class="cardhead"><div><h2>1. Dados experimentais</h2><p>Importe um arquivo delimitado ou cole a tabela.</p></div><span class="tag">Entrada</span></div>
+        <div class="cardhead"><div><h2>1. Dados experimentais</h2><p>Importe uma planilha Excel/CSV ou cole a tabela.</p></div><span class="tag">Entrada</span></div>
         <div class="cardbody">
           <div class="toolbar">
-            <label class="file">↑ Importar CSV / TSV<input id="file-input" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values" onchange="loadFile(event)"></label>
+            <label class="file">↑ Importar Excel / CSV<input id="file-input" type="file" accept=".xlsx,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/tab-separated-values" onchange="loadFile(event)"></label>
             <button class="btn" type="button" onclick="parsePastedData()">Ler dados colados</button>
             <button class="btn" type="button" onclick="loadExample()">Exemplo</button>
           </div>
-          <div class="field"><label for="raw-data">Cole aqui os dados (cabeçalho na primeira linha)</label><textarea id="raw-data" spellcheck="false" placeholder="Tratamento;Bloco;Resposta&#10;T1;1;12,4&#10;T2;1;18,6&#10;T1;2;11,8&#10;T2;2;17,9"></textarea><div class="hint">Delimitadores aceitos: ponto e vírgula, vírgula ou tabulação. Use uma linha por observação.</div></div>
+          <div class="field"><label for="raw-data">Cole aqui os dados (cabeçalho na primeira linha)</label><textarea id="raw-data" spellcheck="false" placeholder="Tratamento;Bloco;Resposta&#10;T1;1;12,4&#10;T2;1;18,6&#10;T1;2;11,8&#10;T2;2;17,9"></textarea><div class="hint">Aceita .xlsx (primeira aba), .csv e .tsv. Também é possível colar diretamente do Excel.</div></div>
           <div id="import-message" class="hint" aria-live="polite">A tabela será validada antes de qualquer cálculo.</div>
           <div class="preview-wrap" id="preview"><div class="empty">A prévia dos dados aparecerá aqui.</div></div>
           <div id="mapping-box" class="hidden">
