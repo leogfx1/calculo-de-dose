@@ -438,7 +438,8 @@ function fitDoseResponse(rows, options = {}) {
   const mse = best / residualDf;
   const ed = percentage => {
     const proportion = percentage / 100;
-    return ed50 * Math.pow(proportion / (1 - proportion), 1 / slope);
+    const odds = slope > 0 ? proportion / (1 - proportion) : (1 - proportion) / proportion;
+    return ed50 * Math.pow(odds, 1 / slope);
   };
   const r2 = 1 - best / sumSquares(ys);
   const aic = data.length * Math.log(best / data.length) + 2 * dimension;
