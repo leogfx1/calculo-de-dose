@@ -6,15 +6,22 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node test.js",
+    "test": "node --check main.js && node --check core.js && node --check statistics-core.js && node --check statistics-app.js && node test.js && node statistics-test.js",
     "dist": "electron-builder --win portable --publish never",
-    "android:prepare": "node scripts/prepare-android.js"
+    "android:prepare": "node scripts/prepare-android.js",
+    "build:stats": "node scripts/build-statistics.js",
+    "prestart": "npm run build:stats",
+    "pretest": "npm run build:stats",
+    "predist": "npm run build:stats",
+    "build:web": "npm run build:stats && node scripts/build-web.js"
   },
   "dependencies": {
     "exceljs-community": "5.3.0",
     "@capacitor/core": "^9.2.0",
     "@capacitor/filesystem": "^9.0.0",
-    "@capacitor/share": "^9.0.2"
+    "@capacitor/share": "^9.0.2",
+    "jstat": "^1.9.6",
+    "@stdlib/stats-base-dists-studentized-range": "^0.2.2"
   },
   "devDependencies": {
     "electron": "43.9.0",
@@ -37,7 +44,12 @@
       "assets/weedlab.ico",
       "assets/weedlab.svg",
       "assets/vassourinha-dashboard.webp",
-      "herbicide-database.js"
+      "herbicide-database.js",
+      "statistics-core.js",
+      "statistics.bundle.js",
+      "statistics.html",
+      "statistics-app.js",
+      "exceljs.bundle.js"
     ],
     "win": {
       "target": "portable",

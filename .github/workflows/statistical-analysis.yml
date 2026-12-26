@@ -1,0 +1,32 @@
+name: Validate statistical analysis module
+
+on:
+  push:
+    branches:
+      - feature/statistical-analysis-web
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  statistical-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Run application and statistics tests
+        run: npm test
+      - name: Build Vercel web output
+        run: npm run build:web
+      - name: Verify static files
+        run: |
+          test -s dist/index.html
+          test -s dist/statistics-app.js
+          test -s dist/statistics.bundle.js
+          test -s dist/exceljs.bundle.js

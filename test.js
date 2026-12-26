@@ -345,7 +345,7 @@ assert(dashboardHomeTileOrder.every((pos, i) => pos >= 0 && (i === 0 || pos > da
 assert(dashboardHomeMarkup.includes('Ferramentas de apoio') && dashboardHomeMarkup.includes('Conversor de dose') && dashboardHomeMarkup.includes('Produtos cadastrados'), 'O conversor e os produtos devem aparecer separados como ferramentas de apoio.');
 assert(html.includes('function homeRecentItems()') && dashboardHomeMarkup.includes('Trabalhos recentes') && html.includes('function openHomeRecent(type,id)'), 'O dashboard deve listar e permitir abrir os trabalhos recentes.');
 assert(html.includes('home-recent-item') && dashboardHomeMarkup.includes('Trabalhos recentes') && !dashboardHomeMarkup.includes('Dica de uso'), 'O dashboard deve exibir os trabalhos recentes sem a faixa Dica de uso.');
-assert(html.includes("k==='products'?") && html.includes('class="nav-divider"') && html.includes('aria-hidden="true"'), 'O menu lateral deve separar as ferramentas dos acessos de gestão.');
+assert(html.includes("['products','statistics'].includes(k)") && html.includes('class="nav-divider"') && html.includes('aria-hidden="true"'), 'O menu lateral deve separar as ferramentas dos acessos de gestão.');
 assert(html.includes('.nav-divider{height:1px') && html.includes('.home-primary-tools{grid-template-columns:repeat(3,minmax(0,1fr))'), 'O dashboard deve manter a divisória lateral e a grade de três ferramentas principais.');
 const curvePageStart = html.indexOf('function curvePage()');
 const curvePageEnd = html.indexOf('\nconst evaluationVariables', curvePageStart);
@@ -849,6 +849,65 @@ const evaluationForAgroR = {
     }
   }
 };
+// A ficha de avaliação pode alimentar a análise estatística sem exportar e reimportar XLSX.
+const statisticsFromFactorialSheet = c.buildEvaluationStatisticsDataset(
+  evaluationForAgroR, 'control', 'p7'
+);
+assert.deepStrictEqual(statisticsFromFactorialSheet.headers, [
+  'Tratamento', 'Fator 1 · Herbicida', 'Fator 2 · Dose', 'Bloco', 'Resposta'
+]);
+assert.strictEqual(statisticsFromFactorialSheet.rows.length, 4);
+assert.deepStrictEqual(statisticsFromFactorialSheet.analysisHints, {
+  treatmentColumn: 'Tratamento',
+  responseColumn: 'Resposta',
+  blockColumn: 'Bloco',
+  design: 'DBC',
+  posthoc: 'Tukey',
+  alpha: 0.05,
+});
+assert.strictEqual(statisticsFromFactorialSheet.rows[0].Resposta, 80);
+assert.strictEqual(statisticsFromFactorialSheet.rows[0].Bloco, '1');
+assert.strictEqual(statisticsFromFactorialSheet.rows[3].Resposta, 95);
+assert.strictEqual(statisticsFromFactorialSheet.meta.variableName, 'Controle de plantas daninhas');
+assert.strictEqual(statisticsFromFactorialSheet.meta.periodLabel, '7 DAA');
+assert.strictEqual(statisticsFromFactorialSheet.meta.factorial, true);
+assert.match(statisticsFromFactorialSheet.meta.factorialWarning, /ANOVA fatorial/);
+
+const statisticsDicFixture = {
+  ...evaluationForAgroR,
+  design: 'DIC',
+  factorial: null,
+  treatments: [{ id: 't1', treatment: 'Testemunha' }, { id: 't2', treatment: 'Herbicida' }],
+  data: { control: { p7: { t1: ['0', '0'], t2: ['80', '85'] } } },
+};
+const statisticsFromDicSheet = c.buildEvaluationStatisticsDataset(
+  statisticsDicFixture, 'control', 'p7'
+);
+assert.deepStrictEqual(statisticsFromDicSheet.headers, ['Tratamento', 'Resposta']);
+assert.strictEqual(statisticsFromDicSheet.rows.length, 4);
+assert.strictEqual(statisticsFromDicSheet.analysisHints.design, 'DIC');
+assert.strictEqual(statisticsFromDicSheet.analysisHints.blockColumn, '');
+assert.strictEqual(statisticsFromDicSheet.rows[0].Resposta, 0);
+
+const incompleteStatisticsFixture = {
+  ...statisticsDicFixture,
+  data: { control: { p7: { t1: ['0', ''], t2: ['80', '85'] } } },
+};
+assert.throws(
+  () => c.buildEvaluationStatisticsDataset(incompleteStatisticsFixture, 'control', 'p7'),
+  /Dados incompletos/
+);
+assert.throws(() => c.buildEvaluationStatisticsDataset(evaluationForAgroR, 'control', 'p99'), /época/);
+assert.throws(() => c.buildEvaluationStatisticsDataset(evaluationForAgroR, 'unknown', 'p7'), /variável/);
+const percentageOutOfRangeFixture = {
+  ...statisticsDicFixture,
+  data: { control: { p7: { t1: ['101', '85'], t2: ['90', '95'] } } },
+};
+assert.throws(
+  () => c.buildEvaluationStatisticsDataset(percentageOutOfRangeFixture, 'control', 'p7'),
+  /0 e 100/
+);
+
 // Validação da ficha: percentuais em 0–100, demais medidas não negativas e respostas numéricas completas.
 const validationFixture = {
   repetitions: 2,

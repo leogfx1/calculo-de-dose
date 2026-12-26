@@ -190,6 +190,12 @@ const actions = {
     sheet.updatedAt = core.now();
     return 'Avaliação salva.';
   },
+  evaluationStatisticsDataset(d, out) {
+    const sheet = db.evaluationSheets.find(item => item.id === d.id);
+    if (!sheet) throw new Error('Ficha de avaliação não encontrada.');
+    out.statisticsDataset = core.buildEvaluationStatisticsDataset(sheet, d.variableId, d.periodId);
+    return 'Dados da ficha preparados para análise estatística.';
+  },
   deleteEvaluation(d) {
     db.evaluationSheets = db.evaluationSheets.filter(item => item.id !== d.id);
     return 'Ficha de avaliação excluída.';

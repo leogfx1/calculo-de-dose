@@ -476,6 +476,105 @@ function validateEvaluationData(sheet) {
   return true;
 }
 
+function buildEvaluationStatisticsDataset(sheet, variableId, periodId) {
+  if (!sheet || !Array.isArray(sheet.treatments) || !sheet.treatments.length)
+    throw new Error('Ficha de avaliação inválida ou sem tratamentos.');
+  const variable = evaluationVariableMetadata[variableId];
+  if (!variable) throw new Error('Selecione uma variável de avaliação válida.');
+  const period = (sheet.periods || []).find(item => item.id === periodId);
+  if (!period) throw new Error('A época de avaliação selecionada não existe nesta ficha.');
+  const design = String(sheet.design || 'DIC').toUpperCase();
+  if (!['DIC', 'DBC'].includes(design)) throw new Error('O delineamento da ficha deve ser DIC ou DBC.');
+  const isDbc = design === 'DBC';
+  const factors = Array.isArray(sheet.factorial?.factors) ? sheet.factorial.factors : [];
+  const treatmentColumn = 'Tratamento';
+  const responseColumn = 'Resposta';
+  const blockColumn = 'Bloco';
+  const factorColumns = factors.map((factor, index) => {
+    const name = str(factor.name) || 'Fator ' + (index + 1);
+    return 'Fator ' + (index + 1) + ' · ' + name;
+  });
+  const headers = [treatmentColumn, ...factorColumns];
+  if (isDbc) headers.push(blockColumn);
+  headers.push(responseColumn);
+  const rows = [];
+  const treatmentMap = sheet.data?.[variableId]?.[periodId] || {};
+  const reps = Number(sheet.repetitions);
+  if (!Number.isInteger(reps) || reps < 1)
+    throw new Error('Número de repetições inválido na ficha de avaliação.');
+  for (let treatmentIndex = 0; treatmentIndex < sheet.treatments.length; treatmentIndex++) {
+    const treatment = sheet.treatments[treatmentIndex];
+    const treatmentLabel = str(treatment.treatment) || 'T' + (treatmentIndex + 1);
+    const factorValues = factors.map((factor, index) => {
+      const value = treatment.factorLevels?.['fator_' + (index + 1)];
+      if (value === null || value === undefined || str(value) === '')
+        throw new Error('O tratamento "' + treatmentLabel + '" não possui nível atribuído ao fator "' + str(factor.name) + '".');
+      return String(value);
+    });
+    const values = treatmentMap[treatment.id] || [];
+    for (let repetitionIndex = 0; repetitionIndex < reps; repetitionIndex++) {
+      const raw = values[repetitionIndex];
+      if (raw === null || raw === undefined || str(raw) === '')
+        throw new Error('Dados incompletos em ' + variable.name + ' (' + String(period.day) + ' ' +
+          String(period.reference || sheet.reference || '') + '), tratamento ' + treatmentLabel +
+          ', repetição ' + (repetitionIndex + 1) + '.');
+      if (/[,.]$/.test(str(raw)))
+        throw new Error('Valor incompleto em ' + variable.name + ', tratamento ' + treatmentLabel +
+          ', repetição ' + (repetitionIndex + 1) + '. Termine o número antes de analisar.');
+      const value = parseNumber(raw);
+      if (value < 0)
+        throw new Error('Valor negativo em ' + variable.name + ', tratamento ' + treatmentLabel +
+          ', repetição ' + (repetitionIndex + 1) + '.');
+      if (evaluationPercentageVariables.has(variableId) && value > 100)
+        throw new Error(variable.name + ' aceita valores entre 0 e 100. Verifique o tratamento ' + treatmentLabel + '.');
+      const row = {
+        [treatmentColumn]: treatmentLabel,
+        [responseColumn]: value,
+      };
+      factorColumns.forEach((column, index) => { row[column] = factorValues[index]; });
+      if (isDbc) row[blockColumn] = String(repetitionIndex + 1);
+      rows.push(row);
+    }
+  }
+  const reference = String(period.reference || sheet.reference || 'DAA');
+  const periodLabel = String(period.day) + ' ' + (reference === 'Outro' ? 'dias' : reference);
+  const factorialWarning = factors.length
+    ? 'Esta ficha é fatorial. A análise de uma via agrupa as combinações como tratamentos; os fatores foram preservados na planilha, mas os efeitos principais e as interações exigem ANOVA fatorial, ainda não disponível nesta etapa.'
+    : '';
+  return {
+    headers,
+    rows,
+    delimiter: 'internal',
+    name: sheet.title || 'Ficha de avaliação',
+    analysisHints: {
+      treatmentColumn,
+      responseColumn,
+      blockColumn: isDbc ? blockColumn : '',
+      design: isDbc ? 'DBC' : 'DIC',
+      posthoc: 'Tukey',
+      alpha: 0.05,
+    },
+    meta: {
+      source: 'evaluation-sheet',
+      sheetId: String(sheet.id || ''),
+      sheetTitle: String(sheet.title || 'Ficha de avaliação'),
+      species: String(sheet.species || ''),
+      crop: String(sheet.crop || ''),
+      design: isDbc ? 'DBC' : 'DIC',
+      variableId,
+      variableName: variable.name,
+      unit: variable.unit,
+      periodId: period.id,
+      periodLabel,
+      repetitions: reps,
+      treatmentCount: sheet.treatments.length,
+      factorial: factors.length > 0,
+      factors: factors.map((factor, index) => ({ name: str(factor.name), column: factorColumns[index] })),
+      factorialWarning,
+    },
+  };
+}
+
 async function exportEvaluationR(sheet, file) {
   if (!sheet || !Array.isArray(sheet.treatments) || !sheet.treatments.length)
     throw new Error('Ficha de avaliação inválida ou sem tratamentos.');
@@ -673,6 +772,6 @@ function read(file) {
   return normalized;
 }
 
-const WeedLabCore = { formulations, aliases, makeId, now, parseNumber, fmt, state, validateEvaluationData, validateProduct, assertUniqueTreatmentName, treatment, createProtocol, createCurveProtocol, curveProtocolEvaluationTreatments, convert, exportXlsx, exportCurveXlsx, exportEvaluationR, read };
+const WeedLabCore = { formulations, aliases, makeId, now, parseNumber, fmt, state, validateEvaluationData, buildEvaluationStatisticsDataset, validateProduct, assertUniqueTreatmentName, treatment, createProtocol, createCurveProtocol, curveProtocolEvaluationTreatments, convert, exportXlsx, exportCurveXlsx, exportEvaluationR, read };
 if (typeof module !== 'undefined' && module.exports) module.exports = WeedLabCore;
 if (typeof window !== 'undefined') window.WeedLabCore = WeedLabCore;
