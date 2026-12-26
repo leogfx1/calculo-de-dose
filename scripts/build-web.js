@@ -11,7 +11,6 @@ fs.mkdirSync(output, { recursive: true });
 
 const files = [
   'index.html',
-  'core.js',
   'web-api.js',
   'herbicide-database.js',
   'statistics.html',
@@ -32,6 +31,15 @@ for (const relative of files) {
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.copyFileSync(source, target);
 }
+
+// No Electron, core.js é carregado como módulo CommonJS. Na Web, ele precisa
+// ficar isolado para que suas constantes não colidam com as variáveis do index.
+const coreSource = fs.readFileSync(path.join(root, 'core.js'), 'utf8');
+fs.writeFileSync(
+  path.join(output, 'core-web.js'),
+  '(function WeedLabCoreScope(){\n' + coreSource + '\n})();\n',
+  'utf8'
+);
 
 console.log('Build Web completo do WeedLab concluído em ./dist');
 console.log('Incluídos: aplicativo principal, armazenamento local no navegador e ferramenta de análise estatística.');
