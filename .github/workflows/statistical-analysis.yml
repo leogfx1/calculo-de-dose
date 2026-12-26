@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/statistical-analysis-web
+      - feature/full-web-app-with-statistics
   pull_request:
     branches:
       - main
