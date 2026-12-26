@@ -210,7 +210,27 @@ function table(headers, rows) {
   return '<div class="preview-wrap"><table><thead><tr>' + headers.map(h => '<th>' + h + '</th>').join('') +
     '</tr></thead><tbody>' + rows.map(row => '<tr>' + row.map(value => '<td>' + value + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
 }
-function svgMeanChart(result) {
+function compactLetters(treatments, comparisons) {
+  const significantPairs = new Set(comparisons.filter(item => item.significant)
+    .map(item => [item.first, item.second].sort().join('|')));
+  const groups = [];
+  treatments.slice().sort((a, b) => b.mean - a.mean).forEach(item => {
+    let assigned = false;
+    groups.forEach(group => {
+      const conflict = group.some(other => significantPairs.has([item.treatment, other.treatment].sort().join('|')));
+      if (!conflict) { group.push(item); assigned = true; }
+    });
+    if (!assigned) groups.push([item]);
+  });
+  const alphabet = 'abcdefghijklmnopqrstuvwxyz';
+  return Object.fromEntries(treatments.map(item => {
+    const letters = groups.map((group, index) => group.includes(item)
+      ? (index < alphabet.length ? alphabet[index] : 'a' + (index + 1))
+      : null).filter(Boolean);
+    return [item.treatment, letters.join('') || '—'];
+  }));
+}
+function svgMeanChart(result, letters = {}) {
   const width = 720, height = 350, left = 58, right = 20, top = 25, bottom = 80;
   const plotW = width - left - right, plotH = height - top - bottom;
   const values = result.treatments.flatMap(item => [item.mean, ...item.values]);
@@ -230,12 +250,15 @@ function svgMeanChart(result) {
     });
     svg += '<line x1="' + (cx-12) + '" x2="' + (cx+12) + '" y1="' + y(item.mean) + '" y2="' + y(item.mean) + '" stroke="#1d5e9d" stroke-width="3"/>';
     svg += '<circle class="avg" cx="' + cx + '" cy="' + y(item.mean) + '" r="6"/>';
+    if (letters[item.treatment]) svg += '<text x="' + cx + '" y="' + (y(item.mean)-13) + '" text-anchor="middle" font-size="10" font-weight="700">' + esc(letters[item.treatment]) + '</text>';
     svg += '<text x="' + cx + '" y="' + (height-bottom+18) + '" text-anchor="middle" font-size="10">' + esc(item.treatment).slice(0,18) + '</text>';
   });
   svg += '<text transform="translate(17 ' + (top+plotH/2) + ') rotate(-90)" text-anchor="middle" font-size="11">Resposta</text><text x="' + (left+plotW/2) + '" y="' + (height-14) + '" text-anchor="middle" font-size="11">Tratamentos</text></svg>';
   return svg;
 }
 function renderAnova(result, posthoc) {
+  const letters = posthoc ? compactLetters(result.treatments, posthoc.comparisons) : {};
+  const significanceAlpha = Number(result.alpha || 0.05);
   const terms = result.table.map(item => [
     esc(item.source), item.df, fmt(item.ss, 4), fmt(item.ms, 4), item.f === null ? '—' : fmt(item.f, 3), pFmt(item.p),
   ]);
@@ -248,8 +271,8 @@ function renderAnova(result, posthoc) {
     table(['Fonte de variação', 'GL', 'SQ', 'QM', 'F', 'Valor-p'], terms) +
     '<div class="chart-caption">SQ: soma de quadrados; QM: quadrado médio; GL: graus de liberdade.</div></div>';
   html += '<div class="result-block"><h3 class="result-title">Estatística descritiva por tratamento</h3>' +
-    table(['Tratamento', 'n', 'Média', 'DP', 'EP'], result.treatments.map(t => [esc(t.treatment), t.n, fmt(t.mean, 4), fmt(t.sd, 4), fmt(t.se, 4)])) + '</div>';
-  html += '<div class="result-block"><h3 class="result-title">Distribuição das observações</h3><div class="chartbox" id="result-chart">' + svgMeanChart(result) + '</div><div class="chart-caption">Pontos: observações individuais. Traço azul: média de cada tratamento. Os pontos são exibidos sem ocultar a distribuição.</div></div>';
+    table(['Tratamento', 'n', 'Média', 'DP', 'EP', ...(posthoc ? ['Grupo'] : [])], result.treatments.map(t => [esc(t.treatment), t.n, fmt(t.mean, 4), fmt(t.sd, 4), fmt(t.se, 4), ...(posthoc ? [esc(letters[t.treatment])] : [])])) + '</div>';
+  html += '<div class="result-block"><h3 class="result-title">Distribuição das observações</h3><div class="chartbox" id="result-chart">' + svgMeanChart(result, letters) + '</div><div class="chart-caption">Pontos: observações individuais. Traço azul: média de cada tratamento. Os pontos são exibidos sem ocultar a distribuição.</div></div>';
   if (posthoc) {
     html += '<div class="result-block"><h3 class="result-title">Comparações múltiplas · ' + esc(posthoc.method) + '</h3>' +
       table(['Tratamento 1', 'Tratamento 2', 'Diferença', 'Estatística', 'p ajustado', 'Resultado'], posthoc.comparisons.map(c => [
@@ -259,9 +282,9 @@ function renderAnova(result, posthoc) {
   }
   if (result.diagnostics.warning) html += '<div class="result-block"><div class="warning">' + esc(result.diagnostics.warning) + '</div></div>';
   html += '<div class="result-block"><h3 class="result-title">Interpretação automática</h3><div class="note">' +
-    (result.table[0].p < 0.05
+    (result.table[0].p < significanceAlpha
       ? 'Foi detectado efeito significativo de tratamentos (F(' + result.table[0].df + ', ' + result._internal.dfError + ') = ' + fmt(result.table[0].f, 3) + '; p ' + pFmt(result.table[0].p) + '). A comparação de médias deve ser interpretada conforme o procedimento selecionado.'
-      : 'Não foi detectada diferença estatística entre as médias dos tratamentos ao nível de 5% (F(' + result.table[0].df + ', ' + result._internal.dfError + ') = ' + fmt(result.table[0].f, 3) + '; p = ' + pFmt(result.table[0].p) + ').') +
+      : 'Não foi detectada diferença estatística entre as médias dos tratamentos ao nível de ' + fmt(significanceAlpha * 100, 1) + '% (F(' + result.table[0].df + ', ' + result._internal.dfError + ') = ' + fmt(result.table[0].f, 3) + '; p = ' + pFmt(result.table[0].p) + ').') +
     ' A interpretação pressupõe que o delineamento e as pressuposições do modelo sejam adequados; os diagnósticos dos resíduos ainda devem ser verificados.</div></div>';
   return html;
 }
@@ -398,6 +421,7 @@ function runAnalysis() {
       });
       const method = $('stat-posthoc').value;
       const alpha = Number($('stat-alpha').value);
+      result.alpha = alpha;
       if (result.table[0].p < alpha && method === 'Tukey') posthoc = stats.tukey(result, alpha);
       if (result.table[0].p < alpha && method === 'Duncan') posthoc = stats.duncan(result, alpha);
       html = renderAnova(result, posthoc);
