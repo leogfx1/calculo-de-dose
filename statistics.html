@@ -41,15 +41,12 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-vis
 <div class="layout">
   <nav class="side" aria-label="Tipos de análise">
     <div class="side-label">ANÁLISES</div>
-    <button class="mode active" data-mode="anova" onclick="setMode('anova')"><span class="ico">▥</span>ANOVA e médias</button>
-    <button class="mode" data-mode="correlation" onclick="setMode('correlation')"><span class="ico">↗</span>Correlação</button>
-    <button class="mode" data-mode="chi" onclick="setMode('chi')"><span class="ico">χ²</span>Qui-quadrado</button>
-    <button class="mode" data-mode="pca" onclick="setMode('pca')"><span class="ico">◉</span>PCA</button>
-    <button class="mode" data-mode="drc" onclick="setMode('drc')"><span class="ico">⌁</span>Dose-resposta</button>
+    <button class="mode active" data-mode="anova" onclick="setMode('anova')"><span class="ico">▥</span>ANOVA</button>
+    <button class="mode" data-mode="drc" onclick="setMode('drc')"><span class="ico">⌁</span>Regressão não linear</button>
   </nav>
   <main class="content">
     <section class="heading">
-      <div><div class="eyebrow">WEEDLAB · FERRAMENTAS CIENTÍFICAS</div><h1 id="page-title">ANOVA e comparação de médias</h1><p id="page-desc">Importe seus dados, confira as colunas e configure o delineamento experimental.</p></div>
+      <div><div class="eyebrow">WEEDLAB · FERRAMENTAS CIENTÍFICAS</div><h1 id="page-title">ANOVA</h1><p id="page-desc">Importe seus dados, confira as colunas e configure o delineamento experimental.</p></div>
       <span class="pill" id="dataset-status">Nenhum conjunto de dados carregado</span>
     </section>
     <div class="grid">
