@@ -839,8 +839,15 @@ assert.strictEqual(statisticsFromFactorialSheet.meta.periodLabel, '7 DAA');
 assert.strictEqual(statisticsFromFactorialSheet.meta.factorial, true);
 assert.match(statisticsFromFactorialSheet.meta.factorialWarning, /ANOVA fatorial/);
 
+const statisticsDicFixture = {
+  ...evaluationForAgroR,
+  design: 'DIC',
+  factorial: null,
+  treatments: [{ id: 't1', treatment: 'Testemunha' }, { id: 't2', treatment: 'Herbicida' }],
+  data: { control: { p7: { t1: ['0', '0'], t2: ['80', '85'] } } },
+};
 const statisticsFromDicSheet = c.buildEvaluationStatisticsDataset(
-  { ...dbcSimple, design: 'DIC' }, 'control', 'p7'
+  statisticsDicFixture, 'control', 'p7'
 );
 assert.deepStrictEqual(statisticsFromDicSheet.headers, ['Tratamento', 'Resposta']);
 assert.strictEqual(statisticsFromDicSheet.rows.length, 4);
@@ -850,7 +857,7 @@ assert.strictEqual(statisticsFromDicSheet.rows[0].Resposta, 0);
 
 assert.throws(
   () => c.buildEvaluationStatisticsDataset(
-    { ...dbcSimple, data: { control: { p7: { t1: ['0', ''], t2: ['80', '85'] } } } },
+    { ...statisticsDicFixture, data: { control: { p7: { t1: ['0', ''], t2: ['80', '85'] } } } ,
     'control', 'p7'
   ),
   /Dados incompletos/
@@ -859,7 +866,7 @@ assert.throws(() => c.buildEvaluationStatisticsDataset(evaluationForAgroR, 'cont
 assert.throws(() => c.buildEvaluationStatisticsDataset(evaluationForAgroR, 'unknown', 'p7'), /variável/);
 assert.throws(
   () => c.buildEvaluationStatisticsDataset(
-    { ...dbcSimple, data: { control: { p7: { t1: ['101', '85'], t2: ['90', '95'] } } } },
+    { ...statisticsDicFixture, data: { control: { p7: { t1: ['101', '85'], t2: ['90', '95'] } } } ,
     'control', 'p7'
   ),
   /0 e 100/
