@@ -483,7 +483,9 @@ function buildEvaluationStatisticsDataset(sheet, variableId, periodId) {
   if (!variable) throw new Error('Selecione uma variável de avaliação válida.');
   const period = (sheet.periods || []).find(item => item.id === periodId);
   if (!period) throw new Error('A época de avaliação selecionada não existe nesta ficha.');
-  const isDbc = String(sheet.design || '').toUpperCase() === 'DBC';
+  const design = String(sheet.design || 'DIC').toUpperCase();
+  if (!['DIC', 'DBC'].includes(design)) throw new Error('O delineamento da ficha deve ser DIC ou DBC.');
+  const isDbc = design === 'DBC';
   const factors = Array.isArray(sheet.factorial?.factors) ? sheet.factorial.factors : [];
   const treatmentColumn = 'Tratamento';
   const responseColumn = 'Resposta';
