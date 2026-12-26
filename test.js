@@ -815,6 +815,56 @@ assert.strictEqual(restoredEvaluations.evaluationSheets.length, 1);
 assert.strictEqual(restoredEvaluations.evaluationSheets[0].protocolId, 'pr1');
 assert.strictEqual(restoredEvaluations.evaluationSheets[0].protocolName, 'Protocolo A');
 assert.deepStrictEqual(restoredEvaluations.evaluationSheets[0].data.control.p7.t1, ['80', '85']);
+// A ficha de avaliação pode alimentar a análise estatística sem exportar e reimportar XLSX.
+const statisticsFromFactorialSheet = c.buildEvaluationStatisticsDataset(
+  evaluationForAgroR, 'control', 'p7'
+);
+assert.deepStrictEqual(statisticsFromFactorialSheet.headers, [
+  'Tratamento', 'Fator 1 · Herbicida', 'Fator 2 · Dose', 'Bloco', 'Resposta'
+]);
+assert.strictEqual(statisticsFromFactorialSheet.rows.length, 4);
+assert.deepStrictEqual(statisticsFromFactorialSheet.analysisHints, {
+  treatmentColumn: 'Tratamento',
+  responseColumn: 'Resposta',
+  blockColumn: 'Bloco',
+  design: 'DBC',
+  posthoc: 'Tukey',
+  alpha: 0.05,
+});
+assert.strictEqual(statisticsFromFactorialSheet.rows[0].Resposta, 80);
+assert.strictEqual(statisticsFromFactorialSheet.rows[0].Bloco, '1');
+assert.strictEqual(statisticsFromFactorialSheet.rows[3].Resposta, 95);
+assert.strictEqual(statisticsFromFactorialSheet.meta.variableName, 'Controle de plantas daninhas');
+assert.strictEqual(statisticsFromFactorialSheet.meta.periodLabel, '7 DAA');
+assert.strictEqual(statisticsFromFactorialSheet.meta.factorial, true);
+assert.match(statisticsFromFactorialSheet.meta.factorialWarning, /ANOVA fatorial/);
+
+const statisticsFromDicSheet = c.buildEvaluationStatisticsDataset(
+  { ...dbcSimple, design: 'DIC' }, 'control', 'p7'
+);
+assert.deepStrictEqual(statisticsFromDicSheet.headers, ['Tratamento', 'Resposta']);
+assert.strictEqual(statisticsFromDicSheet.rows.length, 4);
+assert.strictEqual(statisticsFromDicSheet.analysisHints.design, 'DIC');
+assert.strictEqual(statisticsFromDicSheet.analysisHints.blockColumn, '');
+assert.strictEqual(statisticsFromDicSheet.rows[0].Resposta, 0);
+
+assert.throws(
+  () => c.buildEvaluationStatisticsDataset(
+    { ...dbcSimple, data: { control: { p7: { t1: ['0', ''], t2: ['80', '85'] } } } },
+    'control', 'p7'
+  ),
+  /Dados incompletos/
+);
+assert.throws(() => c.buildEvaluationStatisticsDataset(evaluationForAgroR, 'control', 'p99'), /época/);
+assert.throws(() => c.buildEvaluationStatisticsDataset(evaluationForAgroR, 'unknown', 'p7'), /variável/);
+assert.throws(
+  () => c.buildEvaluationStatisticsDataset(
+    { ...dbcSimple, data: { control: { p7: { t1: ['101', '85'], t2: ['90', '95'] } } } },
+    'control', 'p7'
+  ),
+  /0 e 100/
+);
+
 // Exportação de fichas no formato de colunas esperado pelo AgroR Shiny App.
 const evaluationForAgroR = {
   id: 'eval-agror-1',
