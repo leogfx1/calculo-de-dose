@@ -103,72 +103,117 @@ function excelCellValue(value) {
   }
   return value;
 }
-async function normalizeXlsxNamespaces(arrayBuffer) {
-  if (!window.JSZip?.loadAsync) {
-    throw new Error('O componente de compatibilidade do Excel não foi carregado. Atualize o WeedLab e recarregue a página.');
+function xmlElements(root, localName) {
+  return Array.from(root.getElementsByTagNameNS('*', localName));
+}
+function parseWorkbookXml(xml, label) {
+  const document = new DOMParser().parseFromString(xml, 'application/xml');
+  if (document.getElementsByTagName('parsererror').length) {
+    throw new Error('Não foi possível interpretar a estrutura XML de ' + label + '.');
   }
-  const zip = await window.JSZip.loadAsync(arrayBuffer);
-  const xmlPaths = Object.keys(zip.files).filter(path =>
-    path.startsWith('xl/') && path.toLowerCase().endsWith('.xml') && !zip.files[path].dir
-  );
-  const mainNamespace = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
-  let changed = false;
-
-  for (const path of xmlPaths) {
-    const entry = zip.file(path);
-    if (!entry) continue;
-    let xml = await entry.async('string');
-    const uriIndex = xml.indexOf(mainNamespace);
-    if (uriIndex < 0) continue;
-
-    const attrStart = xml.lastIndexOf('xmlns:', uriIndex);
-    const equalsIndex = xml.indexOf('=', attrStart);
-    if (attrStart < 0 || equalsIndex < 0 || equalsIndex > uriIndex) continue;
-
-    const prefix = xml.slice(attrStart + 6, equalsIndex);
-    const quote = xml[equalsIndex + 1];
-    if (!/^[A-Za-z_][A-Za-z0-9_.-]*$/.test(prefix) || (quote !== '"' && quote !== "'")) continue;
-
-    const openingTag = '<' + prefix + ':';
-    const closingTag = '</' + prefix + ':';
-    if (!xml.includes(openingTag) && !xml.includes(closingTag)) continue;
-
-    const tagPrefix = new RegExp('<(/?)' + prefix + ':', 'g');
-    xml = xml.replace(tagPrefix, '<$1');
-    const declaration = 'xmlns:' + prefix + '=' + quote + mainNamespace + quote;
-    xml = xml.replace(declaration, 'xmlns=' + quote + mainNamespace + quote);
-    zip.file(path, xml);
-    changed = true;
+  return document;
+}
+function resolveWorkbookRelationship(target) {
+  const value = String(target || '').replace(/\\\\/g, '/');
+  const parts = value.startsWith('/') ? [] : ['xl'];
+  for (const part of value.split('/')) {
+    if (!part || part === '.') continue;
+    if (part === '..') parts.pop();
+    else parts.push(part);
   }
-
-  return changed
-    ? zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' })
-    : arrayBuffer;
+  return parts.join('/');
+}
+function xlsxColumnIndex(reference) {
+  const letters = String(reference || '').match(/^[A-Z]+/i)?.[0]?.toUpperCase();
+  if (!letters) return -1;
+  let result = 0;
+  for (const letter of letters) result = result * 26 + letter.charCodeAt(0) - 64;
+  return result - 1;
 }
 async function parseXlsx(file) {
-  if (!window.ExcelJS?.Workbook) throw new Error('O leitor de Excel não foi carregado. Recompile o aplicativo e tente novamente.');
-  const workbook = new window.ExcelJS.Workbook();
-  const originalBuffer = await file.arrayBuffer();
-  const compatibleBuffer = await normalizeXlsxNamespaces(originalBuffer);
-  await workbook.xlsx.load(compatibleBuffer);
-  const worksheet = workbook.worksheets[0];
-  if (!worksheet) throw new Error('A pasta de trabalho não possui planilhas.');
-  let headerValues = null;
-  const body = [];
-  worksheet.eachRow({ includeEmpty: false }, row => {
-    const values = Array.from({ length: row.cellCount }, (_, index) => excelCellValue(row.getCell(index + 1).value));
-    if (row.number === 1) headerValues = values;
-    else body.push(values);
+  if (!window.JSZip?.loadAsync) {
+    throw new Error('O leitor de Excel não foi carregado. Atualize o WeedLab e recarregue a página.');
+  }
+  const zip = await window.JSZip.loadAsync(await file.arrayBuffer());
+  const readXml = async (path, label, required = true) => {
+    const entry = zip.file(path);
+    if (!entry) {
+      if (!required) return null;
+      throw new Error('O arquivo Excel está incompleto: não foi encontrado ' + label + '.');
+    }
+    return parseWorkbookXml(await entry.async('string'), label);
+  };
+
+  const workbookDoc = await readXml('xl/workbook.xml', 'a lista de planilhas');
+  const sheet = xmlElements(workbookDoc, 'sheet')[0];
+  if (!sheet) throw new Error('A pasta de trabalho não contém nenhuma planilha.');
+  const worksheetName = sheet.getAttribute('name') || 'Planilha 1';
+  const relationshipId = sheet.getAttributeNS(
+    'http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id'
+  ) || sheet.getAttribute('r:id') || sheet.getAttribute('id');
+  if (!relationshipId) throw new Error('Não foi possível identificar a primeira planilha do arquivo Excel.');
+
+  const relationshipsDoc = await readXml('xl/_rels/workbook.xml.rels', 'as relações entre as planilhas');
+  const relationship = xmlElements(relationshipsDoc, 'Relationship')
+    .find(item => item.getAttribute('Id') === relationshipId);
+  if (!relationship) throw new Error('O arquivo Excel contém uma referência inválida para a primeira planilha.');
+  const worksheetPath = resolveWorkbookRelationship(relationship.getAttribute('Target'));
+  const worksheetDoc = await readXml(worksheetPath, 'os dados da primeira planilha');
+
+  let sharedStrings = [];
+  const sharedStringsDoc = await readXml('xl/sharedStrings.xml', 'a lista de textos compartilhados', false);
+  if (sharedStringsDoc) {
+    sharedStrings = xmlElements(sharedStringsDoc, 'si').map(item =>
+      xmlElements(item, 't').map(part => part.textContent || '').join('')
+    );
+  }
+
+  const sheetData = xmlElements(worksheetDoc, 'sheetData')[0];
+  if (!sheetData) throw new Error('A primeira planilha não contém uma tabela de dados.');
+  const rowElements = xmlElements(sheetData, 'row');
+  const matrix = rowElements.map(row => {
+    const cells = Array.from(row.children || []).filter(cell => cell.localName === 'c');
+    const values = [];
+    for (const cell of cells) {
+      const column = xlsxColumnIndex(cell.getAttribute('r'));
+      if (column < 0) continue;
+      const type = cell.getAttribute('t');
+      let value = '';
+      if (type === 'inlineStr') {
+        value = xmlElements(cell, 't').map(part => part.textContent || '').join('');
+      } else {
+        const raw = Array.from(cell.children || []).find(child => child.localName === 'v')?.textContent ?? '';
+        if (type === 's') {
+          const index = Number(raw);
+          value = Number.isInteger(index) ? (sharedStrings[index] ?? '') : '';
+        } else if (type === 'b') {
+          value = raw === '1' ? 'TRUE' : 'FALSE';
+        } else {
+          value = raw;
+        }
+      }
+      values[column] = value;
+    }
+    return values;
   });
-  if (!headerValues?.length) throw new Error('A primeira linha da planilha precisa conter os nomes das colunas.');
-  const headers = headerValues.map((value, index) => String(value ?? '').trim() || 'Coluna ' + (index + 1));
-  if (new Set(headers).size !== headers.length) throw new Error('A primeira linha contém nomes de colunas duplicados.');
-  const rows = body.filter(values => values.some(value => String(value ?? '').trim() !== '')).map((values, rowIndex) => {
-    if (values.length > headers.length) throw new Error('Há células preenchidas sem cabeçalho na linha ' + (rowIndex + 2) + '.');
-    return Object.fromEntries(headers.map((header, index) => [header, String(values[index] ?? '').trim()]));
-  });
+
+  const headerPosition = matrix.findIndex(values => values.some(value => String(value ?? '').trim() !== ''));
+  if (headerPosition < 0) throw new Error('A primeira linha da planilha precisa conter os nomes das colunas.');
+  const headerValues = matrix[headerPosition];
+  const width = headerValues.length;
+  const headers = Array.from({ length: width }, (_, index) =>
+    String(headerValues[index] ?? '').trim() || 'Coluna ' + (index + 1)
+  );
+  if (new Set(headers).size !== headers.length) {
+    throw new Error('A primeira linha contém nomes de colunas duplicados.');
+  }
+  const rows = matrix.slice(headerPosition + 1)
+    .filter(values => values.some(value => String(value ?? '').trim() !== ''))
+    .map(values => Object.fromEntries(headers.map((header, index) => [
+      header, String(values[index] ?? '').trim()
+    ])));
   if (rows.length < 2) throw new Error('A primeira planilha precisa ter pelo menos duas linhas de dados.');
-  return { headers, rows, delimiter: 'xlsx', worksheetName: worksheet.name };
+  return { headers, rows, delimiter: 'xlsx', worksheetName };
 }
 async function loadFile(event) {
   const file = event.target.files?.[0];
