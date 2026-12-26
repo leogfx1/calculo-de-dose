@@ -6,7 +6,7 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node test.js && node statistics-test.js",
+    "test": "node --check main.js && node --check core.js && node --check statistics-core.js && node --check statistics-app.js && node test.js && node statistics-test.js",
     "dist": "electron-builder --win portable --publish never",
     "android:prepare": "node scripts/prepare-android.js",
     "build:stats": "node scripts/build-statistics.js",
