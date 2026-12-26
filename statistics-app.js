@@ -85,14 +85,51 @@ function parsePastedData() {
     status(error.message, true);
   }
 }
+function excelCellValue(value) {
+  if (value === null || value === undefined) return '';
+  if (value instanceof Date) return value.toISOString();
+  if (typeof value === 'object') {
+    if (Object.prototype.hasOwnProperty.call(value, 'result')) return value.result ?? '';
+    if (Object.prototype.hasOwnProperty.call(value, 'text')) return value.text ?? '';
+    if (Array.isArray(value.richText)) return value.richText.map(part => part.text || '').join('');
+    if (value.hyperlink) return value.text || value.hyperlink;
+  }
+  return value;
+}
+async function parseXlsx(file) {
+  if (!window.ExcelJS?.Workbook) throw new Error('O leitor de Excel não foi carregado. Recompile o aplicativo e tente novamente.');
+  const workbook = new window.ExcelJS.Workbook();
+  await workbook.xlsx.load(await file.arrayBuffer());
+  const worksheet = workbook.worksheets[0];
+  if (!worksheet) throw new Error('A pasta de trabalho não possui planilhas.');
+  let headerValues = null;
+  const body = [];
+  worksheet.eachRow({ includeEmpty: false }, row => {
+    const values = Array.from({ length: row.cellCount }, (_, index) => excelCellValue(row.getCell(index + 1).value));
+    if (row.number === 1) headerValues = values;
+    else body.push(values);
+  });
+  if (!headerValues?.length) throw new Error('A primeira linha da planilha precisa conter os nomes das colunas.');
+  const headers = headerValues.map((value, index) => String(value ?? '').trim() || 'Coluna ' + (index + 1));
+  if (new Set(headers).size !== headers.length) throw new Error('A primeira linha contém nomes de colunas duplicados.');
+  const rows = body.filter(values => values.some(value => String(value ?? '').trim() !== '')).map((values, rowIndex) => {
+    if (values.length > headers.length) throw new Error('Há células preenchidas sem cabeçalho na linha ' + (rowIndex + 2) + '.');
+    return Object.fromEntries(headers.map((header, index) => [header, String(values[index] ?? '').trim()]));
+  });
+  if (rows.length < 2) throw new Error('A primeira planilha precisa ter pelo menos duas linhas de dados.');
+  return { headers, rows, delimiter: 'xlsx', worksheetName: worksheet.name };
+}
 async function loadFile(event) {
   const file = event.target.files?.[0];
   if (!file) return;
   try {
-    const text = await file.text();
-    const parsed = stats.parseDelimited(text);
-    $('raw-data').value = text;
+    const parsed = /\.xlsx$/i.test(file.name)
+      ? await parseXlsx(file)
+      : stats.parseDelimited(await file.text());
+    $('raw-data').value = [parsed.headers, ...parsed.rows.map(row => parsed.headers.map(header => row[header]))]
+      .map(row => row.join('\t')).join('\n');
     acceptData(parsed, file.name);
+    if (parsed.worksheetName) status('Importada a primeira planilha: "' + parsed.worksheetName + '". Confira os dados antes de analisar.');
   } catch (error) {
     status(error.message, true);
   } finally {
