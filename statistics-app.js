@@ -103,10 +103,48 @@ function excelCellValue(value) {
   }
   return value;
 }
+async function normalizeXlsxNamespaces(arrayBuffer) {
+  if (!window.JSZip?.loadAsync) {
+    throw new Error('O componente de compatibilidade do Excel não foi carregado. Atualize o WeedLab e recarregue a página.');
+  }
+  const zip = await window.JSZip.loadAsync(arrayBuffer);
+  const xmlPaths = Object.keys(zip.files).filter(path =>
+    /^xl\\/.*\\.xml$/i.test(path) && !zip.files[path].dir
+  );
+  let changed = false;
+
+  for (const path of xmlPaths) {
+    const entry = zip.file(path);
+    if (!entry) continue;
+    let xml = await entry.async('string');
+    const namespace = xml.match(/xmlns:([A-Za-z_][\\w.-]*)=(["'])http:\\/\\/schemas\\.openxmlformats\\.org\\/spreadsheetml\\/2006\\/main\\2/);
+    if (!namespace) continue;
+
+    const prefix = namespace[1];
+    const quote = namespace[2];
+    const tagPrefix = new RegExp('<(/?)' + prefix + ':', 'g');
+    if (!xml.includes('<' + prefix + ':') && !xml.includes('</' + prefix + ':')) continue;
+
+    xml = xml.replace(tagPrefix, '<$1');
+    const declaration = 'xmlns:' + prefix + '=' + quote +
+      'http://schemas.openxmlformats.org/spreadsheetml/2006/main' + quote;
+    xml = xml.replace(declaration, 'xmlns=' + quote +
+      'http://schemas.openxmlformats.org/spreadsheetml/2006/main' + quote);
+    zip.file(path, xml);
+    changed = true;
+  }
+
+  return changed
+    ? zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' })
+    : arrayBuffer;
+}
+
 async function parseXlsx(file) {
   if (!window.ExcelJS?.Workbook) throw new Error('O leitor de Excel não foi carregado. Recompile o aplicativo e tente novamente.');
   const workbook = new window.ExcelJS.Workbook();
-  await workbook.xlsx.load(await file.arrayBuffer());
+  const originalBuffer = await file.arrayBuffer();
+  const compatibleBuffer = await normalizeXlsxNamespaces(originalBuffer);
+  await workbook.xlsx.load(compatibleBuffer);
   const worksheet = workbook.worksheets[0];
   if (!worksheet) throw new Error('A pasta de trabalho não possui planilhas.');
   let headerValues = null;
