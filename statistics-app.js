@@ -11,11 +11,8 @@ let lastResult = null;
 let lastChart = null;
 
 const modeMeta = {
-  anova: ['ANOVA e comparação de médias', 'Importe seus dados, confira as colunas e configure o delineamento experimental.'],
-  correlation: ['Correlação', 'Avalie associações lineares ou monotônicas entre variáveis numéricas.'],
-  chi: ['Qui-quadrado (χ²)', 'Teste a associação entre duas variáveis categóricas.'],
-  pca: ['Análise de componentes principais', 'Reduza a dimensionalidade e explore a estrutura multivariada dos dados.'],
-  drc: ['Curva dose-resposta', 'Ajuste modelos log-logísticos e estime doses efetivas.'],
+  anova: ['ANOVA', 'Importe seus dados, confira as colunas e configure o delineamento experimental.'],
+  drc: ['Regressão não linear', 'Ajuste modelos log-logísticos para caracterizar a resposta às doses e estimar doses efetivas.'],
 };
 
 function esc(value) {
@@ -164,6 +161,7 @@ function loadExample() {
   parsePastedData();
 }
 function setMode(next) {
+  if (!Object.prototype.hasOwnProperty.call(modeMeta, next)) return;
   mode = next;
   document.querySelectorAll('.mode').forEach(button => button.classList.toggle('active', button.dataset.mode === next));
   $('page-title').textContent = modeMeta[next][0];
