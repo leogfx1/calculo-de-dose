@@ -815,6 +815,40 @@ assert.strictEqual(restoredEvaluations.evaluationSheets.length, 1);
 assert.strictEqual(restoredEvaluations.evaluationSheets[0].protocolId, 'pr1');
 assert.strictEqual(restoredEvaluations.evaluationSheets[0].protocolName, 'Protocolo A');
 assert.deepStrictEqual(restoredEvaluations.evaluationSheets[0].data.control.p7.t1, ['80', '85']);
+// Exportação de fichas no formato de colunas esperado pelo AgroR Shiny App.
+const evaluationForAgroR = {
+  id: 'eval-agror-1',
+  title: 'Ensaio fatorial para AgroR',
+  species: 'Conyza spp.',
+  crop: 'Soja',
+  design: 'DBC',
+  repetitions: 2,
+  protocolName: 'Protocolo de herbicidas',
+  reference: 'DAA',
+  factorial: {
+    factors: [
+      { name: 'Herbicida', levels: ['Glyphosate', 'Glufosinate'] },
+      { name: 'Dose', levels: ['1x', '2x'] }
+    ]
+  },
+  treatments: [
+    { id: 't1', treatment: 'T1', factorLevels: { fator_1: 'Glyphosate', fator_2: '1x' } },
+    { id: 't2', treatment: 'T2', factorLevels: { fator_1: 'Glyphosate', fator_2: '2x' } }
+  ],
+  periods: [
+    { id: 'p7', day: 7, date: '2026-12-18', reference: 'DAA' },
+    { id: 'p14', day: 14, date: '2026-12-25', reference: 'DAA' }
+  ],
+  data: {
+    control: {
+      p7: { t1: ['80', '85'], t2: ['90', '95'] },
+      p14: { t1: ['82', '87'], t2: ['92', '97'] }
+    },
+    height: {
+      p7: { t1: ['12,5', '13,0'], t2: ['15,0', '15,5'] }
+    }
+  }
+};
 // A ficha de avaliação pode alimentar a análise estatística sem exportar e reimportar XLSX.
 const statisticsFromFactorialSheet = c.buildEvaluationStatisticsDataset(
   evaluationForAgroR, 'control', 'p7'
@@ -874,40 +908,6 @@ assert.throws(
   /0 e 100/
 );
 
-// Exportação de fichas no formato de colunas esperado pelo AgroR Shiny App.
-const evaluationForAgroR = {
-  id: 'eval-agror-1',
-  title: 'Ensaio fatorial para AgroR',
-  species: 'Conyza spp.',
-  crop: 'Soja',
-  design: 'DBC',
-  repetitions: 2,
-  protocolName: 'Protocolo de herbicidas',
-  reference: 'DAA',
-  factorial: {
-    factors: [
-      { name: 'Herbicida', levels: ['Glyphosate', 'Glufosinate'] },
-      { name: 'Dose', levels: ['1x', '2x'] }
-    ]
-  },
-  treatments: [
-    { id: 't1', treatment: 'T1', factorLevels: { fator_1: 'Glyphosate', fator_2: '1x' } },
-    { id: 't2', treatment: 'T2', factorLevels: { fator_1: 'Glyphosate', fator_2: '2x' } }
-  ],
-  periods: [
-    { id: 'p7', day: 7, date: '2026-12-18', reference: 'DAA' },
-    { id: 'p14', day: 14, date: '2026-12-25', reference: 'DAA' }
-  ],
-  data: {
-    control: {
-      p7: { t1: ['80', '85'], t2: ['90', '95'] },
-      p14: { t1: ['82', '87'], t2: ['92', '97'] }
-    },
-    height: {
-      p7: { t1: ['12,5', '13,0'], t2: ['15,0', '15,5'] }
-    }
-  }
-};
 // Validação da ficha: percentuais em 0–100, demais medidas não negativas e respostas numéricas completas.
 const validationFixture = {
   repetitions: 2,
