@@ -68,8 +68,8 @@ function showDataset() {
   $('mapping-box').classList.remove('hidden');
   renderConfiguration();
 }
-function acceptData(parsed, name) {
-  dataset = { ...parsed, name: name || 'Dados importados' };
+function acceptData(parsed, name, analysisHints = null) {
+  dataset = { ...parsed, name: name || parsed.name || 'Dados importados', analysisHints: analysisHints || parsed.analysisHints || null, meta: parsed.meta || null };
   lastResult = null;
   $('results').innerHTML = '<div class="results-empty">Dados carregados. Configure a análise e execute.</div>';
   $('result-subtitle').textContent = 'Aguardando análise';
@@ -174,12 +174,12 @@ function renderConfiguration() {
   let html = '';
   if (mode === 'anova') {
     html = '<div class="row">' +
-      selectField('stat-treatment', 'Tratamento / fator', headers.find(h => /trat|grupo|popula/i.test(h)) || headers[0]) +
-      selectField('stat-response', 'Variável resposta', firstNumeric) + '</div>' +
-      '<div class="row"><div class="field"><label for="stat-design">Delineamento</label><select id="stat-design"><option value="DBC">DBC · blocos casualizados</option><option value="DIC">DIC · inteiramente casualizado</option></select></div>' +
-      '<div class="field"><label for="stat-block">Bloco</label><select id="stat-block">' + columnOptions(headers.find(h => /bloco|block|rep/i.test(h)) || headers[0]) + '</select></div></div>' +
-      '<div class="row"><div class="field"><label for="stat-posthoc">Comparação de médias</label><select id="stat-posthoc"><option value="Tukey">Tukey</option><option value="Duncan">Duncan</option><option value="none">Não realizar</option><option value="Scott-Knott" disabled>Scott-Knott · próxima etapa</option><option value="Dunnett" disabled>Dunnett · próxima etapa</option></select></div>' +
-      '<div class="field"><label for="stat-alpha">Nível de significância</label><select id="stat-alpha"><option value="0.05">5% (α = 0,05)</option><option value="0.01">1% (α = 0,01)</option></select></div></div>' +
+      selectField('stat-treatment', 'Tratamento / fator', dataset.analysisHints?.treatmentColumn || headers.find(h => /trat|grupo|popula/i.test(h)) || headers[0]) +
+      selectField('stat-response', 'Variável resposta', dataset.analysisHints?.responseColumn || firstNumeric) + '</div>' +
+      '<div class="row"><div class="field"><label for="stat-design">Delineamento</label><select id="stat-design"><option value="DBC" ' + ((dataset.analysisHints?.design || 'DBC') === 'DBC' ? 'selected' : '') + '>DBC · blocos casualizados</option><option value="DIC" ' + (dataset.analysisHints?.design === 'DIC' ? 'selected' : '') + '>DIC · inteiramente casualizado</option></select></div>' +
+      '<div class="field"><label for="stat-block">Bloco</label><select id="stat-block"><option value="" ' + (!dataset.analysisHints?.blockColumn ? 'selected' : '') + '>Sem bloco</option>' + columnOptions(dataset.analysisHints?.blockColumn || headers.find(h => /bloco|block|rep/i.test(h)) || '') + '</select></div></div>' +
+      '<div class="row"><div class="field"><label for="stat-posthoc">Comparação de médias</label><select id="stat-posthoc"><option value="Tukey" ' + ((dataset.analysisHints?.posthoc || 'Tukey') === 'Tukey' ? 'selected' : '') + '>Tukey</option><option value="Duncan" ' + (dataset.analysisHints?.posthoc === 'Duncan' ? 'selected' : '') + '>Duncan</option><option value="none">Não realizar</option><option value="Scott-Knott" disabled>Scott-Knott · próxima etapa</option><option value="Dunnett" disabled>Dunnett · próxima etapa</option></select></div>' +
+      '<div class="field"><label for="stat-alpha">Nível de significância</label><select id="stat-alpha"><option value="0.05" ' + (Number(dataset.analysisHints?.alpha || 0.05) === 0.05 ? 'selected' : '') + '>5% (α = 0,05)</option><option value="0.01" ' + (Number(dataset.analysisHints?.alpha) === 0.01 ? 'selected' : '') + '>1% (α = 0,01)</option></select></div></div>' +
       '<div class="hint">O DBC exige um bloco identificado e uma observação de cada tratamento por bloco. Nesta primeira etapa, a ANOVA é de um fator.</div>';
   } else if (mode === 'correlation') {
     html = '<div class="row">' + selectField('stat-x', 'Variável X', numeric[0] || headers[0]) +
@@ -538,6 +538,35 @@ renderResults = function(html, subtitle, chart) {
   originalRenderResults(html, subtitle, chart);
   addChartExportButton();
 };
+
+function receiveEvaluationDataset(event) {
+  if (event.source !== window.parent || event.origin !== window.location.origin) return;
+  if (event.data?.type !== 'weedlab:load-evaluation-dataset') return;
+  const incoming = event.data.payload?.dataset;
+  if (!incoming?.headers?.length || !incoming?.rows?.length) {
+    status('A ficha não possui dados suficientes para análise.', true);
+    return;
+  }
+  setMode('anova');
+  $('raw-data').value = [incoming.headers, ...incoming.rows.map(row => incoming.headers.map(header => row[header]))]
+    .map(row => row.join('\t')).join('\n');
+  acceptData(incoming, incoming.name || 'Ficha de avaliação', incoming.analysisHints || null);
+  if (incoming.meta?.source === 'evaluation-sheet') {
+    const back = $('back-to-evaluation');
+    if (back) back.classList.remove('hidden');
+    status('Dados recebidos da ficha "' + (incoming.meta.sheetTitle || incoming.name) + '". ' +
+      (incoming.meta.variableName || 'Variável') + ' · ' + (incoming.meta.periodLabel || 'época não informada') + '.');
+  }
+  if (event.data.payload?.autoRun) setTimeout(runAnalysis, 0);
+}
+window.addEventListener('message', receiveEvaluationDataset);
+function returnToEvaluation() {
+  if (dataset?.meta?.source !== 'evaluation-sheet') return;
+  window.parent.postMessage({
+    type: 'weedlab:return-to-evaluation',
+    payload: { sheetId: dataset.meta.sheetId, periodId: dataset.meta.periodId },
+  }, '*');
+}
 
 (function boot() {
   const savedTheme = localStorage.getItem('weedlab.statistics.theme');
