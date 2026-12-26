@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WeedLab · Análise estatística</title>
+<style>
+:root{color-scheme:light;--bg:#f5f7fb;--surface:#fff;--surface2:#f8fafd;--surface3:#f2f5fa;--text:#192538;--muted:#64748b;--muted2:#8a97aa;--line:#e4eaf2;--blue:#2676d9;--blueSoft:#edf4ff;--green:#197a5a;--greenSoft:#eaf7f1;--amber:#9c6a19;--amberSoft:#fff6e6;--red:#bd4c50;--shadow:0 10px 28px rgba(27,46,77,.055)}
+html[data-theme="dark"]{color-scheme:dark;--bg:#121722;--surface:#1a2230;--surface2:#202a3a;--surface3:#263246;--text:#e8edf5;--muted:#aab6c8;--muted2:#8b98ad;--line:#303d51;--blue:#6aa8f4;--blueSoft:#20334d;--green:#54c69a;--greenSoft:#1d3a32;--amber:#e5b86f;--amberSoft:#3a3020;--red:#ff8c91;--shadow:0 10px 28px rgba(0,0,0,.18)}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:"Segoe UI Variable","Segoe UI",Arial,sans-serif;color:var(--text);background:var(--bg);font-size:13px}
+button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.top{height:64px;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 28px;position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:11px}.mark{width:30px;height:30px;border-radius:9px;background:var(--blueSoft);color:var(--blue);display:grid;place-items:center;font-weight:800;font-size:17px}.brand strong{font-size:14px;letter-spacing:-.2px}.brand small{display:block;color:var(--muted2);font-size:10px;margin-top:2px}
+.actions{display:flex;gap:8px}.btn{border:1px solid var(--line);border-radius:9px;padding:9px 12px;color:var(--muted);background:var(--surface);font-weight:650;font-size:11px}.btn:hover{background:var(--surface2)}.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}.btn.primary:hover{filter:brightness(.96)}.btn:disabled{opacity:.4;cursor:not-allowed}
+.layout{max-width:1440px;margin:0 auto;padding:26px 28px 42px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:22px}
+.side{display:flex;flex-direction:column;gap:6px}.side-label{font-size:9px;letter-spacing:1.2px;font-weight:750;color:var(--muted2);padding:4px 10px 8px}.mode{border:0;background:transparent;color:var(--muted);text-align:left;padding:11px 12px;border-radius:9px;font-weight:650;font-size:11px;display:flex;align-items:center;gap:10px}.mode:hover{background:var(--surface)}.mode.active{background:var(--blueSoft);color:var(--blue)}.mode .ico{width:20px;text-align:center;font-size:15px}
+.content{min-width:0}.heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px}.eyebrow{font-size:9px;letter-spacing:1.2px;color:var(--muted2);font-weight:750;margin-bottom:6px}.heading h1{font-size:25px;letter-spacing:-.8px;margin:0;font-weight:760}.heading p{font-size:11px;color:var(--muted);margin:6px 0 0;line-height:1.5}
+.grid{display:grid;grid-template-columns:minmax(300px,.92fr) minmax(360px,1.08fr);gap:16px;align-items:start}.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}.cardhead{padding:15px 17px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}.cardhead h2{font-size:12px;margin:0;font-weight:750}.cardhead p{color:var(--muted2);font-size:10px;margin:4px 0 0}.cardbody{padding:16px 17px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}.field label{font-size:10px;color:var(--muted);font-weight:700}.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:var(--surface);color:var(--text);font-size:11px;min-width:0}.field textarea{min-height:126px;resize:vertical;font-family:Consolas,monospace;line-height:1.5}.field select[multiple]{min-height:110px}.hint{font-size:9px;color:var(--muted2);line-height:1.45}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 12px}.file{display:inline-flex;align-items:center;gap:7px;border:1px dashed var(--line);border-radius:8px;padding:9px 11px;color:var(--blue);font-size:10px;font-weight:700;cursor:pointer}.file input{display:none}.tag{font-size:9px;border-radius:30px;background:var(--greenSoft);color:var(--green);padding:5px 8px;font-weight:700}
+.preview-wrap{border:1px solid var(--line);border-radius:9px;overflow:auto;max-height:250px;background:var(--surface)}table{border-collapse:collapse;width:100%;font-size:10px}th{background:var(--surface2);font-weight:750;color:var(--muted);text-align:left;white-space:nowrap}th,td{padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}td{font-variant-numeric:tabular-nums}tr:last-child td{border-bottom:0}.empty{padding:24px;text-align:center;color:var(--muted2);font-size:11px;line-height:1.5}
+.mapping{display:grid;grid-template-columns:1fr 1fr;gap:9px}.mapping .field{margin:0}
+.runbar{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.results{margin-top:16px}.results-empty{padding:30px;text-align:center;color:var(--muted2);font-size:11px;line-height:1.6}.result-block{padding:16px 17px;border-bottom:1px solid var(--line)}.result-block:last-child{border-bottom:0}.result-title{font-size:11px;font-weight:760;margin:0 0 11px}.metric-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.metric{padding:11px;border:1px solid var(--line);border-radius:9px;background:var(--surface2)}.metric span{display:block;font-size:9px;color:var(--muted2);font-weight:650}.metric strong{display:block;font-size:18px;letter-spacing:-.4px;margin-top:5px;font-variant-numeric:tabular-nums}.metric small{font-size:9px;color:var(--muted)}.note{padding:10px 12px;border-radius:8px;background:var(--blueSoft);color:var(--muted);font-size:10px;line-height:1.5;margin-top:11px}.warning{padding:10px 12px;border-radius:8px;background:var(--amberSoft);color:var(--amber);font-size:10px;line-height:1.5;margin-top:8px}.significant{color:var(--green);font-weight:750}.ns{color:var(--muted2)}
+.chartbox{margin-top:10px;border:1px solid var(--line);border-radius:9px;padding:12px;background:#fff;color:#182334;overflow:hidden}.chartbox svg{display:block;width:100%;height:auto;max-height:410px}.chart-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:8px}.chart-caption{font-size:9px;color:var(--muted2);margin-top:7px;line-height:1.45}
+.muted{color:var(--muted)}.hidden{display:none!important}.alert{padding:10px 12px;background:var(--red);color:#fff;border-radius:8px;margin:10px 0;font-size:10px}.footer{max-width:1440px;margin:0 auto;padding:0 28px 24px;color:var(--muted2);font-size:9px}.pill{border-radius:20px;padding:5px 8px;font-size:9px;font-weight:700;background:var(--surface2);color:var(--muted)}
+@media(max-width:980px){.layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}.side-label{grid-column:1/-1}.mode{justify-content:center;padding:10px 4px;font-size:9px;flex-direction:column;gap:4px}.grid{grid-template-columns:1fr}}
+@media(max-width:620px){.top{padding:0 14px}.layout{padding:17px 12px 30px}.heading{align-items:flex-start;flex-direction:column}.heading h1{font-size:22px}.row,.row.three,.mapping{grid-template-columns:1fr}.metric-grid{grid-template-columns:1fr 1fr}.side{grid-template-columns:repeat(3,minmax(0,1fr))}.actions .btn{padding:8px}.footer{padding:0 12px 20px}}
+@media print{body{background:#fff}.top,.side,.toolbar,.runbar,.actions,.chart-actions,.file{display:none!important}.layout{display:block;padding:0;max-width:none}.grid{display:block}.card{box-shadow:none;border:0;margin:0 0 12px;break-inside:avoid}.cardhead{padding-left:0}.cardbody,.result-block{padding-left:0;padding-right:0}.heading{margin-bottom:12px}.footer{display:none}.chartbox{border:0;padding:0}.results{margin-top:0}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><div class="mark">W</div><div><strong>WeedLab</strong><small>Análise estatística experimental</small></div></div>
+  <div class="actions">
+    <button class="btn" type="button" onclick="toggleTheme()">Tema</button>
+    <button class="btn" type="button" onclick="downloadData()">Exportar dados</button>
+    <button class="btn primary" type="button" onclick="exportReport()">Relatório PDF</button>
+  </div>
+</header>
+<div class="layout">
+  <nav class="side" aria-label="Tipos de análise">
+    <div class="side-label">ANÁLISES</div>
+    <button class="mode active" data-mode="anova" onclick="setMode('anova')"><span class="ico">▥</span>ANOVA e médias</button>
+    <button class="mode" data-mode="correlation" onclick="setMode('correlation')"><span class="ico">↗</span>Correlação</button>
+    <button class="mode" data-mode="chi" onclick="setMode('chi')"><span class="ico">χ²</span>Qui-quadrado</button>
+    <button class="mode" data-mode="pca" onclick="setMode('pca')"><span class="ico">◉</span>PCA</button>
+    <button class="mode" data-mode="drc" onclick="setMode('drc')"><span class="ico">⌁</span>Dose-resposta</button>
+  </nav>
+  <main class="content">
+    <section class="heading">
+      <div><div class="eyebrow">WEEDLAB · FERRAMENTAS CIENTÍFICAS</div><h1 id="page-title">ANOVA e comparação de médias</h1><p id="page-desc">Importe seus dados, confira as colunas e configure o delineamento experimental.</p></div>
+      <span class="pill" id="dataset-status">Nenhum conjunto de dados carregado</span>
+    </section>
+    <div class="grid">
+      <section class="card">
+        <div class="cardhead"><div><h2>1. Dados experimentais</h2><p>Importe um arquivo delimitado ou cole a tabela.</p></div><span class="tag">Entrada</span></div>
+        <div class="cardbody">
+          <div class="toolbar">
+            <label class="file">↑ Importar CSV / TSV<input id="file-input" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values" onchange="loadFile(event)"></label>
+            <button class="btn" type="button" onclick="parsePastedData()">Ler dados colados</button>
+            <button class="btn" type="button" onclick="loadExample()">Exemplo</button>
+          </div>
+          <div class="field"><label for="raw-data">Cole aqui os dados (cabeçalho na primeira linha)</label><textarea id="raw-data" spellcheck="false" placeholder="Tratamento;Bloco;Resposta&#10;T1;1;12,4&#10;T2;1;18,6&#10;T1;2;11,8&#10;T2;2;17,9"></textarea><div class="hint">Delimitadores aceitos: ponto e vírgula, vírgula ou tabulação. Use uma linha por observação.</div></div>
+          <div id="import-message" class="hint" aria-live="polite">A tabela será validada antes de qualquer cálculo.</div>
+          <div class="preview-wrap" id="preview"><div class="empty">A prévia dos dados aparecerá aqui.</div></div>
+          <div id="mapping-box" class="hidden">
+            <div style="font-size:10px;font-weight:750;margin:14px 0 9px">2. Configuração da análise</div>
+            <div id="configuration"></div>
+            <div class="runbar"><button class="btn primary" type="button" onclick="runAnalysis()">Executar análise</button></div>
+          </div>
+        </div>
+      </section>
+      <section class="card results">
+        <div class="cardhead"><div><h2>Resultados</h2><p id="result-subtitle">Os resultados aparecerão após a execução.</p></div><span class="tag">Relatório</span></div>
+        <div id="results"><div class="results-empty">Carregue os dados e selecione uma análise para começar.</div></div>
+      </section>
+    </div>
+  </main>
+</div>
+<footer class="footer">WeedLab · Resultados calculados localmente no navegador. Confira o delineamento, as pressuposições e a adequação do modelo antes de interpretar ou publicar os resultados.</footer>
+<script src="./statistics.bundle.js"></script>
+<script src="./statistics-app.js"></script>
+</body>
+</html>
