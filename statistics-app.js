@@ -168,9 +168,77 @@ function showInputScreen() {
   $('results-screen').classList.add('hidden');
   window.scrollTo(0, 0);
 }
+function organizeResultPanels() {
+  const root = $('results');
+  const blocks = Array.from(root.children).filter(node => node.classList?.contains('result-block'));
+  if (!blocks.length) return;
+
+  const labels = mode === 'anova'
+    ? { summary: 'Resumo', anova: 'ANOVA', means: 'Comparação de médias', charts: 'Gráficos', interpretation: 'Interpretação' }
+    : { summary: 'Resumo', curve: 'Curva dose–resposta', parameters: 'Parâmetros e EDs' };
+  const grouped = Object.fromEntries(Object.keys(labels).map(key => [key, []]));
+
+  for (const block of blocks) {
+    const heading = (block.querySelector('.result-title')?.textContent || '').toLocaleLowerCase('pt-BR');
+    let key = 'summary';
+    if (mode === 'anova') {
+      if (heading.includes('tabela de análise de variância')) key = 'anova';
+      else if (heading.includes('comparações múltiplas')) key = 'means';
+      else if (heading.includes('distribuição das observações')) key = 'charts';
+      else if (heading.includes('interpretação automática')) key = 'interpretation';
+    } else {
+      if (heading.includes('curva ajustada')) key = 'curve';
+      else if (heading.includes('parâmetros do modelo')) key = 'parameters';
+    }
+    grouped[key].push(block);
+  }
+
+  const available = Object.keys(labels).filter(key => grouped[key].length);
+  const tabs = document.createElement('div');
+  tabs.className = 'result-tabs';
+  tabs.setAttribute('role', 'tablist');
+  tabs.setAttribute('aria-label', 'Seções dos resultados');
+
+  const panels = document.createElement('div');
+  panels.className = 'result-panels';
+  let active = available[0];
+
+  for (const key of available) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'result-tab' + (key === active ? ' active' : '');
+    button.textContent = labels[key];
+    button.setAttribute('role', 'tab');
+    button.setAttribute('aria-selected', key === active ? 'true' : 'false');
+    button.dataset.resultTab = key;
+    button.addEventListener('click', () => setResultTab(key));
+    tabs.appendChild(button);
+
+    const panel = document.createElement('section');
+    panel.className = 'result-panel';
+    panel.dataset.resultPanel = key;
+    panel.setAttribute('role', 'tabpanel');
+    panel.hidden = key !== active;
+    grouped[key].forEach(block => panel.appendChild(block));
+    panels.appendChild(panel);
+  }
+  root.replaceChildren(tabs, panels);
+}
+function setResultTab(key) {
+  document.querySelectorAll('.result-tab').forEach(button => {
+    const active = button.dataset.resultTab === key;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  document.querySelectorAll('.result-panel').forEach(panel => {
+    panel.hidden = panel.dataset.resultPanel !== key;
+  });
+}
+
 function showResultsScreen(html, subtitle) {
   currentScreen = 'results';
   $('results').innerHTML = html;
+  organizeResultPanels();
   $('result-page-title').textContent = 'Resultado · ' + modeMeta[mode][0];
   $('result-page-subtitle').textContent = (dataset?.name || 'Dados experimentais') + ' · ' + subtitle;
   const back = $('back-to-evaluation');
