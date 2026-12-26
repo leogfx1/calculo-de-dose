@@ -9,6 +9,7 @@ let dataset = null;
 let mode = 'anova';
 let lastResult = null;
 let lastChart = null;
+let currentScreen = 'input';
 
 const modeMeta = {
   anova: ['ANOVA', 'Importe seus dados, confira as colunas e configure o delineamento experimental.'],
@@ -74,10 +75,11 @@ function showDataset() {
 }
 function acceptData(parsed, name, analysisHints = null) {
   dataset = { ...parsed, name: name || parsed.name || 'Dados importados', analysisHints: analysisHints || parsed.analysisHints || null, meta: parsed.meta || null };
-  if (!dataset.meta?.source || dataset.meta.source !== 'evaluation-sheet') $('back-to-evaluation')?.classList.add('hidden');
   lastResult = null;
-  $('results').innerHTML = '<div class="results-empty">Dados carregados. Configure a análise e execute.</div>';
-  $('result-subtitle').textContent = 'Aguardando análise';
+  showInputScreen();
+  $('results').innerHTML = '<div class="results-empty">Execute uma análise para visualizar os resultados.</div>';
+  const back = $('back-to-evaluation');
+  if (back) back.hidden = dataset.meta?.source !== 'evaluation-sheet';
   localStorage.setItem('weedlab.statistics.dataset', JSON.stringify(dataset));
   status('Importação concluída. Confira a prévia e as colunas antes de analisar.');
   showDataset();
@@ -160,14 +162,29 @@ function loadExample() {
   $('raw-data').value = example;
   parsePastedData();
 }
+function showInputScreen() {
+  currentScreen = 'input';
+  $('input-screen').classList.remove('hidden');
+  $('results-screen').classList.add('hidden');
+  window.scrollTo(0, 0);
+}
+function showResultsScreen(html, subtitle) {
+  currentScreen = 'results';
+  $('results').innerHTML = html;
+  $('result-page-title').textContent = 'Resultado · ' + modeMeta[mode][0];
+  $('result-page-subtitle').textContent = (dataset?.name || 'Dados experimentais') + ' · ' + subtitle;
+  const back = $('back-to-evaluation');
+  if (back) back.hidden = dataset?.meta?.source !== 'evaluation-sheet';
+  $('input-screen').classList.add('hidden');
+  $('results-screen').classList.remove('hidden');
+  window.scrollTo(0, 0);
+}
+
 function setMode(next) {
   if (!Object.prototype.hasOwnProperty.call(modeMeta, next)) return;
+  showInputScreen();
   mode = next;
   document.querySelectorAll('.mode').forEach(button => button.classList.toggle('active', button.dataset.mode === next));
-  $('page-title').textContent = modeMeta[next][0];
-  $('page-desc').textContent = modeMeta[next][1];
-  $('results').innerHTML = '<div class="results-empty">Selecione as variáveis e execute a análise.</div>';
-  $('result-subtitle').textContent = 'Aguardando análise';
   lastResult = null;
   if (dataset) renderConfiguration();
 }
@@ -464,8 +481,7 @@ function renderDrc(result) {
     '<div class="warning">As estimativas de dose efetiva ainda não incluem intervalos de confiança. Não use os resultados sem avaliar a qualidade do ajuste e a adequação do modelo.</div></div>';
 }
 function renderResults(html, subtitle, chart) {
-  $('results').innerHTML = html;
-  $('result-subtitle').textContent = subtitle;
+  showResultsScreen(html, subtitle);
   lastChart = chart || $('result-chart')?.innerHTML || null;
 }
 function runAnalysis() {
@@ -511,8 +527,8 @@ function runAnalysis() {
     localStorage.setItem('weedlab.statistics.lastResult', JSON.stringify(lastResult));
     renderResults(html, 'Análise concluída · ' + new Date().toLocaleString('pt-BR'), $('result-chart')?.innerHTML);
   } catch (error) {
-    $('results').innerHTML = '<div class="result-block"><div class="alert">' + esc(error.message || 'Não foi possível executar a análise.') + '</div></div>';
-    $('result-subtitle').textContent = 'A análise não foi concluída';
+    showInputScreen();
+    status(error.message || 'Não foi possível executar a análise.', true);
   }
 }
 function downloadBlob(blob, filename) {
@@ -530,11 +546,6 @@ function downloadData() {
 function exportReport() {
   if (!lastResult) { status('Execute uma análise antes de gerar o relatório.', true); return; }
   window.print();
-}
-function toggleTheme() {
-  const root = document.documentElement;
-  root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
-  localStorage.setItem('weedlab.statistics.theme', root.dataset.theme);
 }
 function saveChartSvg() {
   const chart = $('result-chart');
@@ -561,6 +572,10 @@ renderResults = function(html, subtitle, chart) {
 
 function receiveEvaluationDataset(event) {
   if (event.source !== window.parent) return;
+  if (event.data?.type === 'weedlab:theme') {
+    document.documentElement.dataset.theme = event.data.theme === 'dark' ? 'dark' : 'light';
+    return;
+  }
   if (event.data?.type !== 'weedlab:load-evaluation-dataset') return;
   const incoming = event.data.payload?.dataset;
   if (!incoming?.headers?.length || !incoming?.rows?.length) {
@@ -573,7 +588,7 @@ function receiveEvaluationDataset(event) {
   acceptData(incoming, incoming.name || 'Ficha de avaliação', incoming.analysisHints || null);
   if (incoming.meta?.source === 'evaluation-sheet') {
     const back = $('back-to-evaluation');
-    if (back) back.classList.remove('hidden');
+    if (back) back.hidden = false;
     status('Dados recebidos da ficha "' + (incoming.meta.sheetTitle || incoming.name) + '". ' +
       (incoming.meta.variableName || 'Variável') + ' · ' + (incoming.meta.periodLabel || 'época não informada') + '.');
   }
@@ -589,8 +604,6 @@ function returnToEvaluation() {
 }
 
 (function boot() {
-  const savedTheme = localStorage.getItem('weedlab.statistics.theme');
-  if (savedTheme === 'dark') document.documentElement.dataset.theme = 'dark';
   try {
     const saved = JSON.parse(localStorage.getItem('weedlab.statistics.dataset') || 'null');
     if (saved?.headers?.length && saved?.rows?.length) {
