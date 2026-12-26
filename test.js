@@ -855,20 +855,22 @@ assert.strictEqual(statisticsFromDicSheet.analysisHints.design, 'DIC');
 assert.strictEqual(statisticsFromDicSheet.analysisHints.blockColumn, '');
 assert.strictEqual(statisticsFromDicSheet.rows[0].Resposta, 0);
 
+const incompleteStatisticsFixture = {
+  ...statisticsDicFixture,
+  data: { control: { p7: { t1: ['0', ''], t2: ['80', '85'] } } },
+};
 assert.throws(
-  () => c.buildEvaluationStatisticsDataset(
-    { ...statisticsDicFixture, data: { control: { p7: { t1: ['0', ''], t2: ['80', '85'] } } } ,
-    'control', 'p7'
-  ),
+  () => c.buildEvaluationStatisticsDataset(incompleteStatisticsFixture, 'control', 'p7'),
   /Dados incompletos/
 );
 assert.throws(() => c.buildEvaluationStatisticsDataset(evaluationForAgroR, 'control', 'p99'), /época/);
 assert.throws(() => c.buildEvaluationStatisticsDataset(evaluationForAgroR, 'unknown', 'p7'), /variável/);
+const percentageOutOfRangeFixture = {
+  ...statisticsDicFixture,
+  data: { control: { p7: { t1: ['101', '85'], t2: ['90', '95'] } } },
+};
 assert.throws(
-  () => c.buildEvaluationStatisticsDataset(
-    { ...statisticsDicFixture, data: { control: { p7: { t1: ['101', '85'], t2: ['90', '95'] } } } ,
-    'control', 'p7'
-  ),
+  () => c.buildEvaluationStatisticsDataset(percentageOutOfRangeFixture, 'control', 'p7'),
   /0 e 100/
 );
 
