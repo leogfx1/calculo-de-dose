@@ -35,10 +35,8 @@ A branch feature/statistical-analysis-web contém a primeira etapa do módulo in
 - Ação “Analisar estatisticamente” diretamente na ficha de avaliação: envia a variável e a época selecionadas, preserva DIC/DBC, tratamentos e repetições, preenche a ANOVA e executa a análise sem exportação intermediária.
 - ANOVA de um fator para DIC e DBC.
 - Comparações de médias Tukey HSD e Duncan.
-- Correlação de Pearson e Spearman.
-- Qui-quadrado de independência para variáveis categóricas.
-- PCA com padronização ou apenas centralização.
-- Ajuste log-logístico LL.3 e LL.4, com estimativas ED10, ED50, ED80 e ED90.
+- ANOVA para delineamentos DIC e DBC, com comparações de médias.
+- Regressão não linear com modelos log-logísticos LL.3 e LL.4, com estimativas ED10, ED50, ED80 e ED90.
 - Gráficos com observações individuais, curvas ajustadas e exportação SVG.
 - Impressão do relatório pelo navegador, com opção de salvar como PDF.
 - Build estático do espaço de análise para hospedagem no Vercel.
