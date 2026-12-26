@@ -796,6 +796,7 @@ html[data-theme="dark"] .home-hero .subtitle{color:var(--muted)}
   .home-support-list{grid-template-columns:1fr}
 }
 
+.windowbar{display:none!important}.app{height:100%}
 </style>
 </head>
 <body>
@@ -823,6 +824,9 @@ html[data-theme="dark"] .home-hero .subtitle{color:var(--muted)}
 </div>
 <div id="modal-root"></div><div id="toast" role="status" aria-live="polite"></div>
 <script src="./herbicide-database.js"></script>
+<script src="./exceljs.bundle.js"></script>
+<script src="./core.js"></script>
+<script src="./web-api.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
