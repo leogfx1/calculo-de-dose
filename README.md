@@ -32,6 +32,7 @@ A branch feature/statistical-analysis-web contém a primeira etapa do módulo in
 ### Recursos presentes nesta etapa
 
 - Importação de arquivos .xlsx (primeira aba), .csv e .tsv, além de colagem direta de dados.
+- Ação “Analisar estatisticamente” diretamente na ficha de avaliação: envia a variável e a época selecionadas, preserva DIC/DBC, tratamentos e repetições, preenche a ANOVA e executa a análise sem exportação intermediária.
 - ANOVA de um fator para DIC e DBC.
 - Comparações de médias Tukey HSD e Duncan.
 - Correlação de Pearson e Spearman.
@@ -60,5 +61,6 @@ Esta é uma primeira entrega funcional, não a conclusão de todas as análises 
 - Comparação formal de curvas e populações.
 - Relatório científico PDF com paginação e figuras de alta resolução, além da impressão atual.
 - Integração das análises salvas ao banco de dados e aos backups principais do WeedLab.
+- ANOVA fatorial completa a partir das fichas fatoriais; até lá, as combinações são analisadas como tratamentos em uma via e o módulo exibe um aviso explícito.
 
 A versão Web desta primeira etapa publica o espaço de análise estatística; os demais módulos do WeedLab ainda dependem de recursos específicos do Electron e serão adaptados em uma etapa posterior. Os dados desta tela permanecem no armazenamento local do navegador.
