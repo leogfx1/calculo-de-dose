@@ -554,7 +554,7 @@ renderResults = function(html, subtitle, chart) {
 };
 
 function receiveEvaluationDataset(event) {
-  if (event.source !== window.parent || event.origin !== window.location.origin) return;
+  if (event.source !== window.parent) return;
   if (event.data?.type !== 'weedlab:load-evaluation-dataset') return;
   const incoming = event.data.payload?.dataset;
   if (!incoming?.headers?.length || !incoming?.rows?.length) {
