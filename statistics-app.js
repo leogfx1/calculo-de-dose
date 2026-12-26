@@ -162,10 +162,18 @@ function loadExample() {
   $('raw-data').value = example;
   parsePastedData();
 }
+function setWorkflowStep(activeStep) {
+  document.querySelectorAll('.workflow-step').forEach((step, index) => {
+    const number = index + 1;
+    step.classList.toggle('active', number === activeStep);
+    step.classList.toggle('done', number < activeStep);
+  });
+}
 function showInputScreen() {
   currentScreen = 'input';
   $('input-screen').classList.remove('hidden');
   $('results-screen').classList.add('hidden');
+  setWorkflowStep(dataset ? 2 : 1);
   window.scrollTo(0, 0);
 }
 function organizeResultPanels() {
@@ -245,6 +253,7 @@ function showResultsScreen(html, subtitle) {
   if (back) back.hidden = dataset?.meta?.source !== 'evaluation-sheet';
   $('input-screen').classList.add('hidden');
   $('results-screen').classList.remove('hidden');
+  setWorkflowStep(3);
   window.scrollTo(0, 0);
 }
 
