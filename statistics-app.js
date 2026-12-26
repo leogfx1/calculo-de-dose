@@ -211,22 +211,61 @@ function table(headers, rows) {
     '</tr></thead><tbody>' + rows.map(row => '<tr>' + row.map(value => '<td>' + value + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
 }
 function compactLetters(treatments, comparisons) {
+  const ordered = treatments.slice().sort((a, b) => b.mean - a.mean);
   const significantPairs = new Set(comparisons.filter(item => item.significant)
     .map(item => [item.first, item.second].sort().join('|')));
-  const groups = [];
-  treatments.slice().sort((a, b) => b.mean - a.mean).forEach(item => {
-    let assigned = false;
-    groups.forEach(group => {
-      const conflict = group.some(other => significantPairs.has([item.treatment, other.treatment].sort().join('|')));
-      if (!conflict) { group.push(item); assigned = true; }
+  const adjacent = new Map(ordered.map(item => [item.treatment, new Set()]));
+  ordered.forEach(a => ordered.forEach(b => {
+    if (a.treatment !== b.treatment &&
+        !significantPairs.has([a.treatment, b.treatment].sort().join('|'))) {
+      adjacent.get(a.treatment).add(b.treatment);
+    }
+  }));
+  const cliques = [];
+  let visited = 0, exceeded = false;
+  function bronKerbosch(current, possible, excluded) {
+    if (++visited > 25000) { exceeded = true; return; }
+    if (!possible.size && !excluded.size) {
+      cliques.push(current.slice());
+      return;
+    }
+    const candidates = [...possible];
+    for (const vertex of candidates) {
+      const neighbors = adjacent.get(vertex);
+      bronKerbosch(
+        [...current, vertex],
+        new Set([...possible].filter(item => neighbors.has(item))),
+        new Set([...excluded].filter(item => neighbors.has(item))),
+      );
+      possible.delete(vertex);
+      excluded.add(vertex);
+      if (exceeded) return;
+    }
+  }
+  bronKerbosch([], new Set(ordered.map(item => item.treatment)), new Set());
+  let groups = cliques;
+  if (exceeded) {
+    groups = [];
+    ordered.forEach(item => {
+      let found = false;
+      ordered.forEach(other => {
+        if (item.treatment !== other.treatment &&
+            adjacent.get(item.treatment).has(other.treatment)) {
+          groups.push([item.treatment, other.treatment]);
+          found = true;
+        }
+      });
+      if (!found) groups.push([item.treatment]);
     });
-    if (!assigned) groups.push([item]);
-  });
-  const alphabet = 'abcdefghijklmnopqrstuvwxyz';
-  return Object.fromEntries(treatments.map(item => {
-    const letters = groups.map((group, index) => group.includes(item)
-      ? (index < alphabet.length ? alphabet[index] : 'a' + (index + 1))
-      : null).filter(Boolean);
+  }
+  groups.sort((a, b) => b.length - a.length);
+  const label = index => {
+    let value = '', n = index;
+    do { value = String.fromCharCode(97 + (n % 26)) + value; n = Math.floor(n / 26) - 1; } while (n >= 0);
+    return value;
+  };
+  return Object.fromEntries(ordered.map(item => {
+    const letters = groups.map((group, index) => group.includes(item.treatment) ? label(index) : null).filter(Boolean);
     return [item.treatment, letters.join('') || '—'];
   }));
 }
