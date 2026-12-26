@@ -7,6 +7,7 @@
   if (!core) throw new Error('O núcleo de cálculos do WeedLab não foi carregado.');
   const STORAGE_KEY = 'weedlab.web.database.v1';
   const copy = value => JSON.parse(JSON.stringify(value));
+  const xlsx = [{ name: 'Excel', extensions: ['xlsx'] }];
   let db;
   let lastUndoSnapshot = null;
 
