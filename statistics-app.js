@@ -1,0 +1,453 @@
+'use strict';
+
+const $ = id => document.getElementById(id);
+const stats = window.WeedLabStatistics;
+if (!stats) {
+  $('results').innerHTML = '<div class="alert">Não foi possível carregar o motor estatístico. Recarregue o aplicativo.</div>';
+}
+let dataset = null;
+let mode = 'anova';
+let lastResult = null;
+let lastChart = null;
+
+const modeMeta = {
+  anova: ['ANOVA e comparação de médias', 'Importe seus dados, confira as colunas e configure o delineamento experimental.'],
+  correlation: ['Correlação', 'Avalie associações lineares ou monotônicas entre variáveis numéricas.'],
+  chi: ['Qui-quadrado (χ²)', 'Teste a associação entre duas variáveis categóricas.'],
+  pca: ['Análise de componentes principais', 'Reduza a dimensionalidade e explore a estrutura multivariada dos dados.'],
+  drc: ['Curva dose-resposta', 'Ajuste modelos log-logísticos e estime doses efetivas.'],
+};
+
+function esc(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[char]));
+}
+function fmt(value, digits = 3) {
+  if (!Number.isFinite(Number(value))) return '—';
+  return Number(value).toLocaleString('pt-BR', { maximumFractionDigits: digits, minimumFractionDigits: 0 });
+}
+function pFmt(value) {
+  if (!Number.isFinite(Number(value))) return '—';
+  if (value < 0.001) return '< 0,001';
+  return fmt(value, 4);
+}
+function columnOptions(selected) {
+  return (dataset?.headers || []).map(column =>
+    '<option value="' + esc(column) + '" ' + (column === selected ? 'selected' : '') + '>' + esc(column) + '</option>'
+  ).join('');
+}
+function selectField(id, label, selected, hint) {
+  return '<div class="field"><label for="' + id + '">' + label + '</label><select id="' + id + '">' +
+    columnOptions(selected) + '</select>' + (hint ? '<div class="hint">' + hint + '</div>' : '') + '</div>';
+}
+function numericColumns() {
+  return (dataset?.headers || []).filter(header => {
+    const values = dataset.rows.map(row => row[header]).filter(value => String(value).trim() !== '');
+    return values.length >= 2 && values.every(value => {
+      try { stats.number(value); return true; } catch { return false; }
+    });
+  });
+}
+function status(message, error = false) {
+  $('import-message').textContent = message;
+  $('import-message').style.color = error ? 'var(--red)' : 'var(--muted2)';
+}
+function showDataset() {
+  if (!dataset) {
+    $('dataset-status').textContent = 'Nenhum conjunto de dados carregado';
+    $('preview').innerHTML = '<div class="empty">A prévia dos dados aparecerá aqui.</div>';
+    $('mapping-box').classList.add('hidden');
+    return;
+  }
+  $('dataset-status').textContent = dataset.rows.length + ' observações · ' + dataset.headers.length + ' colunas';
+  const rows = dataset.rows.slice(0, 8);
+  $('preview').innerHTML = '<table><thead><tr>' + dataset.headers.map(h => '<th>' + esc(h) + '</th>').join('') +
+    '</tr></thead><tbody>' + rows.map(row => '<tr>' + dataset.headers.map(h => '<td>' + esc(row[h]) + '</td>').join('') + '</tr>').join('') +
+    '</tbody></table>' + (dataset.rows.length > 8 ? '<div style="padding:8px 10px;font-size:9px;color:var(--muted2)">Exibindo 8 de ' + dataset.rows.length + ' linhas.</div>' : '');
+  $('mapping-box').classList.remove('hidden');
+  renderConfiguration();
+}
+function acceptData(parsed, name) {
+  dataset = { ...parsed, name: name || 'Dados importados' };
+  lastResult = null;
+  $('results').innerHTML = '<div class="results-empty">Dados carregados. Configure a análise e execute.</div>';
+  $('result-subtitle').textContent = 'Aguardando análise';
+  localStorage.setItem('weedlab.statistics.dataset', JSON.stringify(dataset));
+  status('Importação concluída. Confira a prévia e as colunas antes de analisar.');
+  showDataset();
+}
+function parsePastedData() {
+  try {
+    const parsed = stats.parseDelimited($('raw-data').value);
+    acceptData(parsed, 'Dados colados');
+  } catch (error) {
+    status(error.message, true);
+  }
+}
+async function loadFile(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const parsed = stats.parseDelimited(text);
+    $('raw-data').value = text;
+    acceptData(parsed, file.name);
+  } catch (error) {
+    status(error.message, true);
+  } finally {
+    event.target.value = '';
+  }
+}
+function loadExample() {
+  const example = [
+    'Tratamento;Bloco;Resposta',
+    'Testemunha;1;14,2',
+    'Tratamento A;1;38,1',
+    'Tratamento B;1;52,3',
+    'Testemunha;2;15,0',
+    'Tratamento A;2;40,5',
+    'Tratamento B;2;54,1',
+    'Testemunha;3;13,8',
+    'Tratamento A;3;39,3',
+    'Tratamento B;3;51,6',
+    'Testemunha;4;14,7',
+    'Tratamento A;4;41,2',
+    'Tratamento B;4;53,4',
+  ].join('\n');
+  $('raw-data').value = example;
+  parsePastedData();
+}
+function setMode(next) {
+  mode = next;
+  document.querySelectorAll('.mode').forEach(button => button.classList.toggle('active', button.dataset.mode === next));
+  $('page-title').textContent = modeMeta[next][0];
+  $('page-desc').textContent = modeMeta[next][1];
+  $('results').innerHTML = '<div class="results-empty">Selecione as variáveis e execute a análise.</div>';
+  $('result-subtitle').textContent = 'Aguardando análise';
+  lastResult = null;
+  if (dataset) renderConfiguration();
+}
+function renderConfiguration() {
+  if (!dataset) return;
+  const headers = dataset.headers;
+  const numeric = numericColumns();
+  const firstNumeric = numeric[0] || headers[headers.length - 1];
+  const secondNumeric = numeric[1] || headers[0];
+  let html = '';
+  if (mode === 'anova') {
+    html = '<div class="row">' +
+      selectField('stat-treatment', 'Tratamento / fator', headers.find(h => /trat|grupo|popula/i.test(h)) || headers[0]) +
+      selectField('stat-response', 'Variável resposta', firstNumeric) + '</div>' +
+      '<div class="row"><div class="field"><label for="stat-design">Delineamento</label><select id="stat-design"><option value="DBC">DBC · blocos casualizados</option><option value="DIC">DIC · inteiramente casualizado</option></select></div>' +
+      '<div class="field"><label for="stat-block">Bloco</label><select id="stat-block">' + columnOptions(headers.find(h => /bloco|block|rep/i.test(h)) || headers[0]) + '</select></div></div>' +
+      '<div class="row"><div class="field"><label for="stat-posthoc">Comparação de médias</label><select id="stat-posthoc"><option value="Tukey">Tukey</option><option value="Duncan">Duncan</option><option value="none">Não realizar</option><option value="Scott-Knott" disabled>Scott-Knott · próxima etapa</option><option value="Dunnett" disabled>Dunnett · próxima etapa</option></select></div>' +
+      '<div class="field"><label for="stat-alpha">Nível de significância</label><select id="stat-alpha"><option value="0.05">5% (α = 0,05)</option><option value="0.01">1% (α = 0,01)</option></select></div></div>' +
+      '<div class="hint">O DBC exige um bloco identificado e uma observação de cada tratamento por bloco. Nesta primeira etapa, a ANOVA é de um fator.</div>';
+  } else if (mode === 'correlation') {
+    html = '<div class="row">' + selectField('stat-x', 'Variável X', numeric[0] || headers[0]) +
+      selectField('stat-y', 'Variável Y', numeric[1] || headers[headers.length - 1]) + '</div>' +
+      '<div class="field"><label for="stat-method">Método</label><select id="stat-method"><option>Pearson</option><option>Spearman</option></select></div>';
+    if (numeric.length < 2) html += '<div class="warning">Foram identificadas menos de duas colunas numéricas. Confira os dados importados.</div>';
+  } else if (mode === 'chi') {
+    html = '<div class="row">' + selectField('stat-row', 'Variável em linhas', headers[0]) +
+      selectField('stat-col', 'Variável em colunas', headers[1] || headers[0]) + '</div>' +
+      '<div class="hint">Use contagens por observação, com uma categoria por linha. Não informe médias ou valores contínuos neste teste.</div>';
+  } else if (mode === 'pca') {
+    html = '<div class="field"><label for="stat-pca-columns">Variáveis numéricas (selecione duas ou mais)</label><select id="stat-pca-columns" multiple>' +
+      numeric.map(col => '<option value="' + esc(col) + '" selected>' + esc(col) + '</option>').join('') + '</select><div class="hint">Use Ctrl (Windows) ou Command (Mac) para alterar a seleção. Por padrão, variáveis numéricas são padronizadas.</div></div>' +
+      '<div class="field"><label for="stat-pca-scale">Tratamento da escala</label><select id="stat-pca-scale"><option value="standard">Padronizar (matriz de correlação)</option><option value="center">Somente centralizar (matriz de covariância)</option></select></div>';
+  } else if (mode === 'drc') {
+    html = '<div class="row">' + selectField('stat-dose', 'Dose (deve ser maior que zero)', numeric[0] || headers[0]) +
+      selectField('stat-response', 'Variável resposta', numeric[1] || numeric[0] || headers[1] || headers[0]) + '</div>' +
+      '<div class="field"><label for="stat-model">Modelo log-logístico</label><select id="stat-model"><option value="LL.4">LL.4 · quatro parâmetros</option><option value="LL.3">LL.3 · limite inferior fixado em zero</option></select></div>' +
+      '<div class="hint">Os registros de dose zero (testemunha) são excluídos do ajuste logarítmico. Informe pelo menos quatro doses positivas distintas.</div>';
+  }
+  $('configuration').innerHTML = html;
+}
+function metric(label, value, foot) {
+  return '<div class="metric"><span>' + label + '</span><strong>' + value + '</strong>' + (foot ? '<small>' + foot + '</small>' : '') + '</div>';
+}
+function table(headers, rows) {
+  if (!rows.length) return '<div class="empty">Nenhum resultado disponível.</div>';
+  return '<div class="preview-wrap"><table><thead><tr>' + headers.map(h => '<th>' + h + '</th>').join('') +
+    '</tr></thead><tbody>' + rows.map(row => '<tr>' + row.map(value => '<td>' + value + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+}
+function svgMeanChart(result) {
+  const width = 720, height = 350, left = 58, right = 20, top = 25, bottom = 80;
+  const plotW = width - left - right, plotH = height - top - bottom;
+  const values = result.treatments.flatMap(item => [item.mean, ...item.values]);
+  let min = Math.min(...values), max = Math.max(...values);
+  const pad = (max - min || 1) * .12; min -= pad; max += pad;
+  const y = value => top + (max - value) / (max - min) * plotH;
+  const x = index => left + (index + .5) * plotW / result.treatments.length;
+  const ticks = Array.from({ length: 5 }, (_, i) => min + (max - min) * i / 4);
+  let svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="Médias e observações individuais por tratamento"><style>text{font-family:Arial,sans-serif;fill:#263346} .axis{stroke:#475569;stroke-width:1} .grid{stroke:#e5eaf0;stroke-width:1} .raw{fill:#8aa0b8;opacity:.72} .avg{fill:#246fc1;stroke:#fff;stroke-width:2}</style>';
+  ticks.forEach(value => { svg += '<line class="grid" x1="' + left + '" y1="' + y(value) + '" x2="' + (width-right) + '" y2="' + y(value) + '"/><text x="' + (left-10) + '" y="' + (y(value)+4) + '" font-size="10" text-anchor="end">' + fmt(value, 1) + '</text>'; });
+  svg += '<line class="axis" x1="' + left + '" y1="' + top + '" x2="' + left + '" y2="' + (height-bottom) + '"/><line class="axis" x1="' + left + '" y1="' + (height-bottom) + '" x2="' + (width-right) + '" y2="' + (height-bottom) + '"/>';
+  result.treatments.forEach((item, index) => {
+    const cx = x(index);
+    item.values.forEach((value, j) => {
+      const jitter = ((j % 5) - 2) * 6;
+      svg += '<circle class="raw" cx="' + (cx + jitter) + '" cy="' + y(value) + '" r="4"/>';
+    });
+    svg += '<line x1="' + (cx-12) + '" x2="' + (cx+12) + '" y1="' + y(item.mean) + '" y2="' + y(item.mean) + '" stroke="#1d5e9d" stroke-width="3"/>';
+    svg += '<circle class="avg" cx="' + cx + '" cy="' + y(item.mean) + '" r="6"/>';
+    svg += '<text x="' + cx + '" y="' + (height-bottom+18) + '" text-anchor="middle" font-size="10">' + esc(item.treatment).slice(0,18) + '</text>';
+  });
+  svg += '<text transform="translate(17 ' + (top+plotH/2) + ') rotate(-90)" text-anchor="middle" font-size="11">Resposta</text><text x="' + (left+plotW/2) + '" y="' + (height-14) + '" text-anchor="middle" font-size="11">Tratamentos</text></svg>';
+  return svg;
+}
+function renderAnova(result, posthoc) {
+  const terms = result.table.map(item => [
+    esc(item.source), item.df, fmt(item.ss, 4), fmt(item.ms, 4), item.f === null ? '—' : fmt(item.f, 3), pFmt(item.p),
+  ]);
+  let html = '<div class="result-block"><div class="metric-grid">' +
+    metric('F de tratamentos', fmt(result.table[0].f, 3)) +
+    metric('Valor-p', pFmt(result.table[0].p)) +
+    metric('CV experimental', fmt(result.cv, 2) + '%') +
+    '</div><div class="note">Delineamento: ' + result.design + ' · ' + result.n + ' observações · ' + result.treatments.length + ' tratamentos · média geral: ' + fmt(result.grandMean, 4) + '.</div></div>';
+  html += '<div class="result-block"><h3 class="result-title">Tabela de análise de variância</h3>' +
+    table(['Fonte de variação', 'GL', 'SQ', 'QM', 'F', 'Valor-p'], terms) +
+    '<div class="chart-caption">SQ: soma de quadrados; QM: quadrado médio; GL: graus de liberdade.</div></div>';
+  html += '<div class="result-block"><h3 class="result-title">Estatística descritiva por tratamento</h3>' +
+    table(['Tratamento', 'n', 'Média', 'DP', 'EP'], result.treatments.map(t => [esc(t.treatment), t.n, fmt(t.mean, 4), fmt(t.sd, 4), fmt(t.se, 4)])) + '</div>';
+  html += '<div class="result-block"><h3 class="result-title">Distribuição das observações</h3><div class="chartbox" id="result-chart">' + svgMeanChart(result) + '</div><div class="chart-caption">Pontos: observações individuais. Traço azul: média de cada tratamento. Os pontos são exibidos sem ocultar a distribuição.</div></div>';
+  if (posthoc) {
+    html += '<div class="result-block"><h3 class="result-title">Comparações múltiplas · ' + esc(posthoc.method) + '</h3>' +
+      table(['Tratamento 1', 'Tratamento 2', 'Diferença', 'Estatística', 'p ajustado', 'Resultado'], posthoc.comparisons.map(c => [
+        esc(c.first), esc(c.second), fmt(c.difference, 4), fmt(c.statistic, 3), pFmt(c.pAdjusted),
+        c.significant ? '<span class="significant">Significativo</span>' : '<span class="ns">Não significativo</span>',
+      ])) + '</div>';
+  }
+  if (result.diagnostics.warning) html += '<div class="result-block"><div class="warning">' + esc(result.diagnostics.warning) + '</div></div>';
+  html += '<div class="result-block"><h3 class="result-title">Interpretação automática</h3><div class="note">' +
+    (result.table[0].p < 0.05
+      ? 'Foi detectado efeito significativo de tratamentos (F(' + result.table[0].df + ', ' + result._internal.dfError + ') = ' + fmt(result.table[0].f, 3) + '; p ' + pFmt(result.table[0].p) + '). A comparação de médias deve ser interpretada conforme o procedimento selecionado.'
+      : 'Não foi detectada diferença estatística entre as médias dos tratamentos ao nível de 5% (F(' + result.table[0].df + ', ' + result._internal.dfError + ') = ' + fmt(result.table[0].f, 3) + '; p = ' + pFmt(result.table[0].p) + ').') +
+    ' A interpretação pressupõe que o delineamento e as pressuposições do modelo sejam adequados; os diagnósticos dos resíduos ainda devem ser verificados.</div></div>';
+  return html;
+}
+function svgScatter(rows, xColumn, yColumn, line = true) {
+  const values = rows.map(row => ({ x: stats.number(row[xColumn]), y: stats.number(row[yColumn]) }));
+  const width = 720, height = 360, left = 60, right = 20, top = 20, bottom = 52;
+  const minX = Math.min(...values.map(v => v.x)), maxX = Math.max(...values.map(v => v.x));
+  const minY = Math.min(...values.map(v => v.y)), maxY = Math.max(...values.map(v => v.y));
+  const padX = (maxX - minX || 1) * .08, padY = (maxY - minY || 1) * .08;
+  const x0=minX-padX,x1=maxX+padX,y0=minY-padY,y1=maxY+padY;
+  const px=v=>left+(v-x0)/(x1-x0)*(width-left-right);
+  const py=v=>top+(y1-v)/(y1-y0)*(height-top-bottom);
+  let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+width+' '+height+'"><style>text{font:11px Arial;fill:#263346}.grid{stroke:#e5eaf0}.axis{stroke:#475569}.point{fill:#2676d9;opacity:.78}</style>';
+  for(let i=0;i<5;i++){const y=top+i*(height-top-bottom)/4;svg+='<line class="grid" x1="'+left+'" x2="'+(width-right)+'" y1="'+y+'" y2="'+y+'"/>';}
+  svg+='<line class="axis" x1="'+left+'" y1="'+top+'" x2="'+left+'" y2="'+(height-bottom)+'"/><line class="axis" x1="'+left+'" y1="'+(height-bottom)+'" x2="'+(width-right)+'" y2="'+(height-bottom)+'"/>';
+  values.forEach(v=>svg+='<circle class="point" cx="'+px(v.x)+'" cy="'+py(v.y)+'" r="4.5"/>');
+  if(line && values.length>1){
+    const mx=values.reduce((s,v)=>s+v.x,0)/values.length,my=values.reduce((s,v)=>s+v.y,0)/values.length;
+    const slope=values.reduce((s,v)=>s+(v.x-mx)*(v.y-my),0)/values.reduce((s,v)=>s+(v.x-mx)**2,0);
+    const intercept=my-slope*mx;
+    svg+='<line x1="'+px(x0)+'" y1="'+py(intercept+slope*x0)+'" x2="'+px(x1)+'" y2="'+py(intercept+slope*x1)+'" stroke="#d05c52" stroke-width="2"/>';
+  }
+  svg+='<text x="'+(left+(width-left-right)/2)+'" y="'+(height-12)+'" text-anchor="middle">'+esc(xColumn)+'</text><text transform="translate(16 '+(top+(height-top-bottom)/2)+') rotate(-90)" text-anchor="middle">'+esc(yColumn)+'</text></svg>';
+  return svg;
+}
+function renderCorrelation(result) {
+  return '<div class="result-block"><div class="metric-grid">' +
+    metric('Coeficiente (' + result.method + ')', fmt(result.coefficient, 4)) +
+    metric('Valor-p', pFmt(result.p)) + metric('n', result.n) + '</div>' +
+    '<div class="note">' + (Math.abs(result.coefficient) >= .7 ? 'Associação forte' : Math.abs(result.coefficient) >= .4 ? 'Associação moderada' : 'Associação fraca') +
+    (result.coefficient > 0 ? ' e positiva' : result.coefficient < 0 ? ' e negativa' : '') +
+    (result.p < .05 ? ', estatisticamente significativa' : ', sem significância estatística') +
+    ' ao nível de 5%. Correlação não demonstra causalidade.</div></div>' +
+    '<div class="result-block"><h3 class="result-title">Diagrama de dispersão</h3><div class="chartbox" id="result-chart">' +
+    svgScatter(dataset.rows, result.xColumn, result.yColumn, result.method === 'Pearson') +
+    '</div><div class="chart-caption">A linha vermelha representa uma tendência linear visual; para Spearman, a inferência é baseada em postos.</div></div>';
+}
+function renderChi(result) {
+  const body = result.observed.map((row, i) =>
+    [esc(result.rowLevels[i]), ...row.map(value => value), result.rowTotals[i]]
+  );
+  return '<div class="result-block"><div class="metric-grid">' +
+    metric('χ²', fmt(result.statistic, 4)) + metric('Graus de liberdade', result.df) +
+    metric('Valor-p', pFmt(result.p)) + '</div>' +
+    '<div class="note">' + (result.p < .05 ? 'Foi detectada associação estatística entre as variáveis categóricas.' : 'Não foi detectada associação estatística entre as variáveis categóricas.') +
+    ' A interpretação depende da independência das observações e das frequências esperadas.</div></div>' +
+    '<div class="result-block"><h3 class="result-title">Frequências observadas</h3>' +
+    table([esc(result.rowColumn), ...result.colLevels.map(esc), 'Total'], body.concat([['Total', ...result.colTotals, result.total]])) +
+    '<h3 class="result-title" style="margin-top:14px">Frequências esperadas</h3>' +
+    table([esc(result.rowColumn), ...result.colLevels.map(esc)], result.expected.map((row, i) => [esc(result.rowLevels[i]), ...row.map(value => fmt(value, 2))])) +
+    (result.warnings.length ? '<div class="warning">' + result.warnings.map(esc).join(' ') + '</div>' : '') + '</div>';
+}
+function svgPca(result) {
+  const pc1=result.scores.map(item=>item.scores.PC1),pc2=result.scores.map(item=>item.scores.PC2);
+  const minX=Math.min(...pc1),maxX=Math.max(...pc1),minY=Math.min(...pc2),maxY=Math.max(...pc2);
+  const padX=(maxX-minX||1)*.15,padY=(maxY-minY||1)*.15;
+  const x0=minX-padX,x1=maxX+padX,y0=minY-padY,y1=maxY+padY;
+  const width=720,height=390,left=60,right=25,top=25,bottom=52;
+  const px=v=>left+(v-x0)/(x1-x0)*(width-left-right),py=v=>top+(y1-v)/(y1-y0)*(height-top-bottom);
+  let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+width+' '+height+'"><style>text{font:11px Arial;fill:#263346}.grid{stroke:#e5eaf0}.axis{stroke:#475569}.point{fill:#2676d9;stroke:white;stroke-width:1.5}</style>';
+  svg+='<line class="grid" x1="'+px(0)+'" x2="'+px(0)+'" y1="'+top+'" y2="'+(height-bottom)+'"/><line class="grid" x1="'+left+'" x2="'+(width-right)+'" y1="'+py(0)+'" y2="'+py(0)+'"/>';
+  result.scores.forEach((item,index)=>svg+='<circle class="point" cx="'+px(item.scores.PC1)+'" cy="'+py(item.scores.PC2)+'" r="5"><title>Observação '+(index+1)+'</title></circle>');
+  svg+='<line class="axis" x1="'+left+'" x2="'+(width-right)+'" y1="'+(height-bottom)+'" y2="'+(height-bottom)+'"/><line class="axis" x1="'+left+'" x2="'+left+'" y1="'+top+'" y2="'+(height-bottom)+'"/>';
+  svg+='<text x="'+(left+(width-left-right)/2)+'" y="'+(height-12)+'" text-anchor="middle">PC1 ('+fmt(result.components[0].varianceExplained,1)+'%)</text><text transform="translate(16 '+(top+(height-top-bottom)/2)+') rotate(-90)" text-anchor="middle">PC2 ('+fmt(result.components[1].varianceExplained,1)+'%)</text></svg>';
+  return svg;
+}
+function renderPca(result) {
+  return '<div class="result-block"><div class="metric-grid">' +
+    metric('Variância PC1', fmt(result.components[0].varianceExplained, 2) + '%') +
+    metric('Variância PC2', fmt(result.components[1].varianceExplained, 2) + '%') +
+    metric('Acumulada PC1 + PC2', fmt(result.components[1].cumulativeVariance, 2) + '%') +
+    '</div><div class="note">PCA realizada com ' + result.n + ' observações e ' + result.columns.length + ' variáveis. ' +
+    esc(result.method) + '.</div></div>' +
+    '<div class="result-block"><h3 class="result-title">Scores · PC1 × PC2</h3><div class="chartbox" id="result-chart">' + svgPca(result) +
+    '</div><div class="chart-caption">Cada ponto representa uma observação. A identificação por grupos poderá ser configurada na próxima etapa.</div></div>' +
+    '<div class="result-block"><h3 class="result-title">Autovalores e variância explicada</h3>' +
+    table(['Componente', 'Autovalor', 'Variância (%)', 'Acumulada (%)'], result.components.map(c=>[
+      c.component,fmt(c.eigenvalue,4),fmt(c.varianceExplained,2),fmt(c.cumulativeVariance,2)
+    ])) + '<h3 class="result-title" style="margin-top:14px">Loadings</h3>' +
+    table(['Variável','PC1','PC2'],result.columns.map(col=>[
+      esc(col),fmt(result.components[0].loadings[col],3),fmt(result.components[1].loadings[col],3)
+    ]))+'</div>';
+}
+function svgDoseResponse(result) {
+  const allX = result.observations.map(item=>item.x);
+  const minX=Math.min(...allX),maxX=Math.max(...allX),minY=Math.min(...result.observations.map(item=>item.y),...result.curve.map(item=>item.response));
+  const maxY=Math.max(...result.observations.map(item=>item.y),...result.curve.map(item=>item.response));
+  const padY=(maxY-minY||1)*.1,y0=minY-padY,y1=maxY+padY;
+  const width=720,height=390,left=66,right=26,top=25,bottom=55;
+  const px=x=>left+(Math.log10(x)-Math.log10(minX))/(Math.log10(maxX)-Math.log10(minX))*(width-left-right);
+  const py=y=>top+(y1-y)/(y1-y0)*(height-top-bottom);
+  const line=result.curve.map((point,index)=>(index?'L':'M')+px(point.dose).toFixed(2)+' '+py(point.response).toFixed(2)).join(' ');
+  let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+width+' '+height+'"><style>text{font:11px Arial;fill:#263346}.grid{stroke:#e5eaf0}.axis{stroke:#475569}.point{fill:#246fc1;stroke:#fff;stroke-width:1.5}</style>';
+  for(let i=0;i<5;i++){let y=top+i*(height-top-bottom)/4;svg+='<line class="grid" x1="'+left+'" x2="'+(width-right)+'" y1="'+y+'" y2="'+y+'"/>';}
+  svg+='<line class="axis" x1="'+left+'" x2="'+(width-right)+'" y1="'+(height-bottom)+'" y2="'+(height-bottom)+'"/><line class="axis" x1="'+left+'" x2="'+left+'" y1="'+top+'" y2="'+(height-bottom)+'"/>';
+  svg+='<path d="'+line+'" fill="none" stroke="#2676d9" stroke-width="2.4"/>';
+  result.observations.forEach(point=>svg+='<circle class="point" cx="'+px(point.x)+'" cy="'+py(point.y)+'" r="4.5"/>');
+  svg+='<line x1="'+px(result.parameters.ed50)+'" x2="'+px(result.parameters.ed50)+'" y1="'+top+'" y2="'+(height-bottom)+'" stroke="#bd6b3c" stroke-dasharray="5 4"/>';
+  svg+='<text x="'+px(result.parameters.ed50)+'" y="'+(top+12)+'" text-anchor="middle" fill="#bd6b3c">ED50</text>';
+  svg+='<text x="'+(left+(width-left-right)/2)+'" y="'+(height-12)+'" text-anchor="middle">Dose (escala logarítmica)</text><text transform="translate(17 '+(top+(height-top-bottom)/2)+') rotate(-90)" text-anchor="middle">Resposta</text></svg>';
+  return svg;
+}
+function renderDrc(result) {
+  return '<div class="result-block"><div class="metric-grid">' +
+    metric('ED50', fmt(result.ed.ED50, 4)) + metric('R²', fmt(result.fit.r2, 4)) +
+    metric('AIC', fmt(result.fit.aic, 3)) + '</div>' +
+    '<div class="note">Modelo ' + result.model + ' · ' + result.observations.length + ' observações com doses positivas · ' +
+    (result.fit.converged ? 'convergência numérica confirmada' : 'convergência não confirmada') + '.</div>' +
+    result.warnings.map(w=>'<div class="warning">'+esc(w)+'</div>').join('') + '</div>' +
+    '<div class="result-block"><h3 class="result-title">Curva ajustada e observações</h3><div class="chartbox" id="result-chart">' +
+    svgDoseResponse(result) + '</div><div class="chart-caption">A curva é representada em escala logarítmica no eixo de dose. A linha vertical indica a estimativa de ED50.</div></div>' +
+    '<div class="result-block"><h3 class="result-title">Parâmetros do modelo</h3>' +
+    table(['Parâmetro','Estimativa'],Object.entries(result.parameters).map(([key,value])=>[esc(key),fmt(value,5)])) +
+    '<h3 class="result-title" style="margin-top:14px">Doses efetivas estimadas</h3>' +
+    table(['Parâmetro','Dose estimada'],Object.entries(result.ed).map(([key,value])=>[esc(key),fmt(value,5)])) +
+    '<div class="warning">As estimativas de dose efetiva ainda não incluem intervalos de confiança. Não use os resultados sem avaliar a qualidade do ajuste e a adequação do modelo.</div></div>';
+}
+function renderResults(html, subtitle, chart) {
+  $('results').innerHTML = html;
+  $('result-subtitle').textContent = subtitle;
+  lastChart = chart || $('result-chart')?.innerHTML || null;
+}
+function runAnalysis() {
+  if (!dataset) { status('Importe os dados antes de executar uma análise.', true); return; }
+  try {
+    let result, html, posthoc = null;
+    if (mode === 'anova') {
+      const design = $('stat-design').value;
+      result = stats.anova(dataset.rows, {
+        treatmentColumn: $('stat-treatment').value,
+        responseColumn: $('stat-response').value,
+        design,
+        blockColumn: $('stat-block').value,
+      });
+      const method = $('stat-posthoc').value;
+      const alpha = Number($('stat-alpha').value);
+      if (result.table[0].p < alpha && method === 'Tukey') posthoc = stats.tukey(result, alpha);
+      if (result.table[0].p < alpha && method === 'Duncan') posthoc = stats.duncan(result, alpha);
+      html = renderAnova(result, posthoc);
+    } else if (mode === 'correlation') {
+      result = stats.correlation(dataset.rows, {
+        xColumn: $('stat-x').value, yColumn: $('stat-y').value, method: $('stat-method').value,
+      });
+      html = renderCorrelation(result);
+    } else if (mode === 'chi') {
+      result = stats.chiSquareIndependence(dataset.rows, {
+        rowColumn: $('stat-row').value, columnColumn: $('stat-col').value,
+      });
+      html = renderChi(result);
+    } else if (mode === 'pca') {
+      const columns = [...$('stat-pca-columns').selectedOptions].map(option => option.value);
+      if (columns.length < 2) throw new Error('Selecione pelo menos duas variáveis para a PCA.');
+      result = stats.pca(dataset.rows, { columns, scale: $('stat-pca-scale').value === 'standard' });
+      html = renderPca(result);
+    } else if (mode === 'drc') {
+      result = stats.fitDoseResponse(dataset.rows, {
+        doseColumn: $('stat-dose').value, responseColumn: $('stat-response').value, model: $('stat-model').value,
+      });
+      html = renderDrc(result);
+    }
+    lastResult = { mode, datasetName: dataset.name, result, generatedAt: new Date().toISOString() };
+    localStorage.setItem('weedlab.statistics.lastResult', JSON.stringify(lastResult));
+    renderResults(html, 'Análise concluída · ' + new Date().toLocaleString('pt-BR'), $('result-chart')?.innerHTML);
+  } catch (error) {
+    $('results').innerHTML = '<div class="result-block"><div class="alert">' + esc(error.message || 'Não foi possível executar a análise.') + '</div></div>';
+    $('result-subtitle').textContent = 'A análise não foi concluída';
+  }
+}
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob), link = document.createElement('a');
+  link.href = url; link.download = filename; link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function downloadData() {
+  if (!dataset) { status('Não há dados para exportar.', true); return; }
+  const delimiter = ';';
+  const csv = [dataset.headers, ...dataset.rows.map(row => dataset.headers.map(header => row[header]))]
+    .map(row => row.map(value => '"' + String(value ?? '').replace(/"/g, '""') + '"').join(delimiter)).join('\r\n');
+  downloadBlob(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }), 'WeedLab_dados.csv');
+}
+function exportReport() {
+  if (!lastResult) { status('Execute uma análise antes de gerar o relatório.', true); return; }
+  window.print();
+}
+function toggleTheme() {
+  const root = document.documentElement;
+  root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('weedlab.statistics.theme', root.dataset.theme);
+}
+function saveChartSvg() {
+  const chart = $('result-chart');
+  const svg = chart?.querySelector('svg');
+  if (!svg) { status('Não há gráfico disponível para exportar.', true); return; }
+  const clone = svg.cloneNode(true);
+  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  downloadBlob(new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml;charset=utf-8' }), 'WeedLab_grafico.svg');
+}
+function addChartExportButton() {
+  if (!$('result-chart') || $('chart-export')) return;
+  const button = document.createElement('div');
+  button.className = 'chart-actions';
+  button.id = 'chart-export';
+  button.innerHTML = '<button class="btn" type="button" onclick="saveChartSvg()">Exportar SVG</button>';
+  $('result-chart').after(button);
+}
+
+const originalRenderResults = renderResults;
+renderResults = function(html, subtitle, chart) {
+  originalRenderResults(html, subtitle, chart);
+  addChartExportButton();
+};
+
+(function boot() {
+  const savedTheme = localStorage.getItem('weedlab.statistics.theme');
+  if (savedTheme === 'dark') document.documentElement.dataset.theme = 'dark';
+  try {
+    const saved = JSON.parse(localStorage.getItem('weedlab.statistics.dataset') || 'null');
+    if (saved?.headers?.length && saved?.rows?.length) {
+      dataset = saved;
+      $('raw-data').value = [saved.headers, ...saved.rows.map(row => saved.headers.map(h => row[h]))]
+        .map(row => row.join('\t')).join('\n');
+      showDataset();
+      status('Conjunto de dados recuperado deste navegador.');
+    }
+  } catch { /* arquivo local inválido: não interromper a tela */ }
+})();
