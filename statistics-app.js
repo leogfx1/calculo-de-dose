@@ -38,8 +38,15 @@ function columnOptions(selected) {
   ).join('');
 }
 function selectField(id, label, selected, hint) {
+  const restrictedFactorialTreatment = id === 'stat-treatment' && dataset?.meta?.factorial;
+  const allowed = restrictedFactorialTreatment
+    ? [dataset.analysisHints?.treatmentColumn || 'Tratamento']
+    : dataset?.headers || [];
+  const choices = allowed.map(column =>
+    '<option value="' + esc(column) + '" ' + (column === selected ? 'selected' : '') + '>' + esc(column) + '</option>'
+  ).join('');
   return '<div class="field"><label for="' + id + '">' + label + '</label><select id="' + id + '">' +
-    columnOptions(selected) + '</select>' + (hint ? '<div class="hint">' + hint + '</div>' : '') + '</div>';
+    choices + '</select>' + (hint ? '<div class="hint">' + hint + '</div>' : '') + '</div>';
 }
 function numericColumns() {
   return (dataset?.headers || []).filter(header => {
