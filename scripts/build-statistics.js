@@ -12,7 +12,7 @@ esbuild.build({
   legalComments: 'none',
   outfile: 'statistics.bundle.js',
 }).then(() => esbuild.build({
-  stdin: { contents: "const ExcelJS = require('exceljs-community'); if (typeof window !== 'undefined') window.ExcelJS = ExcelJS;", resolveDir: process.cwd(), sourcefile: 'exceljs-browser-entry.js' },
+  stdin: { contents: "const ExcelJS = require('exceljs-community'); const JSZip = require('jszip'); if (typeof window !== 'undefined') { window.ExcelJS = ExcelJS; window.JSZip = JSZip; }", resolveDir: process.cwd(), sourcefile: 'exceljs-browser-entry.js' },
   bundle: true,
   platform: 'browser',
   format: 'iife',
