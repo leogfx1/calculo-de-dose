@@ -12,7 +12,8 @@
     "build:stats": "node scripts/build-statistics.js",
     "prestart": "npm run build:stats",
     "pretest": "npm run build:stats",
-    "predist": "npm run build:stats"
+    "predist": "npm run build:stats",
+    "build:web": "npm run build:stats && node scripts/build-web.js"
   },
   "dependencies": {
     "exceljs-community": "5.3.0",
@@ -45,7 +46,10 @@
       "assets/vassourinha-dashboard.webp",
       "herbicide-database.js",
       "statistics-core.js",
-      "statistics.bundle.js"
+      "statistics.bundle.js",
+      "statistics.html",
+      "statistics-app.js",
+      "exceljs.bundle.js"
     ],
     "win": {
       "target": "portable",
