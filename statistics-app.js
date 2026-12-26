@@ -109,27 +109,34 @@ async function normalizeXlsxNamespaces(arrayBuffer) {
   }
   const zip = await window.JSZip.loadAsync(arrayBuffer);
   const xmlPaths = Object.keys(zip.files).filter(path =>
-    /^xl\\/.*\\.xml$/i.test(path) && !zip.files[path].dir
+    path.startsWith('xl/') && path.toLowerCase().endsWith('.xml') && !zip.files[path].dir
   );
+  const mainNamespace = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
   let changed = false;
 
   for (const path of xmlPaths) {
     const entry = zip.file(path);
     if (!entry) continue;
     let xml = await entry.async('string');
-    const namespace = xml.match(/xmlns:([A-Za-z_][\\w.-]*)=(["'])http:\\/\\/schemas\\.openxmlformats\\.org\\/spreadsheetml\\/2006\\/main\\2/);
-    if (!namespace) continue;
+    const uriIndex = xml.indexOf(mainNamespace);
+    if (uriIndex < 0) continue;
 
-    const prefix = namespace[1];
-    const quote = namespace[2];
+    const attrStart = xml.lastIndexOf('xmlns:', uriIndex);
+    const equalsIndex = xml.indexOf('=', attrStart);
+    if (attrStart < 0 || equalsIndex < 0 || equalsIndex > uriIndex) continue;
+
+    const prefix = xml.slice(attrStart + 6, equalsIndex);
+    const quote = xml[equalsIndex + 1];
+    if (!/^[A-Za-z_][A-Za-z0-9_.-]*$/.test(prefix) || (quote !== '"' && quote !== "'")) continue;
+
+    const openingTag = '<' + prefix + ':';
+    const closingTag = '</' + prefix + ':';
+    if (!xml.includes(openingTag) && !xml.includes(closingTag)) continue;
+
     const tagPrefix = new RegExp('<(/?)' + prefix + ':', 'g');
-    if (!xml.includes('<' + prefix + ':') && !xml.includes('</' + prefix + ':')) continue;
-
     xml = xml.replace(tagPrefix, '<$1');
-    const declaration = 'xmlns:' + prefix + '=' + quote +
-      'http://schemas.openxmlformats.org/spreadsheetml/2006/main' + quote;
-    xml = xml.replace(declaration, 'xmlns=' + quote +
-      'http://schemas.openxmlformats.org/spreadsheetml/2006/main' + quote);
+    const declaration = 'xmlns:' + prefix + '=' + quote + mainNamespace + quote;
+    xml = xml.replace(declaration, 'xmlns=' + quote + mainNamespace + quote);
     zip.file(path, xml);
     changed = true;
   }
@@ -138,7 +145,6 @@ async function normalizeXlsxNamespaces(arrayBuffer) {
     ? zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' })
     : arrayBuffer;
 }
-
 async function parseXlsx(file) {
   if (!window.ExcelJS?.Workbook) throw new Error('O leitor de Excel não foi carregado. Recompile o aplicativo e tente novamente.');
   const workbook = new window.ExcelJS.Workbook();
