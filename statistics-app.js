@@ -229,7 +229,9 @@ function compactLetters(treatments, comparisons) {
       cliques.push(current.slice());
       return;
     }
-    const candidates = [...possible];
+    const pivotPool = [...possible, ...excluded];
+    const pivot = pivotPool.sort((a, b) => adjacent.get(b).size - adjacent.get(a).size)[0];
+    const candidates = [...possible].filter(vertex => !pivot || !adjacent.get(pivot).has(vertex));
     for (const vertex of candidates) {
       const neighbors = adjacent.get(vertex);
       bronKerbosch(
