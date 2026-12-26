@@ -2685,7 +2685,7 @@ async function openStatisticsFromEvaluation(id){
 }
 window.addEventListener('message',event=>{
   const frame=$('statistics-frame');
-  if(!frame||event.source!==frame.contentWindow||event.origin!==window.location.origin)return;
+  if(!frame||event.source!==frame.contentWindow)return;
   if(event.data?.type==='weedlab:return-to-evaluation'){
     const sheetId=String(event.data.payload?.sheetId||'');
     const periodId=String(event.data.payload?.periodId||'');
