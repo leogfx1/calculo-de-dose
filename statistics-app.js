@@ -311,6 +311,20 @@ function renderAnova(result, posthoc) {
   html += '<div class="result-block"><h3 class="result-title">Tabela de análise de variância</h3>' +
     table(['Fonte de variação', 'GL', 'SQ', 'QM', 'F', 'Valor-p'], terms) +
     '<div class="chart-caption">SQ: soma de quadrados; QM: quadrado médio; GL: graus de liberdade.</div></div>';
+  if (dataset.meta?.source === 'evaluation-sheet') {
+    const meta = dataset.meta;
+    const context = [
+      'Origem: ficha "' + (meta.sheetTitle || dataset.name) + '"',
+      meta.species || '',
+      meta.crop || '',
+      meta.variableName || '',
+      meta.periodLabel || '',
+      meta.unit || '',
+    ].filter(Boolean).join(' · ');
+    html += '<div class="result-block"><div class="note">' + esc(context) + '</div>' +
+      (meta.factorialWarning ? '<div class="warning">' + esc(meta.factorialWarning) + '</div>' : '') +
+      '</div>';
+  }
   html += '<div class="result-block"><h3 class="result-title">Estatística descritiva por tratamento</h3>' +
     table(['Tratamento', 'n', 'Média', 'DP', 'EP', ...(posthoc ? ['Grupo'] : [])], result.treatments.map(t => [esc(t.treatment), t.n, fmt(t.mean, 4), fmt(t.sd, 4), fmt(t.se, 4), ...(posthoc ? [esc(letters[t.treatment])] : [])])) + '</div>';
   html += '<div class="result-block"><h3 class="result-title">Distribuição das observações</h3><div class="chartbox" id="result-chart">' + svgMeanChart(result, letters) + '</div><div class="chart-caption">Pontos: observações individuais. Traço azul: média de cada tratamento. Os pontos são exibidos sem ocultar a distribuição.</div></div>';
