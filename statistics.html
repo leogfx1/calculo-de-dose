@@ -27,55 +27,56 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-vis
 @media(max-width:980px){.layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}.side-label{grid-column:1/-1}.mode{justify-content:center;padding:10px 4px;font-size:9px;flex-direction:column;gap:4px}.grid{grid-template-columns:1fr}}
 @media(max-width:620px){.top{padding:0 14px}.layout{padding:17px 12px 30px}.heading{align-items:flex-start;flex-direction:column}.heading h1{font-size:22px}.row,.row.three,.mapping{grid-template-columns:1fr}.metric-grid{grid-template-columns:1fr 1fr}.side{grid-template-columns:repeat(3,minmax(0,1fr))}.actions .btn{padding:8px}.footer{padding:0 12px 20px}}
 @media print{body{background:#fff}.top,.side,.toolbar,.runbar,.actions,.chart-actions,.file{display:none!important}.layout{display:block;padding:0;max-width:none}.grid{display:block}.card{box-shadow:none;border:0;margin:0 0 12px;break-inside:avoid}.cardhead{padding-left:0}.cardbody,.result-block{padding-left:0;padding-right:0}.heading{margin-bottom:12px}.footer{display:none}.chartbox{border:0;padding:0}.results{margin-top:0}}
+
+html,body{height:100%;min-height:100%;margin:0}body{background:transparent;color:var(--text);overflow:hidden}
+.layout{width:100%;max-width:none;height:100%;box-sizing:border-box;margin:0;padding:8px 10px 14px;display:block;overflow:auto}.content{width:100%;max-width:none;min-width:0}
+.analysis-tabs{display:flex;gap:5px;width:max-content;max-width:100%;padding:4px;margin:0 0 13px;background:var(--surface2);border:1px solid var(--line);border-radius:11px}
+.analysis-tabs .mode{padding:9px 14px;border-radius:8px;font-size:10px;white-space:nowrap}.analysis-tabs .mode.active{background:var(--blue);color:#fff}
+.data-card{border-radius:14px;box-shadow:var(--shadow);overflow:visible}.cardhead{padding:15px 18px 12px}.cardbody{padding:16px 18px 18px}.cardhead h2{font-size:13px}.field textarea{min-height:118px}.configuration-heading{font-size:11px;font-weight:750;margin:16px 0 10px}.preview-wrap{max-height:220px}
+.stat-results-screen{position:fixed;inset:0;z-index:30;box-sizing:border-box;background:var(--bg);display:flex;flex-direction:column;gap:13px;padding:18px 20px 16px;overflow:hidden}.stat-results-screen.hidden{display:none!important}
+.stat-results-header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex:none}.eval-full-title{display:flex;align-items:center;gap:13px;min-width:0}
+.eval-full-title-icon{width:42px;height:42px;border-radius:12px;background:var(--blueSoft);color:var(--blue);display:grid;place-items:center;flex:none}.eval-full-title-icon svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.stat-results-header h1{font-size:21px;letter-spacing:-.6px;margin:0 0 5px;font-weight:760;color:var(--text)}.eval-full-sub{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat-results-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}.stat-results-actions .btn{height:34px;padding:0 12px;font:650 10px "Segoe UI Variable","Segoe UI",Arial,sans-serif}
+.stat-results-screen .results{flex:1;min-height:0;overflow:auto;margin:0;border:1px solid var(--line);border-radius:13px;background:var(--surface);box-shadow:var(--shadow)}.stat-results-screen #results{background:var(--surface)}.stat-results-screen .result-block{padding:18px 20px}.stat-results-screen .result-title{font-size:12px}.stat-results-screen .chartbox{max-width:1000px}.stat-results-screen .chartbox svg{max-height:520px}
+@media(max-width:900px){.layout{padding:7px 4px 12px}.stat-results-screen{padding:12px;gap:9px}.stat-results-header{align-items:flex-start;flex-direction:column}.stat-results-actions{width:100%;justify-content:flex-start}.stat-results-header h1{font-size:18px}.eval-full-sub{white-space:normal}.analysis-tabs{width:100%}.analysis-tabs .mode{flex:1;justify-content:center}.cardbody{padding:13px}}
+@media(max-width:620px){.analysis-tabs .mode{padding:9px 7px;font-size:9px}.stat-results-actions{gap:6px}.stat-results-actions .btn{padding:0 9px}.metric-grid{grid-template-columns:1fr 1fr}.row,.row.three,.mapping{grid-template-columns:1fr}}
+@media print{html,body{height:auto;overflow:visible;background:#fff!important}.layout{display:block!important;height:auto;overflow:visible;padding:0}.analysis-tabs,#input-screen{display:none!important}.stat-results-screen{position:static;display:flex!important;overflow:visible;padding:0;background:#fff;gap:0}.stat-results-header{display:block;margin-bottom:12px}.stat-results-actions{display:none!important}.stat-results-screen .results{overflow:visible;box-shadow:none;border:0}.stat-results-screen .result-block{padding:10px 0;break-inside:avoid}.chartbox{border:0;padding:0}.chart-actions{display:none!important}}
+
 </style>
 </head>
 <body>
-<header class="top">
-  <div class="brand"><div class="mark">W</div><div><strong>WeedLab</strong><small>Análise estatística experimental</small></div></div>
-  <div class="actions">
-    <button class="btn" type="button" onclick="toggleTheme()">Tema</button>
-    <button class="btn" type="button" onclick="downloadData()">Exportar dados</button>
-    <button class="btn primary" type="button" onclick="exportReport()">Relatório PDF</button>
-  </div>
-</header>
-<div class="layout">
-  <nav class="side" aria-label="Tipos de análise">
-    <div class="side-label">ANÁLISES</div>
-    <button class="mode active" data-mode="anova" onclick="setMode('anova')"><span class="ico">▥</span>ANOVA</button>
-    <button class="mode" data-mode="drc" onclick="setMode('drc')"><span class="ico">⌁</span>Regressão não linear</button>
-  </nav>
-  <main class="content">
-    <section class="heading">
-      <div><div class="eyebrow">WEEDLAB · FERRAMENTAS CIENTÍFICAS</div><h1 id="page-title">ANOVA</h1><p id="page-desc">Importe seus dados, confira as colunas e configure o delineamento experimental.</p></div>
-      <span class="pill" id="dataset-status">Nenhum conjunto de dados carregado</span>
-    </section>
-    <div class="grid">
-      <section class="card">
-        <div class="cardhead"><div><h2>1. Dados experimentais</h2><p>Importe uma planilha Excel/CSV ou cole a tabela.</p></div><span class="tag">Entrada</span></div>
-        <div class="cardbody">
-          <div class="toolbar">
-            <label class="file">↑ Importar Excel / CSV<input id="file-input" type="file" accept=".xlsx,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/tab-separated-values" onchange="loadFile(event)"></label>
-            <button class="btn" type="button" onclick="parsePastedData()">Ler dados colados</button>
-            <button class="btn" type="button" onclick="loadExample()">Exemplo</button>
-          </div>
-          <div class="field"><label for="raw-data">Cole aqui os dados (cabeçalho na primeira linha)</label><textarea id="raw-data" spellcheck="false" placeholder="Tratamento;Bloco;Resposta&#10;T1;1;12,4&#10;T2;1;18,6&#10;T1;2;11,8&#10;T2;2;17,9"></textarea><div class="hint">Aceita .xlsx (primeira aba), .csv e .tsv. Também é possível colar diretamente do Excel.</div></div>
-          <div id="import-message" class="hint" aria-live="polite">A tabela será validada antes de qualquer cálculo.</div>
-          <div class="preview-wrap" id="preview"><div class="empty">A prévia dos dados aparecerá aqui.</div></div>
-          <div id="mapping-box" class="hidden">
-            <div style="font-size:10px;font-weight:750;margin:14px 0 9px">2. Configuração da análise</div>
-            <div id="configuration"></div>
-            <div class="runbar"><button class="btn primary" type="button" onclick="runAnalysis()">Executar análise</button></div>
-          </div>
-        </div>
-      </section>
-      <section class="card results">
-        <div class="cardhead"><div><h2>Resultados</h2><p id="result-subtitle">Os resultados aparecerão após a execução.</p></div><span class="tag">Relatório</span></div>
-        <div id="results"><div class="results-empty">Carregue os dados e selecione uma análise para começar.</div></div>
-      </section>
-    </div>
-  </main>
+<div class="layout"><main class="content">
+<nav class="analysis-tabs" aria-label="Tipo de análise">
+<button class="mode active" data-mode="anova" onclick="setMode('anova')"><span class="ico">▥</span>ANOVA</button>
+<button class="mode" data-mode="drc" onclick="setMode('drc')"><span class="ico">⌁</span>Regressão não linear</button>
+</nav>
+<section id="input-screen" class="input-screen">
+<section class="card data-card">
+<div class="cardhead"><div><h2>Dados experimentais</h2><p>Importe uma planilha Excel/CSV ou cole a tabela abaixo.</p></div><span class="pill" id="dataset-status">Nenhum conjunto de dados carregado</span></div>
+<div class="cardbody">
+<div class="toolbar">
+<label class="file">↑ Importar Excel / CSV<input id="file-input" type="file" accept=".xlsx,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/tab-separated-values" onchange="loadFile(event)"></label>
+<button class="btn" type="button" onclick="parsePastedData()">Ler dados colados</button>
+<button class="btn" type="button" onclick="loadExample()">Exemplo</button>
+<button class="btn" type="button" onclick="downloadData()">Exportar dados</button>
 </div>
-<footer class="footer">WeedLab · Resultados calculados localmente no navegador. Confira o delineamento, as pressuposições e a adequação do modelo antes de interpretar ou publicar os resultados.</footer>
+<div class="field"><label for="raw-data">Dados (cabeçalho na primeira linha)</label><textarea id="raw-data" spellcheck="false" placeholder="Tratamento;Bloco;Resposta&#10;T1;1;12,4&#10;T2;1;18,6&#10;T1;2;11,8&#10;T2;2;17,9"></textarea><div class="hint">Aceita .xlsx (primeira aba), .csv e .tsv. Também é possível colar diretamente do Excel.</div></div>
+<div id="import-message" class="hint" aria-live="polite">A tabela será validada antes de qualquer cálculo.</div>
+<div class="preview-wrap" id="preview"><div class="empty">A prévia dos dados aparecerá aqui.</div></div>
+<div id="mapping-box" class="hidden"><div class="configuration-heading">Configuração da análise</div><div id="configuration"></div><div class="runbar"><button class="btn primary" type="button" onclick="runAnalysis()">Executar análise</button></div></div>
+</div></section></section>
+<section id="results-screen" class="stat-results-screen hidden" aria-label="Resultados da análise">
+<div class="stat-results-header">
+<div class="eval-full-title"><div class="eval-full-title-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M7 15l4-4 3 2 5-7"/></svg></div><div><h1 id="result-page-title">Resultado da análise</h1><div id="result-page-subtitle" class="eval-full-sub"></div></div></div>
+<div class="stat-results-actions">
+<button id="back-to-evaluation" class="btn" type="button" onclick="returnToEvaluation()" hidden>Voltar à ficha</button>
+<button class="btn" type="button" onclick="downloadData()">Exportar dados</button>
+<button class="btn" type="button" onclick="exportReport()">Relatório PDF</button>
+<button class="btn primary" type="button" onclick="showInputScreen()">Voltar aos dados</button>
+</div></div>
+<section class="results" aria-live="polite"><div id="results"><div class="results-empty">Execute uma análise para visualizar os resultados.</div></div></section>
+</section></main></div>
 <script src="./exceljs.bundle.js"></script>
 <script src="./statistics.bundle.js"></script>
 <script src="./statistics-app.js"></script>
