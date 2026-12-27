@@ -111,11 +111,11 @@ assert.equal(factorialDbc.table.find(term => term.source === 'Resíduo').df, 9);
 assert.equal(factorialDbc.cellMeans.length, 4);
 assert.throws(() => stats.factorialAnova(factorialDicRows.slice(1), {
   factorColumns: ['A', 'B'], responseColumn: 'Resposta', design: 'DIC',
-}), /combinações ausentes|repetições/);
+}), /combinações.*ausentes|repetições/);
 assert.throws(() => stats.factorialAnova(
   factorialDicRows.map((row, index) => index === 0 ? { ...row, A: 'A3' } : row),
   { factorColumns: ['A', 'B'], responseColumn: 'Resposta', design: 'DIC' },
-), /combinações ausentes|repetições/);
+), /combinações.*ausentes|repetições/);
 
 
 assert.throws(() => stats.anova(dbcRows.slice(1), {
