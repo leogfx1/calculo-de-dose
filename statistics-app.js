@@ -13,7 +13,7 @@ let lastChart = null;
 let currentScreen = 'input';
 
 const modeMeta = {
-  anova: ['ANOVA', 'Importe seus dados, confira as colunas e configure o delineamento experimental.'],
+  anova: ['ANOVA', 'Compare tratamentos em um fator ou avalie efeitos principais e interações em experimentos fatoriais.'],
   drc: ['Regressão não linear', 'Ajuste modelos log-logísticos para caracterizar a resposta às doses e estimar doses efetivas.'],
 };
 
@@ -338,7 +338,8 @@ function showResultsScreen(html, subtitle) {
   currentScreen = 'results';
   $('results').innerHTML = html;
   organizeResultPanels();
-  $('result-page-title').textContent = 'Resultado · ' + modeMeta[mode][0];
+  $('result-page-title').textContent = mode === 'anova' && lastResult?.result?.factorColumns?.length >= 2
+    ? 'Resultado · ANOVA fatorial' : 'Resultado · ' + modeMeta[mode][0];
   $('result-page-subtitle').textContent = (dataset?.name || 'Dados experimentais') + ' · ' + subtitle;
   const back = $('back-to-evaluation');
   if (back) back.hidden = dataset?.meta?.source !== 'evaluation-sheet';
