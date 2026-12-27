@@ -281,7 +281,7 @@ function organizeResultPanels() {
     if (mode === 'anova') {
       if (heading.includes('tabela de análise de variância')) key = 'anova';
       else if (heading.includes('comparações múltiplas')) key = 'means';
-      else if (heading.includes('distribuição das observações')) key = 'charts';
+      else if (heading.includes('distribuição das observações') || heading.includes('médias por grupo e variabilidade')) key = 'charts';
       else if (heading.includes('interpretação automática')) key = 'interpretation';
     } else {
       if (heading.includes('curva ajustada')) key = 'curve';
