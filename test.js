@@ -406,7 +406,7 @@ assert(statisticsAppSource.includes('function graphSettingsMarkup()') && statist
 assert(statisticsAppSource.includes("graphNumberField(axis+'Min'") && statisticsAppSource.includes("graphNumberField(axis+'Max'") && statisticsAppSource.includes('function graphLogAxisScale('), 'Os eixos devem aceitar limites e intervalos manuais, inclusive dose logarítmica.');
 assert(statisticsAppSource.includes("graphTextField('title'") && statisticsAppSource.includes("graphTextField('xLabel'") && statisticsAppSource.includes("graphTextField('yLabel'"), 'O título do gráfico e os títulos dos eixos devem ser editáveis.');
 assert(statisticsAppSource.includes("graphRangeField('symbolSize'") && statisticsAppSource.includes("graphColorField('primaryColor'") && statisticsAppSource.includes("graphSelectField('markerShape'"), 'O editor deve controlar cores, símbolos e tamanhos.');
-assert(statisticsAppSource.includes('redrawCurrentGraph()') && statisticsAppSource.includes('lastResult.graphSettings = graphSettings'), 'As mudanças precisam atualizar o SVG e salvar as configurações para o relatório.');
+assert(statisticsAppSource.includes('redrawCurrentGraph()') && statisticsAppSource.includes('lastResult.graphSettings=graphSettings'), 'As mudanças precisam atualizar o SVG e salvar as configurações para o relatório.');
 
 assert(statisticsAppSource.includes('function chartAxisScale(') && statisticsAppSource.includes('function svgMeanChart('), 'Os gráficos devem usar escalas numéricas bem definidas.');
 assert(statisticsAppSource.includes('class="error"') && statisticsAppSource.includes('class="raw"') && statisticsAppSource.includes('class="letter"'), 'O gráfico da ANOVA deve preservar EP, observações individuais e letras de comparação.');
