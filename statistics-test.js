@@ -56,6 +56,68 @@ assert.equal(dbc.table[1].source, 'Blocos');
 assert.equal(dbc.table[2].source, 'Resíduo');
 assert.ok(dbc.table[0].p < 0.05);
 
+const factorialDicRows = [];
+const factorialMeans = {
+  A1: { B1: 10, B2: 14, B3: 18 },
+  A2: { B1: 16, B2: 24, B3: 34 },
+};
+const residualPattern = [-1.5, -0.5, 0.5, 1.5];
+for (const [A, levelsB] of Object.entries(factorialMeans)) {
+  for (const [B, cellMean] of Object.entries(levelsB)) {
+    residualPattern.forEach((residual, replicate) => {
+      factorialDicRows.push({ A, B, Rep: String(replicate + 1), Resposta: cellMean + residual });
+    });
+  }
+}
+const factorialDic = stats.factorialAnova(factorialDicRows, {
+  factorColumns: ['A', 'B'], responseColumn: 'Resposta', design: 'DIC',
+});
+assert.deepEqual(factorialDic.table.slice(0, 3).map(term => term.source), ['A', 'B', 'A × B']);
+assert.deepEqual(factorialDic.table.slice(0, 3).map(term => term.df), [1, 2, 2]);
+assert.equal(factorialDic.table.find(term => term.source === 'Resíduo').df, 18);
+assert.equal(factorialDic.factorSummaries.A.length, 2);
+assert.equal(factorialDic.factorSummaries.B.length, 3);
+assert.equal(factorialDic.cellMeans.length, 6);
+assert.ok(factorialDic.table.slice(0, 3).some(term => term.p < 0.05));
+const tukeyFactorA = stats.tukey({
+  _internal: factorialDic._internal,
+  treatments: factorialDic.factorSummaries.A,
+}, 0.05);
+assert.equal(tukeyFactorA.comparisons.length, 1);
+
+const factorialDbcRows = [];
+const blockEffects = [0, 2, -1, 1];
+const factorialCellMeans = {
+  A1: { B1: 12, B2: 16 },
+  A2: { B1: 20, B2: 29 },
+};
+for (const [A, levelsB] of Object.entries(factorialCellMeans)) {
+  for (const [B, cellMean] of Object.entries(levelsB)) {
+    blockEffects.forEach((blockEffect, index) => {
+      const residual = [[-1, 1, -0.5, 0.5], [0.5, -0.5, 1, -1]][(A === 'A1' ? 0 : 1)];
+      factorialDbcRows.push({
+        A, B, Bloco: 'B' + (index + 1),
+        Resposta: cellMean + blockEffect + residual[(index + (B === 'B1' ? 0 : 1)) % 4],
+      });
+    });
+  }
+}
+const factorialDbc = stats.factorialAnova(factorialDbcRows, {
+  factorColumns: ['A', 'B'], responseColumn: 'Resposta', design: 'DBC', blockColumn: 'Bloco',
+});
+assert.equal(factorialDbc.design, 'DBC');
+assert.equal(factorialDbc.table.find(term => term.source === 'Blocos').df, 3);
+assert.equal(factorialDbc.table.find(term => term.source === 'Resíduo').df, 9);
+assert.equal(factorialDbc.cellMeans.length, 4);
+assert.throws(() => stats.factorialAnova(factorialDicRows.slice(1), {
+  factorColumns: ['A', 'B'], responseColumn: 'Resposta', design: 'DIC',
+}), /combinações ausentes|repetições/);
+assert.throws(() => stats.factorialAnova(
+  factorialDicRows.map((row, index) => index === 0 ? { ...row, A: 'A3' } : row),
+  { factorColumns: ['A', 'B'], responseColumn: 'Resposta', design: 'DIC' },
+), /combinações ausentes|repetições/);
+
+
 assert.throws(() => stats.anova(dbcRows.slice(1), {
   treatmentColumn: 'Tratamento',
   responseColumn: 'Resposta',
