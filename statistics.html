@@ -26,7 +26,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-vis
 .chart-export-button{margin-left:auto}
 .chart-actions.chart-export-toolbar{width:min(100%,900px);max-width:900px;margin:8px auto 7px}
 .stat-results-screen .result-block:has(> .chartbox)>.result-title{width:min(100%,900px);max-width:900px;margin-left:auto;margin-right:auto}
-.graph-customizer{margin:12px 0 6px;border:1px solid #d9e4f1;border-radius:12px;background:linear-gradient(110deg,#f4f8fd 0%,#fff 72%);color:#26364a;overflow:hidden;box-shadow:0 2px 8px rgba(29,60,100,.045)}
+.graph-customizer{margin:12px 0 6px;flex:0 0 auto;min-width:0;max-width:100%;border:1px solid #d9e4f1;border-radius:12px;background:linear-gradient(110deg,#f4f8fd 0%,#fff 72%);color:#26364a;overflow:hidden;box-shadow:0 2px 8px rgba(29,60,100,.045)}
 .graph-customizer>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 15px;min-height:54px;font-size:11px;font-weight:750;transition:background .15s,border-color .15s}
 .graph-customizer>summary:hover{background:#eef5fc}
 .graph-customizer>summary:focus-visible{outline:2px solid var(--blue);outline-offset:-3px}
@@ -41,7 +41,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-vis
 .graph-customizer-chevron{display:grid;place-items:center;flex:none;width:28px;height:28px;border:1px solid #d9e4f1;border-radius:8px;background:#fff;color:#52718f;font-size:17px;line-height:1;transition:transform .15s}
 .graph-customizer[open] .graph-customizer-chevron{transform:rotate(180deg)}
 
-.graph-settings-body{padding:0 12px 12px;border-top:1px solid #e5eaf0}
+.graph-settings-body{padding:0 12px 12px;border-top:1px solid #e5eaf0;max-height:min(56vh,460px);min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-gutter:stable}
 .graph-settings-section{padding:12px 2px;border-bottom:1px solid #e5eaf0}
 .graph-settings-section:last-of-type{border-bottom:0}
 .graph-settings-section h4{font-size:10px;letter-spacing:.04em;color:#46566b;margin:0 0 9px}
@@ -113,7 +113,7 @@ html,body{height:100%;min-height:100%;margin:0}body{background:transparent;color
 .stat-results-screen .result-block{width:100%;min-width:0;max-width:100%}
 .stat-results-screen .chartbox{width:min(100%,900px);max-width:900px;margin:10px auto 0;box-sizing:border-box;overflow:visible}
 .stat-results-screen .chartbox svg{display:block;width:100%;max-width:100%;height:auto;max-height:none}
-@media(max-width:700px){.workflow-steps{gap:5px}.workflow-step{padding:8px 6px;gap:6px}.workflow-step>span{width:22px;height:22px}.workflow-step small{display:none}.result-tabs{gap:3px;padding:7px}.result-tab{padding:8px 9px;font-size:9px}}
+@media(max-width:700px){.graph-settings-body{max-height:min(52vh,400px);padding-right:8px}.workflow-steps{gap:5px}.workflow-step{padding:8px 6px;gap:6px}.workflow-step>span{width:22px;height:22px}.workflow-step small{display:none}.result-tabs{gap:3px;padding:7px}.result-tab{padding:8px 9px;font-size:9px}}
 @media print{.result-tabs{display:none!important}.result-panel[hidden]{display:block!important}.result-panels{overflow:visible!important}.result-panel{display:block!important;break-inside:auto}}
 
 
@@ -180,6 +180,6 @@ html,body{height:100%;min-height:100%;margin:0}body{background:transparent;color
 <div id="evaluation-sheet-picker"></div>
 <script src="./exceljs.bundle.js"></script>
 <script src="./statistics.bundle.js"></script>
-<script src="./statistics-app.js?v=20261227-chart-scroll-6"></script>
+<script src="./statistics-app.js?v=20261227-chart-customizer-7"></script>
 </body>
 </html>
