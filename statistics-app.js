@@ -671,7 +671,7 @@ function svgMeanChart(result, letters = {}) {
 
   svg += '<text transform="translate(22 ' + (top+plotH/2) + ') rotate(-90)" text-anchor="middle" class="axis-label">' +
     esc(result.responseColumn || 'Resposta') + '</text>' +
-    '<text x="' + (left+plotW/2) + '" y="' + (height-22) + '" text-anchor="middle" class="axis-label">' +
+    '<text x="' + (left+plotW/2) + '" y="' + (height-34) + '" text-anchor="middle" dominant-baseline="middle" class="axis-label">' +
     esc(result.treatmentColumn || 'Tratamentos') + '</text></svg>';
   return svg;
 }
@@ -818,7 +818,7 @@ function svgScatter(rows, xColumn, yColumn, line = true) {
     svg += '<circle class="point" cx="' + px(v.x) + '" cy="' + py(v.y) + '" r="4.7"><title>' +
       esc(xColumn) + ': ' + fmt(v.x,4) + ' · ' + esc(yColumn) + ': ' + fmt(v.y,4) + '</title></circle>';
   });
-  svg += '<text x="' + (left+plotW/2) + '" y="' + (height-18) + '" text-anchor="middle" class="axis-label">' +
+  svg += '<text x="' + (left+plotW/2) + '" y="' + (height-32) + '" text-anchor="middle" dominant-baseline="middle" class="axis-label">' +
     esc(xColumn) + '</text><text transform="translate(22 ' + (top+plotH/2) + ') rotate(-90)" text-anchor="middle" class="axis-label">' +
     esc(yColumn) + '</text></svg>';
   return svg;
@@ -885,7 +885,7 @@ function svgPca(result) {
   result.scores.forEach((item,index) => {
     svg += '<circle class="point" cx="'+px(item.scores.PC1)+'" cy="'+py(item.scores.PC2)+'" r="5"><title>Observação '+(index+1)+'</title></circle>';
   });
-  svg += '<text x="'+(left+plotW/2)+'" y="'+(height-18)+'" text-anchor="middle" class="axis-label">PC1 ('+fmt(result.components[0].varianceExplained,1)+'%)</text>' +
+  svg += '<text x="'+(left+plotW/2)+'" y="'+(height-32)+'" text-anchor="middle" dominant-baseline="middle" class="axis-label">PC1 ('+fmt(result.components[0].varianceExplained,1)+'%)</text>' +
     '<text transform="translate(22 '+(top+plotH/2)+') rotate(-90)" text-anchor="middle" class="axis-label">PC2 ('+fmt(result.components[1].varianceExplained,1)+'%)</text></svg>';
   return svg;
 }
@@ -960,7 +960,7 @@ function svgDoseResponse(result) {
   } else {
     svg += '<text class="ed-label" x="'+(width-right-6)+'" y="'+(top+16)+'" text-anchor="end">ED50 fora da faixa de doses avaliada</text>';
   }
-  svg += '<text x="'+(left+plotW/2)+'" y="'+(height-18)+'" text-anchor="middle" class="axis-label">'+esc(doseLabel)+' (escala logarítmica)</text>' +
+  svg += '<text x="'+(left+plotW/2)+'" y="'+(height-36)+'" text-anchor="middle" dominant-baseline="middle" class="axis-label">'+esc(doseLabel)+' (escala logarítmica)</text>' +
     '<text transform="translate(22 '+(top+plotH/2)+') rotate(-90)" text-anchor="middle" class="axis-label">'+esc(responseLabel)+'</text></svg>';
   return svg;
 }
