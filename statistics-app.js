@@ -961,18 +961,33 @@ function runAnalysis() {
     let result, html, posthoc = null;
     if (mode === 'anova') {
       const design = $('stat-design').value;
-      result = stats.anova(dataset.rows, {
-        treatmentColumn: $('stat-treatment').value,
-        responseColumn: $('stat-response').value,
-        design,
-        blockColumn: $('stat-block').value,
-      });
-      const method = $('stat-posthoc').value;
+      const responseColumn = $('stat-response').value;
       const alpha = Number($('stat-alpha').value);
-      result.alpha = alpha;
-      if (result.table[0].p < alpha && method === 'Tukey') posthoc = stats.tukey(result, alpha);
-      if (result.table[0].p < alpha && method === 'Duncan') posthoc = stats.duncan(result, alpha);
-      html = renderAnova(result, posthoc, method);
+      const analysisType = $('stat-analysis-type')?.value || 'oneway';
+      if (analysisType === 'factorial') {
+        const factorColumns = ['stat-factor-1', 'stat-factor-2', 'stat-factor-3', 'stat-factor-4']
+          .map(id => $(id)?.value || '').filter(Boolean);
+        if (factorColumns.length < 2) throw new Error('Selecione pelo menos dois fatores para a ANOVA fatorial.');
+        if (new Set(factorColumns).size !== factorColumns.length)
+          throw new Error('Cada fator deve utilizar uma coluna diferente.');
+        result = stats.factorialAnova(dataset.rows, {
+          factorColumns, responseColumn, design, blockColumn: $('stat-block').value,
+        });
+        result.alpha = alpha;
+        html = renderFactorialAnova(result, alpha, $('stat-factorial-posthoc').value);
+      } else {
+        result = stats.anova(dataset.rows, {
+          treatmentColumn: $('stat-treatment').value,
+          responseColumn,
+          design,
+          blockColumn: $('stat-block').value,
+        });
+        const method = $('stat-posthoc').value;
+        result.alpha = alpha;
+        if (result.table[0].p < alpha && method === 'Tukey') posthoc = stats.tukey(result, alpha);
+        if (result.table[0].p < alpha && method === 'Duncan') posthoc = stats.duncan(result, alpha);
+        html = renderAnova(result, posthoc, method);
+      }
     } else if (mode === 'correlation') {
       result = stats.correlation(dataset.rows, {
         xColumn: $('stat-x').value, yColumn: $('stat-y').value, method: $('stat-method').value,
