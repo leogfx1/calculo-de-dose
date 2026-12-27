@@ -673,10 +673,12 @@ function graphAxisScale(minimum,maximum,axis,targetTicks=5,includeZero=false) {
   const automatic=chartAxisScale(minimum,maximum,targetTicks,includeZero);
   const customMin=config[axis+'Min']===''||config[axis+'Min']===undefined?null:Number(config[axis+'Min']);
   const customMax=config[axis+'Max']===''||config[axis+'Max']===undefined?null:Number(config[axis+'Max']);
-  const min=Number.isFinite(customMin)?customMin:automatic.min;
-  const max=Number.isFinite(customMax)?customMax:automatic.max;
+  let min=Number.isFinite(customMin)?customMin:automatic.min;
+  let max=Number.isFinite(customMax)?customMax:automatic.max;
   const customStep=config[axis+'Tick']===''||config[axis+'Tick']===undefined?null:Number(config[axis+'Tick']);
   const step=Number.isFinite(customStep)&&customStep>0?customStep:automatic.step;
+  if(Number.isFinite(customMin)&&!Number.isFinite(customMax)&&max<=min)max=min+step*5;
+  if(!Number.isFinite(customMin)&&Number.isFinite(customMax)&&min>=max)min=max-step*5;
   if(!(max>min)||!(step>0))return automatic;
   const ticks=[],first=Math.ceil((min-step*1e-8)/step)*step;
   for(let value=first,count=0;value<=max+step*1e-7&&count<30;value+=step,count++)
@@ -687,8 +689,11 @@ function graphLogAxisScale(minimum,maximum) {
   const config=graphSettings||{};
   const autoMin=Math.pow(10,Math.floor(Math.log10(minimum)));
   const autoMax=Math.pow(10,Math.ceil(Math.log10(maximum)));
-  const min=config.xMin!==''&&Number(config.xMin)>0?Number(config.xMin):autoMin;
-  const max=config.xMax!==''&&Number(config.xMax)>0?Number(config.xMax):autoMax;
+  const customMin=config.xMin!==''&&Number(config.xMin)>0?Number(config.xMin):null;
+  const customMax=config.xMax!==''&&Number(config.xMax)>0?Number(config.xMax):null;
+  let min=customMin??autoMin,max=customMax??autoMax;
+  if(customMin!==null&&customMax===null&&max<=min)max=Math.pow(10,Math.ceil(Math.log10(min))+1);
+  if(customMax!==null&&customMin===null&&min>=max)min=Math.pow(10,Math.floor(Math.log10(max))-1);
   const interval=config.xTick!==''&&Number(config.xTick)>0?Number(config.xTick):1;
   const logMin=Math.log10(min),logMax=Math.log10(max),ticks=[];
   const first=Math.ceil((logMin-1e-8)/interval)*interval;
@@ -800,8 +805,11 @@ function validateGraphSettings(candidate) {
     if(max!==null&&!Number.isFinite(max))return 'Informe um limite máximo válido no eixo '+axis.toUpperCase()+'.';
     if(min!==null&&max!==null&&max<=min)return 'O máximo do eixo '+axis.toUpperCase()+' precisa ser maior que o mínimo.';
     if(tick!==null&&(!Number.isFinite(tick)||tick<=0))return 'O intervalo do eixo '+axis.toUpperCase()+' deve ser maior que zero.';
+    if(min!==null&&max!==null&&tick!==null&&(max-min)/tick>30)return 'O intervalo do eixo '+axis.toUpperCase()+' está muito pequeno para essa faixa.';
     if(candidate.type==='drc'&&axis==='x'&&((min!==null&&min<=0)||(max!==null&&max<=0)))
       return 'Na escala logarítmica, os limites do eixo X devem ser maiores que zero.';
+    if(candidate.type==='drc'&&axis==='x'&&min!==null&&max!==null&&tick!==null&&Math.log10(max/min)/tick>30)
+      return 'O intervalo do eixo X está muito pequeno para a faixa logarítmica escolhida.';
   }
   return '';
 }
@@ -840,7 +848,17 @@ function resetGraphSettings() {
 function redrawCurrentGraph() {
   if(!lastGraphContext||!graphSettings)return;
   const target=$('result-chart');if(!target)return;
-  const context=lastGraphContext,result=context.result;let svg='';
+  const context=lastGraphContext,result=context.result;
+  if(context.batchOutcomes){
+    context.batchOutcomes.forEach((item,index)=>{
+      const periodChart=$('result-chart-period-'+index);
+      if(periodChart&&item.result?.treatments)periodChart.innerHTML=svgMeanChart(item.result,item.letters||{});
+    });
+    const first=$('result-chart-period-0');
+    lastChart=first?.innerHTML||null;
+    return;
+  }
+  let svg='';
   if(context.type==='anova')svg=svgMeanChart(result,context.letters);
   else if(context.type==='drc')svg=svgDoseResponse(result);
   else if(context.type==='correlation')svg=svgScatter(context.rows,result.xColumn,result.yColumn,result.method==='Pearson');
@@ -1569,6 +1587,15 @@ function showEvaluationBatchResults(batch, outcomes, failures = []) {
   setWorkflowStep(3);
   lastResult = { type: 'evaluation-batch', outcomes, failures, batch };
   lastChart = null;
+  const graphOutcome=outcomes.find(item=>item.result?.treatments?.length);
+  if(graphOutcome){
+    activateGraphSettings('anova',graphOutcome.result,{letters:graphOutcome.letters||{}});
+    lastGraphContext.batchOutcomes=outcomes;
+    const wrap=document.createElement('div');wrap.innerHTML=graphSettingsMarkup();
+    const panel=wrap.firstElementChild,root=$('results'),tabs=root.querySelector('.result-tabs');
+    if(tabs)root.insertBefore(panel,tabs);else root.prepend(panel);
+    redrawCurrentGraph();
+  }
 }
 
 function runEvaluationBatch(batch = evaluationBatch) {
@@ -1589,7 +1616,7 @@ function runEvaluationBatch(batch = evaluationBatch) {
       const isFactorial = hints.analysisType === 'factorial' ||
         (hints.factorColumns || []).length >= 2 ||
         (dataset.meta?.factorial && (dataset.meta?.factors || []).length >= 2);
-      let result, html;
+      let result, html, posthoc=null, letters={};
       if (isFactorial) {
         const factorColumns = hints.factorColumns?.length
           ? hints.factorColumns
@@ -1608,15 +1635,16 @@ function runEvaluationBatch(batch = evaluationBatch) {
           blockColumn: hints.blockColumn || 'Bloco',
         });
         result.alpha = alpha;
-        const posthoc = result.table[0].p < alpha
+        posthoc = result.table[0].p < alpha
           ? (method === 'Duncan' ? stats.duncan(result, alpha) : stats.tukey(result, alpha))
           : null;
+        letters = posthoc ? compactLetters(result.treatments,posthoc.comparisons) : {};
         html = renderAnova(result, posthoc, method);
       }
       outcomes.push({
         periodId: item.periodId,
         periodLabel: item.periodLabel || dataset.meta?.periodLabel || 'Época',
-        result, html,
+        result, html, rows:dataset.rows, letters,
       });
     } catch (error) {
       failures.push({

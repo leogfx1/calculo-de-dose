@@ -401,6 +401,7 @@ assert(evaluationExpandedMarkup.includes('<section class="eval-stat-card" aria-l
 const statisticsHtmlSource = fs.readFileSync(path.join(__dirname, 'statistics.html'), 'utf8');
 assert(statisticsHtmlSource.includes('.graph-customizer{') && statisticsHtmlSource.includes('.graph-customizer{display:none!important}'), 'O painel de personalização fica oculto no PDF, mantendo a figura já personalizada.');
 const statisticsAppSource = fs.readFileSync(path.join(__dirname, 'statistics-app.js'), 'utf8');
+assert(statisticsAppSource.includes('batchOutcomes.forEach') && statisticsAppSource.includes('graphOutcome=outcomes.find'), 'A personalização também deve ser aplicada aos gráficos das fichas avaliadas em várias épocas.');
 assert(statisticsAppSource.includes('function graphSettingsMarkup()') && statisticsAppSource.includes('function updateGraphSetting('), 'O editor deve oferecer personalização interativa.');
 assert(statisticsAppSource.includes("graphNumberField(axis+'Min'") && statisticsAppSource.includes("graphNumberField(axis+'Max'") && statisticsAppSource.includes('function graphLogAxisScale('), 'Os eixos devem aceitar limites e intervalos manuais, inclusive dose logarítmica.');
 assert(statisticsAppSource.includes("graphTextField('title'") && statisticsAppSource.includes("graphTextField('xLabel'") && statisticsAppSource.includes("graphTextField('yLabel'"), 'O título do gráfico e os títulos dos eixos devem ser editáveis.');
