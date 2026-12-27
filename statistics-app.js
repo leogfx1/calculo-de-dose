@@ -596,7 +596,7 @@ function chartTickFormat(value, step) {
   return fmt(value, digits);
 }
 function chartLabelLines(value, maxChars = 15) {
-  const words = String(value ?? '').trim().split(/\\s+/).filter(Boolean);
+  const words = String(value ?? '').trim().split(/\s+/).filter(Boolean);
   if (!words.length) return [''];
   const lines = [];
   let line = '';
