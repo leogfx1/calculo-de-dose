@@ -868,10 +868,15 @@ function redrawCurrentGraph() {
 }
 function addGraphCustomizer() {
   const chart=$('result-chart');
-  if(!chart||!graphSettings||!lastGraphContext||$('graph-customizer'))return;
-  const wrap=document.createElement('div');wrap.innerHTML=graphSettingsMarkup();
-  const panel=wrap.firstElementChild,actions=$('chart-export');
-  if(actions)actions.after(panel);else chart.after(panel);
+  const root=$('results');
+  if(!chart||!root||!graphSettings||!lastGraphContext||$('graph-customizer'))return;
+  const wrap=document.createElement('div');
+  wrap.innerHTML=graphSettingsMarkup();
+  const panel=wrap.firstElementChild;
+  const tabs=root.querySelector('.result-tabs');
+  // Keep the editor outside the tab panels: the chart tab starts hidden by default.
+  if(tabs)root.insertBefore(panel,tabs);
+  else root.prepend(panel);
 }
 
 function svgMeanChart(result,letters={}) {
