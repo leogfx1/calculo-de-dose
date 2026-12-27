@@ -6,6 +6,7 @@ if (!stats) {
   $('results').innerHTML = '<div class="alert">Não foi possível carregar o motor estatístico. Recarregue o aplicativo.</div>';
 }
 let dataset = null;
+let evaluationBatch = null;
 let mode = 'anova';
 let lastResult = null;
 let lastChart = null;
@@ -74,6 +75,7 @@ function showDataset() {
   renderConfiguration();
 }
 function acceptData(parsed, name, analysisHints = null) {
+  evaluationBatch = null;
   dataset = { ...parsed, name: name || parsed.name || 'Dados importados', analysisHints: analysisHints || parsed.analysisHints || null, meta: parsed.meta || null };
   lastResult = null;
   showInputScreen();
@@ -747,6 +749,7 @@ function renderResults(html, subtitle, chart) {
   lastChart = chart || $('result-chart')?.innerHTML || null;
 }
 function runAnalysis() {
+  evaluationBatch = null;
   if (!dataset) { status('Importe os dados antes de executar uma análise.', true); return; }
   try {
     let result, html, posthoc = null;
@@ -839,7 +842,27 @@ function receiveEvaluationDataset(event) {
     return;
   }
   if (event.data?.type !== 'weedlab:load-evaluation-dataset') return;
-  const incoming = event.data.payload?.dataset;
+  const payload = event.data.payload || {};
+  const batch = payload.batch;
+  if (batch?.datasets?.length) {
+    const incoming = batch.datasets[0]?.dataset;
+    if (!incoming?.headers?.length || !incoming?.rows?.length) {
+      status('A ficha não possui dados completos para análise.', true);
+      return;
+    }
+    setMode('anova');
+    $('raw-data').value = [incoming.headers, ...incoming.rows.map(row => incoming.headers.map(header => row[header]))]
+      .map(row => row.join('\t')).join('\n');
+    acceptData(incoming, incoming.name || batch.sheetTitle || 'Ficha de avaliação', incoming.analysisHints || null);
+    evaluationBatch = batch;
+    const back = $('back-to-evaluation');
+    if (back) back.hidden = false;
+    status('Dados recebidos da ficha "' + (batch.sheetTitle || incoming.name) + '". ' +
+      (batch.variableName || 'Variável') + ' · ' + batch.datasets.length + ' época(s) completa(s) pronta(s) para análise.');
+    if (payload.autoRun) setTimeout(() => runEvaluationBatch(batch), 0);
+    return;
+  }
+  const incoming = payload.dataset;
   if (!incoming?.headers?.length || !incoming?.rows?.length) {
     status('A ficha não possui dados suficientes para análise.', true);
     return;
@@ -854,9 +877,122 @@ function receiveEvaluationDataset(event) {
     status('Dados recebidos da ficha "' + (incoming.meta.sheetTitle || incoming.name) + '". ' +
       (incoming.meta.variableName || 'Variável') + ' · ' + (incoming.meta.periodLabel || 'época não informada') + '.');
   }
-  if (event.data.payload?.autoRun) setTimeout(runAnalysis, 0);
+  if (payload.autoRun) setTimeout(runAnalysis, 0);
 }
 window.addEventListener('message', receiveEvaluationDataset);
+
+function showEvaluationBatchResults(batch, outcomes, failures = []) {
+  currentScreen = 'results';
+  const summaryRows = outcomes.map(item => {
+    const treatment = item.result.table[0];
+    const significant = treatment.p < item.result.alpha;
+    return [
+      esc(item.periodLabel),
+      item.result.n,
+      fmt(treatment.f, 3),
+      pFmt(treatment.p),
+      fmt(item.result.cv, 2) + '%',
+      significant ? 'Tukey aplicado' : 'ANOVA não significativa',
+    ];
+  });
+  let overview = '<div class="result-block"><h3 class="result-title">Resumo das avaliações</h3>' +
+    '<div class="note">Cada época foi analisada separadamente para a variável ' +
+    esc(batch.variableName || 'selecionada') + '. As observações de datas diferentes não foram combinadas.</div>' +
+    table(['Época', 'n', 'F tratamentos', 'Valor-p', 'CV (%)', 'Comparação de médias'], summaryRows) +
+    '<div class="chart-caption">O teste de Tukey é aplicado quando a ANOVA indica efeito significativo ao nível de 5%.</div></div>';
+  if (batch.skipped?.length || failures.length) {
+    const rows = [
+      ...(batch.skipped || []).map(item => [esc(item.periodLabel), esc(item.reason)]),
+      ...failures.map(item => [esc(item.periodLabel), esc(item.reason)]),
+    ];
+    overview += '<div class="result-block"><h3 class="result-title">Épocas não analisadas</h3>' +
+      '<div class="warning">As épocas abaixo não entraram na análise. Complete ou corrija os dados para incluí-las.</div>' +
+      table(['Época', 'Motivo'], rows) + '</div>';
+  }
+  if (!outcomes.length) overview += '<div class="result-block"><div class="warning">Nenhuma época pôde ser analisada.</div></div>';
+
+  const nav = [
+    '<button class="result-tab active" type="button" data-result-tab="batch-summary" role="tab" aria-selected="true" onclick="setResultTab(\'batch-summary\')">Resumo geral</button>',
+    ...outcomes.map((item, index) =>
+      '<button class="result-tab" type="button" data-result-tab="batch-period-' + index +
+      '" role="tab" aria-selected="false" onclick="setResultTab(\'batch-period-' + index + '\')">' +
+      esc(item.periodLabel) + '</button>'
+    ),
+  ].join('');
+  const panels = [
+    '<section class="result-panel" data-result-panel="batch-summary" role="tabpanel">' + overview + '</section>',
+    ...outcomes.map((item, index) => {
+      const uniqueHtml = item.html.replace(/id="result-chart"/g, 'id="result-chart-period-' + index + '"');
+      return '<section class="result-panel" data-result-panel="batch-period-' + index +
+        '" role="tabpanel" hidden><div class="result-block"><h3 class="result-title">' +
+        esc(item.periodLabel) + ' · ANOVA e comparação de médias</h3><div class="note">' +
+        item.result.n + ' observações · ' + item.result.treatments.length +
+        ' tratamentos · delineamento ' + esc(item.result.design) + '.</div></div>' +
+        uniqueHtml + '</section>';
+    }),
+  ].join('');
+
+  $('results').innerHTML = '<div class="result-tabs" role="tablist" aria-label="Resultados por época">' +
+    nav + '</div><div class="result-panels">' + panels + '</div>';
+  $('result-page-title').textContent = 'ANOVA · todas as épocas';
+  const firstDataset = batch.datasets[0]?.dataset;
+  const completed = outcomes.length;
+  const total = Number(batch.totalPeriods || completed + (batch.skipped?.length || 0));
+  $('result-page-subtitle').textContent =
+    (batch.sheetTitle || firstDataset?.name || 'Ficha de avaliação') + ' · ' +
+    (batch.variableName || firstDataset?.meta?.variableName || 'Variável') + ' · ' +
+    completed + ' de ' + total + ' épocas analisadas';
+  const back = $('back-to-evaluation');
+  if (back) back.hidden = firstDataset?.meta?.source !== 'evaluation-sheet';
+  $('input-screen').classList.add('hidden');
+  $('results-screen').classList.remove('hidden');
+  setWorkflowStep(3);
+  lastResult = { type: 'evaluation-batch', outcomes, failures, batch };
+  lastChart = null;
+}
+
+function runEvaluationBatch(batch = evaluationBatch) {
+  if (!batch?.datasets?.length) {
+    status('Não há épocas completas preparadas para análise.', true);
+    return;
+  }
+  const originalDataset = dataset;
+  const outcomes = [];
+  const failures = [];
+  for (const item of batch.datasets) {
+    try {
+      dataset = item.dataset;
+      const hints = dataset.analysisHints || {};
+      const result = stats.anova(dataset.rows, {
+        treatmentColumn: hints.treatmentColumn || 'Tratamento',
+        responseColumn: hints.responseColumn || 'Resposta',
+        design: hints.design || 'DBC',
+        blockColumn: hints.blockColumn || 'Bloco',
+      });
+      const alpha = Number(hints.alpha || 0.05);
+      result.alpha = alpha;
+      const method = hints.posthoc || 'Tukey';
+      const posthoc = result.table[0].p < alpha
+        ? (method === 'Duncan' ? stats.duncan(result, alpha) : stats.tukey(result, alpha))
+        : null;
+      outcomes.push({
+        periodId: item.periodId,
+        periodLabel: item.periodLabel || dataset.meta?.periodLabel || 'Época',
+        result,
+        html: renderAnova(result, posthoc, method),
+      });
+    } catch (error) {
+      failures.push({
+        periodLabel: item.periodLabel || item.dataset?.meta?.periodLabel || 'Época',
+        reason: String(error?.message || 'Não foi possível calcular a ANOVA.'),
+      });
+    }
+  }
+  dataset = originalDataset || batch.datasets[0].dataset;
+  showEvaluationBatchResults(batch, outcomes, failures);
+}
+
+
 function returnToEvaluation() {
   if (dataset?.meta?.source !== 'evaluation-sheet') return;
   window.parent.postMessage({
