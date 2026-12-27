@@ -1104,23 +1104,31 @@ window.addEventListener('message', receiveEvaluationDataset);
 
 function showEvaluationBatchResults(batch, outcomes, failures = []) {
   currentScreen = 'results';
+  const factorialBatch = Boolean(batch.datasets?.[0]?.dataset?.analysisHints?.analysisType === 'factorial');
   const summaryRows = outcomes.map(item => {
+    if (item.result.factorColumns?.length >= 2) {
+      const significant = item.result.effectTerms.filter(term => term.p < item.result.alpha);
+      return [
+        esc(item.periodLabel), item.result.n,
+        significant.length ? significant.map(term => esc(term.source)).join(', ') : 'Nenhum efeito significativo',
+        fmt(item.result.cv, 2) + '%',
+        significant.length ? 'Tukey nos efeitos aplicáveis' : 'Não necessário',
+      ];
+    }
     const treatment = item.result.table[0];
     const significant = treatment.p < item.result.alpha;
-    return [
-      esc(item.periodLabel),
-      item.result.n,
-      fmt(treatment.f, 3),
-      pFmt(treatment.p),
-      fmt(item.result.cv, 2) + '%',
-      significant ? 'Tukey aplicado' : 'ANOVA não significativa',
-    ];
+    return [esc(item.periodLabel), item.result.n, fmt(treatment.f, 3), pFmt(treatment.p),
+      fmt(item.result.cv, 2) + '%', significant ? 'Tukey aplicado' : 'ANOVA não significativa'];
   });
   let overview = '<div class="result-block"><h3 class="result-title">Resumo das avaliações</h3>' +
     '<div class="note">Cada época foi analisada separadamente para a variável ' +
     esc(batch.variableName || 'selecionada') + '. As observações de datas diferentes não foram combinadas.</div>' +
-    table(['Época', 'n', 'F tratamentos', 'Valor-p', 'CV (%)', 'Comparação de médias'], summaryRows) +
-    '<div class="chart-caption">O teste de Tukey é aplicado quando a ANOVA indica efeito significativo ao nível de 5%.</div></div>';
+    (factorialBatch
+      ? table(['Época', 'n', 'Efeitos significativos', 'CV (%)', 'Comparação de médias'], summaryRows)
+      : table(['Época', 'n', 'F tratamentos', 'Valor-p', 'CV (%)', 'Comparação de médias'], summaryRows)) +
+    '<div class="chart-caption">' + (factorialBatch
+      ? 'Cada época apresenta os efeitos principais, as interações e as comparações de Tukey dos efeitos aplicáveis.'
+      : 'O teste de Tukey é aplicado quando a ANOVA indica efeito significativo ao nível de 5%.') + '</div></div>';
   if (batch.skipped?.length || failures.length) {
     const rows = [
       ...(batch.skipped || []).map(item => [esc(item.periodLabel), esc(item.reason)]),
@@ -1144,18 +1152,22 @@ function showEvaluationBatchResults(batch, outcomes, failures = []) {
     '<section class="result-panel" data-result-panel="batch-summary" role="tabpanel">' + overview + '</section>',
     ...outcomes.map((item, index) => {
       const uniqueHtml = item.html.replace(/id="result-chart"/g, 'id="result-chart-period-' + index + '"');
+      const treatmentCount = item.result.cellMeans?.length || item.result.treatments?.length || 0;
+      const modelLabel = item.result.factorColumns?.length >= 2
+        ? 'ANOVA fatorial · ' + item.result.factorColumns.length + ' fatores'
+        : 'ANOVA · uma via';
       return '<section class="result-panel" data-result-panel="batch-period-' + index +
         '" role="tabpanel" hidden><div class="result-block"><h3 class="result-title">' +
-        esc(item.periodLabel) + ' · ANOVA e comparação de médias</h3><div class="note">' +
-        item.result.n + ' observações · ' + item.result.treatments.length +
-        ' tratamentos · delineamento ' + esc(item.result.design) + '.</div></div>' +
+        esc(item.periodLabel) + ' · ' + modelLabel + ' e comparação de médias</h3><div class="note">' +
+        item.result.n + ' observações · ' + treatmentCount +
+        ' combinações/grupos · delineamento ' + esc(item.result.design) + '.</div></div>' +
         uniqueHtml + '</section>';
     }),
   ].join('');
 
   $('results').innerHTML = '<div class="result-tabs" role="tablist" aria-label="Resultados por época">' +
     nav + '</div><div class="result-panels">' + panels + '</div>';
-  $('result-page-title').textContent = 'ANOVA · todas as épocas';
+  $('result-page-title').textContent = factorialBatch ? 'ANOVA fatorial · todas as épocas' : 'ANOVA · todas as épocas';
   const firstDataset = batch.datasets[0]?.dataset;
   const completed = outcomes.length;
   const total = Number(batch.totalPeriods || completed + (batch.skipped?.length || 0));
@@ -1184,23 +1196,39 @@ function runEvaluationBatch(batch = evaluationBatch) {
     try {
       dataset = item.dataset;
       const hints = dataset.analysisHints || {};
-      const result = stats.anova(dataset.rows, {
-        treatmentColumn: hints.treatmentColumn || 'Tratamento',
-        responseColumn: hints.responseColumn || 'Resposta',
-        design: hints.design || 'DBC',
-        blockColumn: hints.blockColumn || 'Bloco',
-      });
       const alpha = Number(hints.alpha || 0.05);
-      result.alpha = alpha;
       const method = hints.posthoc || 'Tukey';
-      const posthoc = result.table[0].p < alpha
-        ? (method === 'Duncan' ? stats.duncan(result, alpha) : stats.tukey(result, alpha))
-        : null;
+      const isFactorial = hints.analysisType === 'factorial' ||
+        (hints.factorColumns || []).length >= 2 ||
+        (dataset.meta?.factorial && (dataset.meta?.factors || []).length >= 2);
+      let result, html;
+      if (isFactorial) {
+        const factorColumns = hints.factorColumns?.length
+          ? hints.factorColumns
+          : (dataset.meta?.factors || []).map(factor => factor.column).filter(Boolean);
+        result = stats.factorialAnova(dataset.rows, {
+          factorColumns, responseColumn: hints.responseColumn || 'Resposta',
+          design: hints.design || 'DBC', blockColumn: hints.blockColumn || 'Bloco',
+        });
+        result.alpha = alpha;
+        html = renderFactorialAnova(result, alpha, method === 'none' ? 'none' : 'Tukey');
+      } else {
+        result = stats.anova(dataset.rows, {
+          treatmentColumn: hints.treatmentColumn || 'Tratamento',
+          responseColumn: hints.responseColumn || 'Resposta',
+          design: hints.design || 'DBC',
+          blockColumn: hints.blockColumn || 'Bloco',
+        });
+        result.alpha = alpha;
+        const posthoc = result.table[0].p < alpha
+          ? (method === 'Duncan' ? stats.duncan(result, alpha) : stats.tukey(result, alpha))
+          : null;
+        html = renderAnova(result, posthoc, method);
+      }
       outcomes.push({
         periodId: item.periodId,
         periodLabel: item.periodLabel || dataset.meta?.periodLabel || 'Época',
-        result,
-        html: renderAnova(result, posthoc, method),
+        result, html,
       });
     } catch (error) {
       failures.push({
@@ -1212,7 +1240,6 @@ function runEvaluationBatch(batch = evaluationBatch) {
   dataset = originalDataset || batch.datasets[0].dataset;
   showEvaluationBatchResults(batch, outcomes, failures);
 }
-
 
 function returnToEvaluation() {
   if (dataset?.meta?.source !== 'evaluation-sheet') return;
