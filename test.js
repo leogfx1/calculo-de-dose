@@ -394,6 +394,10 @@ const evaluationExpandedEnd = html.indexOf('function conversionPage()', evaluati
 assert(evaluationExpandedStart >= 0 && evaluationExpandedEnd > evaluationExpandedStart, 'A tela expandida da ficha de avaliação deve estar presente.');
 const evaluationExpandedMarkup = html.slice(evaluationExpandedStart, evaluationExpandedEnd);
 assert(evaluationExpandedMarkup.includes('onclick="closeEvaluationView()">Voltar à ficha</button>') && evaluationExpandedMarkup.includes('onclick="openEvaluationExportPreview(${js(sheet.id)})">Exportar para o Excel</button>') && evaluationExpandedMarkup.includes('onclick="saveCurrentEvaluation()">Salvar</button>'), 'O cabeçalho deve manter somente Voltar à ficha, Exportar para o Excel e Salvar.');
+assert(evaluationExpandedMarkup.includes('Analisar época atual') && evaluationExpandedMarkup.includes('Analisar todas as épocas'), 'A ficha deve oferecer análise estatística da época atual ou de todas as épocas.');
+assert(html.includes("async function openStatisticsFromEvaluation(id,allPeriods=false)") && html.includes("api.run('evaluationStatisticsDatasets',{id,variableId})"), 'A ação de análise em lote deve preparar a variável selecionada em todas as épocas.');
+assert(html.includes('.eval-full-actions{max-width:100%;width:100%;justify-content:flex-start}'), 'Os dois botões de análise devem continuar organizados em telas menores.');
+assert(!html.includes('<div class="eyebrow">PESQUISA EXPERIMENTAL</div>') && !html.includes('<div class="eyebrow">CALCULADORA</div>') && !html.includes('<div class="eyebrow">ENSAIO DE DOSE-RESPOSTA</div>'), 'Os rótulos pequenos acima dos títulos principais devem permanecer removidos em todas as páginas.');
 
 const exportPreviewStart = html.indexOf('function evaluationExportPreviewView()');
 const exportPreviewEnd = html.indexOf('function confirmEvaluationExport()', exportPreviewStart);
