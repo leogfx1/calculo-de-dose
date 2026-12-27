@@ -24,6 +24,7 @@ const dic = stats.anova(dicRows, {
 assert.equal(dic.table[0].df, 2);
 assert.equal(dic.table[1].source, 'Resíduo');
 assert.equal(dic.treatments.length, 3);
+assert.deepEqual(dic.treatments.map(item => item.treatment), ['T1', 'T2', 'T3']);
 assert.ok(dic.table[0].p < 0.001);
 assert.ok(dic.cv > 0);
 
