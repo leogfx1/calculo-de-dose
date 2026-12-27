@@ -796,7 +796,7 @@ function graphSettingsMarkup() {
     graphCheckField('showTrend','Linha de tendência',graphSettings.showTrend);
   else if(type==='pca')visibility+=graphCheckField('showRawPoints','Observações individuais',graphSettings.showRawPoints)+
     graphCheckField('showOrigin','Linhas de referência na origem',graphSettings.showOrigin);
-  return '<details class="graph-customizer" id="graph-customizer"><summary><span class="graph-customizer-leading"><span class="graph-customizer-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M13 4v6M7 14v6"/></svg></span><span class="graph-customizer-copy"><strong>Personalizar gráfico</strong><small>Edite título, eixos, cores, símbolos e elementos visíveis.</small></span></span><span class="graph-customizer-action">Editar gráfico <span aria-hidden="true">⌄</span></span></summary><div class="graph-settings-body">'+
+  return '<details class="graph-customizer" id="graph-customizer"><summary><span class="graph-customizer-leading"><span class="graph-customizer-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M13 4v6M7 14v6"/></svg></span><span class="graph-customizer-copy"><strong>Personalizar gráfico</strong><small>Edite título, eixos, cores, símbolos e elementos visíveis.</small></span></span><span class="graph-customizer-chevron" aria-hidden="true">⌄</span></summary><div class="graph-settings-body">'+
     '<section class="graph-settings-section"><h4>Identificação</h4><div class="graph-settings-grid">'+
     graphTextField('title','Título do gráfico',graphSettings.title)+
     graphTextField('xLabel','Título do eixo X',graphSettings.xLabel)+
@@ -1508,10 +1508,10 @@ function addBatchGraphZoomControls(root) {
 function addChartExportButton() {
   if (!$('result-chart') || $('chart-export')) return;
   const button = document.createElement('div');
-  button.className = 'chart-actions';
+  button.className = 'chart-actions chart-zoom-toolbar';
   button.id = 'chart-export';
   button.innerHTML = graphZoomControlsMarkup() + '<button class="btn chart-export-button" type="button" onclick="saveChartSvg()">Exportar SVG</button>';
-  $('result-chart').after(button);
+  $('result-chart').before(button);
 }
 
 const originalRenderResults = renderResults;
