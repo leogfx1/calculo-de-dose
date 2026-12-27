@@ -913,6 +913,7 @@ function svgMeanChart(result,letters={}) {
   const y=value=>top+(scale.max-value)/(scale.max-scale.min)*plotH;
   const x=index=>left+(index+.5)*plotW/result.treatments.length;
   const step=plotW/result.treatments.length,barW=Math.min(54,step*.52),zeroY=y(0),plotBottom=top+plotH;
+  const xAxisY=Math.max(top,Math.min(plotBottom,zeroY));
   let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="Médias por tratamento com opções de visualização">'+
     '<style>text{font-family:Arial,Helvetica,sans-serif;fill:#27364a}.grid{stroke:'+G.gridColor+';stroke-width:1}.axis{stroke:'+G.axisColor+';stroke-width:'+G.axisWidth+'}.tick{stroke:'+G.axisColor+';stroke-width:1}.error{stroke:'+G.errorColor+';stroke-width:'+G.lineWidth+'}.tick-label{font-size:'+G.fontSize+'px;fill:#46566b}.group-label{font-size:'+G.fontSize+'px;fill:#34445a}.axis-label{font-size:'+(G.fontSize+2)+'px;font-weight:600;fill:#26364a}.chart-title{font-size:'+(G.fontSize+4)+'px;font-weight:700;fill:#1f2937}.letter{font-size:'+(G.fontSize+2)+'px;font-weight:700;fill:#1c2c3d}.mean-label{font-size:'+G.fontSize+'px;font-weight:700}</style>'+
     '<rect width="'+width+'" height="'+height+'" fill="'+G.backgroundColor+'"/>'+graphTitleMarkup(width,G);
@@ -922,7 +923,7 @@ function svgMeanChart(result,letters={}) {
     if(G.showYNumbers)svg+='<line class="tick" x1="'+(left-5)+'" x2="'+left+'" y1="'+yy+'" y2="'+yy+'"/><text class="tick-label" x="'+(left-12)+'" y="'+(yy+4)+'" text-anchor="end">'+chartTickFormat(value,scale.step)+'</text>';
   });
   if(G.showYAxis)svg+='<line class="axis" x1="'+left+'" y1="'+top+'" x2="'+left+'" y2="'+plotBottom+'"/>';
-  if(G.showXAxis)svg+='<line class="axis" x1="'+left+'" y1="'+zeroY+'" x2="'+(width-right)+'" y2="'+zeroY+'"/>';
+  if(G.showXAxis)svg+='<line class="axis" x1="'+left+'" y1="'+xAxisY+'" x2="'+(width-right)+'" y2="'+xAxisY+'"/>';
   result.treatments.forEach((item,index)=>{
     const cx=x(index),meanY=y(item.mean),error=Number.isFinite(item.se)?item.se:0;
     const upperY=y(item.mean+error),lowerY=y(item.mean-error),color=graphPaletteColor(index,G);
