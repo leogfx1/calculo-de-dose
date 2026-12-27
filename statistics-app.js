@@ -449,7 +449,12 @@ function compactLetters(treatments, comparisons) {
       if (!found) groups.push([item.treatment]);
     });
   }
-  groups.sort((a, b) => b.length - a.length);
+  const rank = new Map(ordered.map((item, index) => [item.treatment, index]));
+  groups.sort((a, b) => {
+    const aHighest = Math.min(...a.map(name => rank.get(name) ?? Infinity));
+    const bHighest = Math.min(...b.map(name => rank.get(name) ?? Infinity));
+    return aHighest - bHighest || b.length - a.length;
+  });
   const label = index => {
     let value = '', n = index;
     do { value = String.fromCharCode(65 + (n % 26)) + value; n = Math.floor(n / 26) - 1; } while (n >= 0);
