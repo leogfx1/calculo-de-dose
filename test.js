@@ -395,6 +395,18 @@ assert(evaluationExpandedStart >= 0 && evaluationExpandedEnd > evaluationExpande
 const evaluationExpandedMarkup = html.slice(evaluationExpandedStart, evaluationExpandedEnd);
 assert(evaluationExpandedMarkup.includes('onclick="closeEvaluationView()">Voltar à ficha</button>') && evaluationExpandedMarkup.includes('onclick="openEvaluationExportPreview(${js(sheet.id)})">Exportar para o Excel</button>') && evaluationExpandedMarkup.includes('onclick="saveCurrentEvaluation()">Salvar</button>'), 'O cabeçalho deve manter somente Voltar à ficha, Exportar para o Excel e Salvar.');
 assert(evaluationExpandedMarkup.includes('Analisar época atual') && evaluationExpandedMarkup.includes('Analisar todas as épocas'), 'A ficha deve oferecer análise estatística da época atual ou de todas as épocas.');
+const evaluationHeaderMarkup = evaluationExpandedMarkup.slice(0, evaluationExpandedMarkup.indexOf('<div class="eval-controls">'));
+assert(!evaluationHeaderMarkup.includes('Analisar esta época') && !evaluationHeaderMarkup.includes('Analisar época atual') && !evaluationHeaderMarkup.includes('Analisar todas as épocas'), 'Os comandos de análise estatística não devem ficar misturados aos botões do cabeçalho.');
+assert(evaluationExpandedMarkup.includes('<section class="eval-stat-card" aria-label="Enviar dados para análise estatística">') && evaluationExpandedMarkup.includes('class="eval-stat-actions"'), 'O envio para análise estatística deve ficar em uma seção própria logo após os seletores de variável e época.');
+const statisticsHtmlSource = fs.readFileSync(path.join(__dirname, 'statistics.html'), 'utf8');
+const statisticsAppSource = fs.readFileSync(path.join(__dirname, 'statistics-app.js'), 'utf8');
+const importToolbarStart = statisticsHtmlSource.indexOf('<div class="toolbar">');
+const importToolbarEnd = statisticsHtmlSource.indexOf('</div>', importToolbarStart);
+const importToolbarMarkup = statisticsHtmlSource.slice(importToolbarStart, importToolbarEnd);
+assert(importToolbarMarkup.includes('Importar Excel / CSV') && importToolbarMarkup.includes('Ler dados colados') && !importToolbarMarkup.includes('Usar exemplo') && !importToolbarMarkup.includes('Exportar dados'), 'A barra principal deve conter somente as ações de entrada de dados.');
+assert(statisticsHtmlSource.includes('id="preview-export"') && statisticsHtmlSource.includes('Prévia dos dados') && statisticsHtmlSource.includes('Carregar exemplo de ANOVA'), 'Exportar dados deve ficar junto à prévia, e o exemplo deve ser oferecido no estado vazio.');
+assert(statisticsAppSource.includes("if (exportButton) exportButton.hidden = true") && statisticsAppSource.includes("if (exportButton) exportButton.hidden = false"), 'A exportação da prévia deve aparecer somente após carregar um conjunto de dados.');
+
 assert(html.includes("async function openStatisticsFromEvaluation(id,allPeriods=false)") && html.includes("api.run('evaluationStatisticsDatasets',{id,variableId})"), 'A ação de análise em lote deve preparar a variável selecionada em todas as épocas.');
 assert(html.includes('.eval-full-actions{max-width:100%;width:100%;justify-content:flex-start}'), 'Os dois botões de análise devem continuar organizados em telas menores.');
 assert(!html.includes('<div class="eyebrow">PESQUISA EXPERIMENTAL</div>') && !html.includes('<div class="eyebrow">CALCULADORA</div>') && !html.includes('<div class="eyebrow">ENSAIO DE DOSE-RESPOSTA</div>'), 'Os rótulos pequenos acima dos títulos principais devem permanecer removidos em todas as páginas.');
