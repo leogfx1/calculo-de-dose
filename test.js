@@ -410,7 +410,7 @@ assert(statisticsAppSource.includes('redrawCurrentGraph()') && statisticsAppSour
 
 assert(statisticsAppSource.includes('function chartAxisScale(') && statisticsAppSource.includes('function svgMeanChart('), 'Os gráficos devem usar escalas numéricas bem definidas.');
 assert(statisticsAppSource.includes('if(G.showErrorBars') && statisticsAppSource.includes('if(G.showRawPoints)') && statisticsAppSource.includes('if(G.showLetters&&letters'), 'O gráfico da ANOVA deve preservar controles para EP, observações individuais e letras de comparação.');
-assert(statisticsAppSource.includes("(height-36)+'\" text-anchor=\'middle\' dominant-baseline=\'middle\'") && statisticsAppSource.includes('class="ed-line"') && statisticsAppSource.includes('esc(doseLabel)') && statisticsAppSource.includes('chartTickFormat(value,yScale.step)'), 'A curva dose-resposta deve exibir eixos graduados, escala logarítmica e destaque do ED50.');
+assert(statisticsAppSource.includes("(height-36)+'\" text-anchor=\'middle\' dominant-baseline=\'middle\'") && statisticsAppSource.includes('class="ed-line"') && statisticsAppSource.includes('esc(G.xLabel)') && statisticsAppSource.includes('chartTickFormat(value,yScale.step)'), 'A curva dose-resposta deve exibir eixos graduados, escala logarítmica e destaque do ED50.');
 assert(statisticsAppSource.includes('function svgScatter(') && statisticsAppSource.includes('function svgPca('), 'Os demais gráficos estatísticos devem usar o mesmo padrão visual.');
 const importToolbarStart = statisticsHtmlSource.indexOf('<div class="toolbar">');
 const importToolbarEnd = statisticsHtmlSource.indexOf('</div>', importToolbarStart);
