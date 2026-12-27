@@ -899,7 +899,11 @@ assert.strictEqual(batchWithSkippedPeriod.skipped[0].periodLabel, '14 DAA');
 assert.match(batchWithSkippedPeriod.skipped[0].reason, /Dados incompletos/);
 assert.throws(() => c.buildEvaluationStatisticsDatasets(oneIncompletePeriod, 'unknown'), /Nenhuma época possui dados completos/);
 
-assert.match(statisticsFromFactorialSheet.meta.factorialWarning, /ANOVA fatorial/);
+assert.strictEqual(statisticsFromFactorialSheet.analysisHints.analysisType, 'factorial');
+assert.deepStrictEqual(statisticsFromFactorialSheet.analysisHints.factorColumns, [
+  'Fator 1 · Herbicida', 'Fator 2 · Dose'
+]);
+assert.strictEqual(statisticsFromFactorialSheet.meta.factorialWarning, '');
 
 const statisticsDicFixture = {
   ...evaluationForAgroR,
