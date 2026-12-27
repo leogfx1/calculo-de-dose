@@ -407,7 +407,7 @@ function renderConfiguration() {
       factorOptions('stat-factor-3', 'Fator C (opcional)', suggested[2] || '', true) +
       factorOptions('stat-factor-4', 'Fator D (opcional)', suggested[3] || '', true) +
       '</div><div class="hint">A ANOVA fatorial exige dados balanceados: todas as combinações dos níveis precisam estar presentes e ter o mesmo número de repetições. Em DBC, cada combinação deve ocorrer uma vez por bloco.</div>' +
-      '<div class="field"><label for="stat-factorial-posthoc">Comparação de médias</label><select id="stat-factorial-posthoc"><option value="Tukey">Tukey (5%)</option><option value="none">Não realizar</option></select></div></div>' +
+      '<div class="field"><label for="stat-factorial-posthoc">Comparação de médias</label><select id="stat-factorial-posthoc"><option value="Tukey">Tukey</option><option value="none">Não realizar</option></select></div></div>' +
       '<div class="field"><label for="stat-alpha">Nível de significância</label><select id="stat-alpha">' +
       '<option value="0.05" ' + (Number(dataset.analysisHints?.alpha || 0.05) === 0.05 ? 'selected' : '') + '>5% (α = 0,05)</option>' +
       '<option value="0.01" ' + (Number(dataset.analysisHints?.alpha) === 0.01 ? 'selected' : '') + '>1% (α = 0,01)</option></select></div>';
