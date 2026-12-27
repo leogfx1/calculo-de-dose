@@ -452,7 +452,7 @@ function compactLetters(treatments, comparisons) {
   groups.sort((a, b) => b.length - a.length);
   const label = index => {
     let value = '', n = index;
-    do { value = String.fromCharCode(97 + (n % 26)) + value; n = Math.floor(n / 26) - 1; } while (n >= 0);
+    do { value = String.fromCharCode(65 + (n % 26)) + value; n = Math.floor(n / 26) - 1; } while (n >= 0);
     return value;
   };
   return Object.fromEntries(ordered.map(item => {
@@ -556,21 +556,51 @@ function renderAnova(result, posthoc, posthocMethod = 'Tukey') {
   let comparisonContent = '';
   if (posthoc) {
     const orderedMeans = result.treatments.slice().sort((a, b) => b.mean - a.mean);
-    comparisonContent += '<div class="chart-caption">' + esc(posthoc.method) +
-      ' · α = ' + fmt(significanceAlpha, 2) + '</div>' +
-      table(['Tratamento', 'Média', 'Grupo'], orderedMeans.map(item => [
-        esc(item.treatment), fmt(item.mean, 4),
-        '<strong>' + esc(letters[item.treatment] || '—') + '</strong>',
-      ])) +
-      '<div class="note">Tratamentos que compartilham pelo menos uma letra não diferem estatisticamente entre si. Tratamentos sem letras em comum diferem pelo teste de ' +
-      esc(posthoc.method) + ' ao nível de ' + fmt(significanceAlpha * 100, 1) + '%.</div>';
+    const isTukey = String(posthoc.method).toLowerCase().includes('tukey');
+    const equalReplication = result.treatments.every(item => item.n === result.treatments[0].n);
+    const dms = isTukey && equalReplication
+      ? posthoc.criticalValue * Math.sqrt(result._internal.msError / result.treatments[0].n)
+      : null;
+    const fValue = result.table[0].f;
+    const fP = result.table[0].p;
+    const fMark = fP < 0.01 ? '**' : fP < 0.05 ? '*' : 'ns';
+    const testLabel = isTukey ? 'Tukey a ' + fmt(significanceAlpha * 100, 0) + '%' : posthoc.method;
+
+    // Agronomic-paper convention: one treatment column and one response column,
+    // with the grouping letter attached directly to the mean value.
+    const meanRows = orderedMeans.map(item => [
+      esc(item.treatment),
+      fmt(item.mean, 2) + ' <strong>' + esc(letters[item.treatment] || '—') + '</strong>',
+    ]);
+    meanRows.push(
+      ['F tratamentos', fmt(fValue, 2) + fMark],
+      ['CV (%)', fmt(result.cv, 2)],
+      ['DMS (' + (isTukey ? 'Tukey; ' + fmt(significanceAlpha * 100, 0) + '%' : esc(posthoc.method)) + ')',
+        isTukey
+          ? (dms === null ? 'Variável por par (Tukey–Kramer)' : fmt(dms, 2))
+          : '—'],
+    );
+    comparisonContent += table(
+      ['Tratamentos', esc(result.responseColumn || 'Média da variável resposta')],
+      meanRows,
+    );
+
+    if (isTukey) {
+      comparisonContent += '<div class="chart-caption">Médias seguidas por mesma letra, na coluna, não diferem entre si pelo teste de Tukey (p ≤ ' +
+        fmt(significanceAlpha, 2) + ').' +
+        (dms === null ? ' Como o número de repetições é desigual, o procedimento utiliza o ajuste de Tukey–Kramer e a diferença crítica varia entre pares.' : '') +
+        ' * e ** indicam efeito de tratamentos significativo a 5% e 1%, respectivamente; ns = não significativo.</div>';
+    } else {
+      comparisonContent += '<div class="chart-caption">Médias seguidas por mesma letra, na coluna, não diferem entre si pelo teste de ' +
+        esc(posthoc.method) + ' a ' + fmt(significanceAlpha * 100, 0) + '% de probabilidade.</div>';
+    }
 
     const highest = orderedMeans[0];
     comparisonContent += '<div class="note"><strong>Interpretação:</strong> a ANOVA indicou efeito significativo de tratamentos (F(' +
-      result.table[0].df + ', ' + result._internal.dfError + ') = ' + fmt(result.table[0].f, 3) +
-      '; p ' + pFmt(result.table[0].p) + '). A maior média observada foi ' + esc(highest.treatment) +
-      ' (' + fmt(highest.mean, 4) + '), pertencente ao grupo ' + esc(letters[highest.treatment] || '—') +
-      '. A interpretação dos grupos deve considerar as letras compartilhadas.</div>';
+      result.table[0].df + ', ' + result._internal.dfError + ') = ' + fmt(fValue, 3) +
+      '; p ' + pFmt(fP) + '). A maior média numérica foi observada em ' + esc(highest.treatment) +
+      ' (' + fmt(highest.mean, 2) + ' ' + esc(letters[highest.treatment] || '—') +
+      '). Tratamentos que compartilham ao menos uma letra não diferem estatisticamente entre si pelo teste selecionado.</div>';
   } else if (!anovaSignificant) {
     comparisonContent += '<div class="note"><strong>Interpretação:</strong> não foi detectado efeito significativo de tratamentos pela ANOVA ao nível de ' +
       fmt(significanceAlpha * 100, 1) + '% (F(' + result.table[0].df + ', ' + result._internal.dfError +
