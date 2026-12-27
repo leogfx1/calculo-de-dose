@@ -871,6 +871,30 @@ assert.strictEqual(statisticsFromFactorialSheet.rows[3].Resposta, 95);
 assert.strictEqual(statisticsFromFactorialSheet.meta.variableName, 'Controle de plantas daninhas');
 assert.strictEqual(statisticsFromFactorialSheet.meta.periodLabel, '7 DAA');
 assert.strictEqual(statisticsFromFactorialSheet.meta.factorial, true);
+
+const allStatisticsFromSheet = c.buildEvaluationStatisticsDatasets(evaluationForAgroR, 'control');
+assert.strictEqual(allStatisticsFromSheet.datasets.length, 2, 'Todas as épocas completas devem ser preparadas para análise.');
+assert.strictEqual(allStatisticsFromSheet.skipped.length, 0);
+assert.deepStrictEqual(allStatisticsFromSheet.datasets.map(item => item.periodLabel), ['7 DAA', '14 DAA']);
+assert.strictEqual(allStatisticsFromSheet.datasets[1].dataset.rows[0].Resposta, 82);
+assert.strictEqual(allStatisticsFromSheet.variableName, 'Controle de plantas daninhas');
+
+const oneIncompletePeriod = {
+  ...evaluationForAgroR,
+  data: {
+    control: {
+      p7: { t1: ['80', '85'], t2: ['90', '95'] },
+      p14: { t1: ['82', ''], t2: ['92', '97'] },
+    },
+  },
+};
+const batchWithSkippedPeriod = c.buildEvaluationStatisticsDatasets(oneIncompletePeriod, 'control');
+assert.strictEqual(batchWithSkippedPeriod.datasets.length, 1, 'Uma época incompleta não deve impedir a análise das demais épocas completas.');
+assert.strictEqual(batchWithSkippedPeriod.skipped.length, 1);
+assert.strictEqual(batchWithSkippedPeriod.skipped[0].periodLabel, '14 DAA');
+assert.match(batchWithSkippedPeriod.skipped[0].reason, /Dados incompletos/);
+assert.throws(() => c.buildEvaluationStatisticsDatasets(oneIncompletePeriod, 'unknown'), /Nenhuma época possui dados completos/);
+
 assert.match(statisticsFromFactorialSheet.meta.factorialWarning, /ANOVA fatorial/);
 
 const statisticsDicFixture = {
