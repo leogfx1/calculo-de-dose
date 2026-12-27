@@ -70,6 +70,26 @@ html,body{height:100%;min-height:100%;margin:0}body{background:transparent;color
 @media(max-width:700px){.workflow-steps{gap:5px}.workflow-step{padding:8px 6px;gap:6px}.workflow-step>span{width:22px;height:22px}.workflow-step small{display:none}.result-tabs{gap:3px;padding:7px}.result-tab{padding:8px 9px;font-size:9px}}
 @media print{.result-tabs{display:none!important}.result-panel[hidden]{display:block!important}.result-panels{overflow:visible!important}.result-panel{display:block!important;break-inside:auto}}
 
+
+.sheet-picker-overlay{position:fixed;inset:0;z-index:80;background:rgba(8,16,30,.42);display:grid;place-items:center;padding:18px}
+.sheet-picker-dialog{width:min(620px,100%);max-height:min(82vh,680px);display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 70px rgba(8,16,30,.24);overflow:hidden}
+.sheet-picker-head{display:flex;align-items:flex-start;justify-content:space-between;gap:15px;padding:20px 20px 15px;border-bottom:1px solid var(--line)}
+.sheet-picker-head h2{font-size:16px;letter-spacing:-.3px;margin:0;font-weight:760}
+.sheet-picker-head p{font-size:10px;color:var(--muted);line-height:1.5;margin:6px 0 0;max-width:490px}
+.sheet-picker-close{width:30px;height:30px;flex:none;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--muted);font-size:19px;line-height:1}
+.sheet-picker-list{display:flex;flex-direction:column;gap:8px;overflow:auto;padding:14px 18px}
+.sheet-picker-item{width:100%;display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:11px;border:1px solid var(--line);border-radius:11px;padding:12px;background:var(--surface2);color:var(--text);text-align:left}
+.sheet-picker-item:hover:enabled{border-color:var(--blue);background:var(--blueSoft)}
+.sheet-picker-item:disabled{opacity:.58;cursor:not-allowed}
+.sheet-picker-icon{width:32px;height:32px;display:grid;place-items:center;border-radius:9px;background:var(--blueSoft);color:var(--blue);font-size:16px}
+.sheet-picker-copy{min-width:0;display:flex;flex-direction:column;gap:3px}
+.sheet-picker-copy strong{font-size:11px;font-weight:750;overflow-wrap:anywhere}
+.sheet-picker-copy small{font-size:9px;color:var(--muted);line-height:1.35}
+.sheet-picker-status{font-size:9px;font-weight:700;color:var(--muted2);text-align:right;white-space:nowrap}
+.sheet-picker-status.ready{color:var(--green)}
+.sheet-picker-empty{padding:26px 22px;text-align:center;color:var(--muted);font-size:11px;line-height:1.6}
+.sheet-picker-footer{display:flex;justify-content:flex-end;padding:12px 18px 16px;border-top:1px solid var(--line)}
+@media(max-width:620px){.sheet-picker-overlay{padding:10px}.sheet-picker-head{padding:16px}.sheet-picker-list{padding:11px}.sheet-picker-item{grid-template-columns:30px minmax(0,1fr);gap:9px}.sheet-picker-icon{width:30px;height:30px}.sheet-picker-status{grid-column:2;text-align:left}}
 </style>
 </head>
 <body>
@@ -88,13 +108,14 @@ html,body{height:100%;min-height:100%;margin:0}body{background:transparent;color
 <div class="cardhead"><div><h2>1. Conjunto de dados</h2><p>Carregue os dados do experimento. Cada linha deve representar uma observação.</p></div><span class="pill" id="dataset-status">Nenhum conjunto de dados carregado</span></div>
 <div class="cardbody">
 <div class="toolbar">
+<button class="btn primary" type="button" onclick="requestEvaluationSheets()">Selecionar ficha de avaliação</button>
 <label class="file">↑ Importar Excel / CSV<input id="file-input" type="file" accept=".xlsx,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/tab-separated-values" onchange="loadFile(event)"></label>
 <button class="btn" type="button" onclick="parsePastedData()">Ler dados colados</button>
 </div>
 <div class="field"><label for="raw-data">Dados experimentais (cabeçalho na primeira linha)</label><textarea id="raw-data" spellcheck="false" placeholder="Tratamento;Controle_28_DAA_pct;Bloco&#10;Testemunha;1,0;1&#10;Herbicida X 0,25x;18,5;1&#10;Herbicida X 0,50x;53,0;1"></textarea><div class="hint">Compatível com Excel (.xlsx), CSV e TSV. Também pode colar diretamente uma tabela copiada do Excel. Use os nomes das variáveis nas colunas.</div></div>
 <div id="import-message" class="hint" aria-live="polite">Importe ou cole os dados para visualizar a prévia e configurar a análise.</div>
 <div class="preview-head"><div><strong>Prévia dos dados</strong><small>Confira as colunas e os valores antes de configurar a análise.</small></div><button id="preview-export" class="btn" type="button" onclick="downloadData()" hidden>Exportar dados</button></div>
-<div class="preview-wrap" id="preview"><div class="empty empty-action"><div>Importe uma planilha ou carregue um exemplo para conhecer a análise estatística.</div><button class="btn" type="button" onclick="loadExample()">Carregar exemplo de ANOVA</button></div></div>
+<div class="preview-wrap" id="preview"><div class="empty empty-action"><div>Selecione uma ficha de avaliação, importe uma planilha ou carregue um exemplo para conhecer a análise estatística.</div><button class="btn" type="button" onclick="loadExample()">Carregar exemplo de ANOVA</button></div></div>
 </div></section>
 <section id="mapping-box" class="card configuration-card hidden">
 <div class="cardhead"><div><h2>2. Configuração da análise</h2><p>Confirme o delineamento e indique quais colunas representam os fatores e a variável resposta.</p></div><span class="tag">Próxima etapa</span></div>
@@ -112,6 +133,7 @@ html,body{height:100%;min-height:100%;margin:0}body{background:transparent;color
 </div></div>
 <section class="results" aria-live="polite"><div id="results"><div class="results-empty">Execute uma análise para visualizar os resultados.</div></div></section>
 </section></main></div>
+<div id="evaluation-sheet-picker"></div>
 <script src="./exceljs.bundle.js"></script>
 <script src="./statistics.bundle.js"></script>
 <script src="./statistics-app.js"></script>

@@ -2654,6 +2654,39 @@ function calculationHelpView(){
   </div>`;
 }
 function statisticsPage(){return '<div class="title-row"><div><h1 class="title">Análise estatística</h1><div class="subtitle">ANOVA e regressão não linear para análise dos dados experimentais.</div></div></div><div class="statistics-embed"><iframe id="statistics-frame" src="./statistics.html" title="Análise estatística do WeedLab" onload="deliverPendingStatistics()" loading="eager"></iframe></div>';}
+function evaluationStatisticsSheetOptions(){
+  return (S?.db?.evaluationSheets||[]).map(sheet=>{
+    const variableId=sheet.activeVariable||'control';
+    const variable=evaluationVariables.find(item=>item.id===variableId)||evaluationVariables[0];
+    const periods=sheet.periods||[];
+    const treatments=sheet.treatments||[];
+    const repetitions=Number(sheet.repetitions)||0;
+    const completePeriods=periods.filter(period=>{
+      const periodData=sheet.data?.[variableId]?.[period.id]||{};
+      return repetitions>0&&treatments.length>0&&treatments.every(treatment=>{
+        const values=periodData[treatment.id]||[];
+        return Array.from({length:repetitions},(_,i)=>values[i]).every(value=>
+          String(value??'').trim()!==''&&!evaluationCellError(value,variableId)
+        );
+      });
+    }).length;
+    const detail=[
+      sheet.species||'Espécie não informada',
+      sheet.crop||'Cultura não informada',
+      sheet.design||'',
+      treatments.length+' tratamentos',
+      repetitions+' repetições'
+    ].filter(Boolean).join(' · ');
+    return {
+      id:String(sheet.id),
+      title:String(sheet.title||'Ficha de avaliação'),
+      detail,
+      variableName:String(variable.short||variable.name||'Variável'),
+      completePeriods,
+      totalPeriods:periods.length
+    };
+  }).sort((a,b)=>a.title.localeCompare(b.title,'pt-BR'));
+}
 function deliverPendingStatistics(){
   const frame=$('statistics-frame');
   if(!frame?.contentWindow)return;
@@ -2709,6 +2742,26 @@ async function openStatisticsFromEvaluation(id,allPeriods=false){
 window.addEventListener('message',event=>{
   const frame=$('statistics-frame');
   if(!frame||event.source!==frame.contentWindow)return;
+  if(event.data?.type==='weedlab:request-evaluation-sheets'){
+    frame.contentWindow.postMessage({
+      type:'weedlab:evaluation-sheets',
+      payload:{sheets:evaluationStatisticsSheetOptions()}
+    },'*');
+    return;
+  }
+  if(event.data?.type==='weedlab:analyze-evaluation-sheet'){
+    const sheetId=String(event.data.payload?.sheetId||'');
+    const sheet=(S?.db?.evaluationSheets||[]).find(item=>String(item.id)===sheetId);
+    if(!sheet){
+      frame.contentWindow.postMessage({
+        type:'weedlab:evaluation-sheet-error',
+        payload:{message:'A ficha selecionada não foi encontrada. Atualize a lista e tente novamente.'}
+      },'*');
+      return;
+    }
+    openStatisticsFromEvaluation(sheet.id,true);
+    return;
+  }
   if(event.data?.type==='weedlab:return-to-evaluation'){
     const sheetId=String(event.data.payload?.sheetId||'');
     const periodId=String(event.data.payload?.periodId||'');

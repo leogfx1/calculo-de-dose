@@ -59,6 +59,49 @@ function status(message, error = false) {
   $('import-message').textContent = message;
   $('import-message').style.color = error ? 'var(--red)' : 'var(--muted2)';
 }
+function requestEvaluationSheets() {
+  status('Buscando fichas de avaliação salvas...');
+  window.parent.postMessage({ type: 'weedlab:request-evaluation-sheets' }, '*');
+}
+function closeEvaluationSheetPicker() {
+  const root = $('evaluation-sheet-picker');
+  if (root) root.innerHTML = '';
+}
+function openEvaluationSheetPicker(sheets = []) {
+  const root = $('evaluation-sheet-picker');
+  if (!root) return;
+  const items = (Array.isArray(sheets) ? sheets : []).map(sheet => {
+    const complete = Number(sheet.completePeriods || 0);
+    const total = Number(sheet.totalPeriods || 0);
+    const enabled = complete > 0;
+    return '<button class="sheet-picker-item" type="button" data-sheet-id="' + esc(sheet.id) +
+      '" onclick="analyzeSelectedEvaluationSheet(this.dataset.sheetId)" ' + (enabled ? '' : 'disabled') + '>' +
+      '<span class="sheet-picker-icon" aria-hidden="true">▤</span>' +
+      '<span class="sheet-picker-copy"><strong>' + esc(sheet.title || 'Ficha sem nome') + '</strong>' +
+      '<small>' + esc(sheet.detail || '') + '</small>' +
+      '<small>Variável: ' + esc(sheet.variableName || 'Variável') + ' · ' + complete + ' de ' + total + ' épocas completas</small></span>' +
+      '<span class="sheet-picker-status ' + (enabled ? 'ready' : '') + '">' +
+      (enabled ? 'Selecionar' : 'Sem dados completos') + '</span></button>';
+  }).join('');
+  root.innerHTML = '<div class="sheet-picker-overlay" role="presentation" onclick="if(event.target===this)closeEvaluationSheetPicker()">' +
+    '<section class="sheet-picker-dialog" role="dialog" aria-modal="true" aria-labelledby="sheet-picker-title">' +
+    '<div class="sheet-picker-head"><div><h2 id="sheet-picker-title">Selecionar ficha de avaliação</h2>' +
+    '<p>Escolha uma ficha salva. A análise usará a variável selecionada nela e todas as épocas com dados completos.</p></div>' +
+    '<button class="sheet-picker-close" type="button" onclick="closeEvaluationSheetPicker()" aria-label="Fechar">×</button></div>' +
+    (items ? '<div class="sheet-picker-list">' + items + '</div>' :
+      '<div class="sheet-picker-empty">Nenhuma ficha de avaliação foi salva ainda. Crie uma ficha na seção “Ficha de avaliação” e volte aqui para analisá-la.</div>') +
+    '<div class="sheet-picker-footer"><button class="btn" type="button" onclick="closeEvaluationSheetPicker()">Cancelar</button></div>' +
+    '</section></div>';
+}
+function analyzeSelectedEvaluationSheet(sheetId) {
+  if (!sheetId) return;
+  closeEvaluationSheetPicker();
+  status('Preparando a ficha para análise estatística...');
+  window.parent.postMessage({
+    type: 'weedlab:analyze-evaluation-sheet',
+    payload: { sheetId: String(sheetId) },
+  }, '*');
+}
 function showDataset() {
   const exportButton = $('preview-export');
   if (!dataset) {
@@ -1061,6 +1104,15 @@ function receiveEvaluationDataset(event) {
   if (event.source !== window.parent) return;
   if (event.data?.type === 'weedlab:theme') {
     document.documentElement.dataset.theme = event.data.theme === 'dark' ? 'dark' : 'light';
+    return;
+  }
+  if (event.data?.type === 'weedlab:evaluation-sheets') {
+    openEvaluationSheetPicker(event.data.payload?.sheets || []);
+    return;
+  }
+  if (event.data?.type === 'weedlab:evaluation-sheet-error') {
+    closeEvaluationSheetPicker();
+    status(event.data.payload?.message || 'Não foi possível abrir a ficha selecionada.', true);
     return;
   }
   if (event.data?.type !== 'weedlab:load-evaluation-dataset') return;
