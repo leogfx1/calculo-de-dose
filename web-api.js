@@ -238,6 +238,12 @@
     out.statisticsDataset = core.buildEvaluationStatisticsDataset(sheet, d.variableId, d.periodId);
     return 'Dados da ficha preparados para análise estatística.';
   },
+  evaluationStatisticsDatasets(d, out) {
+    const sheet = db.evaluationSheets.find(item => item.id === d.id);
+    if (!sheet) throw new Error('Ficha de avaliação não encontrada.');
+    out.statisticsDatasets = core.buildEvaluationStatisticsDatasets(sheet, d.variableId);
+    return 'Todas as épocas da ficha foram preparadas para análise estatística.';
+  },
   deleteEvaluation(d) {
     db.evaluationSheets = db.evaluationSheets.filter(item => item.id !== d.id);
     return 'Ficha de avaliação excluída.';
