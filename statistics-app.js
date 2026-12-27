@@ -364,14 +364,52 @@ function renderConfiguration() {
   const secondNumeric = numeric[1] || headers[0];
   let html = '';
   if (mode === 'anova') {
-    html = '<div class="row">' +
-      selectField('stat-treatment', 'Tratamento / fator', dataset.analysisHints?.treatmentColumn || headers.find(h => /trat|grupo|popula/i.test(h)) || headers[0]) +
-      selectField('stat-response', 'Variável resposta', dataset.analysisHints?.responseColumn || firstNumeric) + '</div>' +
-      '<div class="row"><div class="field"><label for="stat-design">Delineamento</label><select id="stat-design"><option value="DBC" ' + ((dataset.analysisHints?.design || 'DBC') === 'DBC' ? 'selected' : '') + '>DBC · blocos casualizados</option><option value="DIC" ' + (dataset.analysisHints?.design === 'DIC' ? 'selected' : '') + '>DIC · inteiramente casualizado</option></select></div>' +
-      '<div class="field"><label for="stat-block">Bloco</label><select id="stat-block"><option value="" ' + (!dataset.analysisHints?.blockColumn ? 'selected' : '') + '>Sem bloco</option>' + columnOptions(dataset.analysisHints?.blockColumn || headers.find(h => /bloco|block|rep/i.test(h)) || '') + '</select></div></div>' +
-      '<div class="row"><div class="field"><label for="stat-posthoc">Comparação de médias</label><select id="stat-posthoc"><option value="Tukey" ' + ((dataset.analysisHints?.posthoc || 'Tukey') === 'Tukey' ? 'selected' : '') + '>Tukey</option><option value="Duncan" ' + (dataset.analysisHints?.posthoc === 'Duncan' ? 'selected' : '') + '>Duncan</option><option value="none">Não realizar</option><option value="Scott-Knott" disabled>Scott-Knott · próxima etapa</option><option value="Dunnett" disabled>Dunnett · próxima etapa</option></select></div>' +
-      '<div class="field"><label for="stat-alpha">Nível de significância</label><select id="stat-alpha"><option value="0.05" ' + (Number(dataset.analysisHints?.alpha || 0.05) === 0.05 ? 'selected' : '') + '>5% (α = 0,05)</option><option value="0.01" ' + (Number(dataset.analysisHints?.alpha) === 0.01 ? 'selected' : '') + '>1% (α = 0,01)</option></select></div></div>' +
-      '<div class="hint">O DBC exige um bloco identificado e uma observação de cada tratamento por bloco. Nesta primeira etapa, a ANOVA é de um fator.</div>';
+    const suggested = dataset.analysisHints?.factorColumns ||
+      (dataset.meta?.factors || []).map(item => item.column).filter(Boolean);
+    const excluded = new Set([
+      dataset.analysisHints?.responseColumn || firstNumeric,
+      dataset.analysisHints?.blockColumn || headers.find(h => /bloco|block|rep/i.test(h)) || '',
+      dataset.analysisHints?.treatmentColumn || headers.find(h => /trat|grupo|popula/i.test(h)) || '',
+    ]);
+    const candidates = headers.filter(header => !excluded.has(header));
+    const factorOptions = (id, label, selected, optional = false) =>
+      '<div class="field"><label for="' + id + '">' + label + '</label><select id="' + id + '">' +
+      (optional ? '<option value="">Não utilizar</option>' : '') +
+      headers.map(header => '<option value="' + esc(header) + '" ' + (header === selected ? 'selected' : '') + '>' + esc(header) + '</option>').join('') +
+      '</select></div>';
+    const analysisType = dataset.analysisHints?.analysisType ||
+      (dataset.meta?.factorial && suggested.length >= 2 ? 'factorial' : 'oneway');
+    html = '<div class="row"><div class="field"><label for="stat-analysis-type">Modelo de ANOVA</label><select id="stat-analysis-type" onchange="toggleAnovaFields()">' +
+      '<option value="oneway" ' + (analysisType === 'oneway' ? 'selected' : '') + '>ANOVA de um fator</option>' +
+      '<option value="factorial" ' + (analysisType === 'factorial' ? 'selected' : '') + '>ANOVA fatorial (2 a 4 fatores)</option>' +
+      '</select></div>' +
+      '<div class="field"><label for="stat-response">Variável resposta</label><select id="stat-response">' +
+      numeric.map(column => '<option value="' + esc(column) + '" ' + (column === (dataset.analysisHints?.responseColumn || firstNumeric) ? 'selected' : '') + '>' + esc(column) + '</option>').join('') +
+      '</select></div></div>' +
+      '<div class="row"><div class="field"><label for="stat-design">Delineamento</label><select id="stat-design">' +
+      '<option value="DBC" ' + ((dataset.analysisHints?.design || 'DBC') === 'DBC' ? 'selected' : '') + '>DBC · blocos casualizados</option>' +
+      '<option value="DIC" ' + (dataset.analysisHints?.design === 'DIC' ? 'selected' : '') + '>DIC · inteiramente casualizado</option>' +
+      '</select></div><div class="field"><label for="stat-block">Bloco (somente DBC)</label><select id="stat-block">' +
+      '<option value="">Sem bloco</option>' + columnOptions(dataset.analysisHints?.blockColumn || headers.find(h => /bloco|block|rep/i.test(h)) || '') +
+      '</select></div></div>' +
+      '<div id="stat-oneway-fields" class="' + (analysisType === 'factorial' ? 'hidden' : '') + '">' +
+      '<div class="row">' + selectField('stat-treatment', 'Tratamento / fator', dataset.analysisHints?.treatmentColumn || headers.find(h => /trat|grupo|popula/i.test(h)) || headers[0]) +
+      '<div class="field"><label for="stat-posthoc">Comparação de médias</label><select id="stat-posthoc">' +
+      '<option value="Tukey" selected>Tukey</option><option value="Duncan">Duncan</option><option value="none">Não realizar</option>' +
+      '</select></div></div></div>' +
+      '<div id="stat-factorial-fields" class="' + (analysisType === 'factorial' ? '' : 'hidden') + '">' +
+      '<div class="hint">Selecione os fatores do experimento. A análise estima os efeitos principais e todas as interações entre os fatores escolhidos.</div>' +
+      '<div class="row">' +
+      factorOptions('stat-factor-1', 'Fator A', suggested[0] || candidates[0] || headers[0]) +
+      factorOptions('stat-factor-2', 'Fator B', suggested[1] || candidates.find(column => column !== (suggested[0] || candidates[0])) || headers[1] || headers[0]) +
+      '</div><div class="row">' +
+      factorOptions('stat-factor-3', 'Fator C (opcional)', suggested[2] || '', true) +
+      factorOptions('stat-factor-4', 'Fator D (opcional)', suggested[3] || '', true) +
+      '</div><div class="hint">A ANOVA fatorial exige dados balanceados: todas as combinações dos níveis precisam estar presentes e ter o mesmo número de repetições. Em DBC, cada combinação deve ocorrer uma vez por bloco.</div>' +
+      '<div class="field"><label for="stat-factorial-posthoc">Comparação de médias</label><select id="stat-factorial-posthoc"><option value="Tukey">Tukey (5%)</option><option value="none">Não realizar</option></select></div></div>' +
+      '<div class="field"><label for="stat-alpha">Nível de significância</label><select id="stat-alpha">' +
+      '<option value="0.05" ' + (Number(dataset.analysisHints?.alpha || 0.05) === 0.05 ? 'selected' : '') + '>5% (α = 0,05)</option>' +
+      '<option value="0.01" ' + (Number(dataset.analysisHints?.alpha) === 0.01 ? 'selected' : '') + '>1% (α = 0,01)</option></select></div>';
   } else if (mode === 'correlation') {
     html = '<div class="row">' + selectField('stat-x', 'Variável X', numeric[0] || headers[0]) +
       selectField('stat-y', 'Variável Y', numeric[1] || headers[headers.length - 1]) + '</div>' +
@@ -392,7 +430,21 @@ function renderConfiguration() {
       '<div class="hint">Os registros de dose zero (testemunha) são excluídos do ajuste logarítmico. Informe pelo menos quatro doses positivas distintas.</div>';
   }
   $('configuration').innerHTML = html;
+  if (mode === 'anova') toggleAnovaFields();
 }
+
+function toggleAnovaFields() {
+  const type = $('stat-analysis-type')?.value || 'oneway';
+  $('stat-oneway-fields')?.classList.toggle('hidden', type !== 'oneway');
+  $('stat-factorial-fields')?.classList.toggle('hidden', type !== 'factorial');
+  const design = $('stat-design')?.value || 'DIC';
+  const block = $('stat-block');
+  if (block) {
+    block.disabled = design !== 'DBC';
+    if (design !== 'DBC') block.value = '';
+  }
+}
+
 function metric(label, value, foot) {
   return '<div class="metric"><span>' + label + '</span><strong>' + value + '</strong>' + (foot ? '<small>' + foot + '</small>' : '') + '</div>';
 }
@@ -459,7 +511,7 @@ function compactLetters(treatments, comparisons) {
   });
   const label = index => {
     let value = '', n = index;
-    do { value = String.fromCharCode(65 + (n % 26)) + value; n = Math.floor(n / 26) - 1; } while (n >= 0);
+    do { value = String.fromCharCode(97 + (n % 26)) + value; n = Math.floor(n / 26) - 1; } while (n >= 0);
     return value;
   };
   return Object.fromEntries(ordered.map(item => {
