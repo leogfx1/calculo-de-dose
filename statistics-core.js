@@ -168,7 +168,7 @@ function anova(rows, options = {}) {
     sd: Math.sqrt(variance(groups.get(name))),
     se: Math.sqrt(variance(groups.get(name)) / groups.get(name).length),
     values: groups.get(name).slice(),
-  })).sort((a, b) => a.mean - b.mean);
+  }));
   return {
     design: isBlock ? 'DBC' : 'DIC',
     treatmentColumn, responseColumn, blockColumn: isBlock ? blockColumn : null,
