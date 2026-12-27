@@ -538,8 +538,8 @@ function buildEvaluationStatisticsDataset(sheet, variableId, periodId) {
   }
   const reference = String(period.reference || sheet.reference || 'DAA');
   const periodLabel = String(period.day) + ' ' + (reference === 'Outro' ? 'dias' : reference);
-  const factorialWarning = factors.length
-    ? 'Esta ficha é fatorial. A análise de uma via agrupa as combinações como tratamentos; os fatores foram preservados na planilha, mas os efeitos principais e as interações exigem ANOVA fatorial, ainda não disponível nesta etapa.'
+  const factorialWarning = factors.length === 1
+    ? 'A ficha possui apenas um fator. Para avaliar interações, configure ao menos dois fatores.'
     : '';
   return {
     headers,
@@ -553,6 +553,8 @@ function buildEvaluationStatisticsDataset(sheet, variableId, periodId) {
       design: isDbc ? 'DBC' : 'DIC',
       posthoc: 'Tukey',
       alpha: 0.05,
+      analysisType: factors.length >= 2 ? 'factorial' : 'oneway',
+      factorColumns: factors.length >= 2 ? factorColumns : [],
     },
     meta: {
       source: 'evaluation-sheet',
