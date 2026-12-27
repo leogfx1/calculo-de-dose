@@ -568,27 +568,76 @@ function compactLetters(treatments, comparisons) {
     return [item.treatment, letters.join('') || '—'];
   }));
 }
+function chartAxisScale(minimum, maximum, targetTicks = 5, includeZero = false) {
+  let min = Number(minimum), max = Number(maximum);
+  if (!Number.isFinite(min) || !Number.isFinite(max)) { min = 0; max = 1; }
+  if (max < min) [min, max] = [max, min];
+  if (includeZero && min >= 0) min = 0;
+  if (max === min) {
+    const delta = Math.abs(max) * 0.1 || 1;
+    min -= delta; max += delta;
+  }
+  const rough = (max - min) / Math.max(1, targetTicks - 1);
+  const power = Math.pow(10, Math.floor(Math.log10(rough)));
+  const fraction = rough / power;
+  const niceFraction = fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 5 ? 5 : 10;
+  const step = niceFraction * power;
+  const lower = includeZero && min >= 0 ? 0 : Math.floor(min / step) * step;
+  const upper = Math.ceil(max / step) * step;
+  const ticks = [];
+  for (let value = lower, count = 0; value <= upper + step * 1e-7 && count < 20; value += step, count++) {
+    ticks.push(Math.abs(value) < step * 1e-8 ? 0 : value);
+  }
+  return { min: lower, max: upper > lower ? upper : lower + step, step, ticks };
+}
+function chartTickFormat(value, step) {
+  const digits = step >= 1 ? (Math.abs(step - Math.round(step)) < 1e-8 ? 0 : 1) :
+    Math.min(4, Math.max(1, Math.ceil(-Math.log10(step)) + 1));
+  return fmt(value, digits);
+}
+function chartLabelLines(value, maxChars = 15) {
+  const words = String(value ?? '').trim().split(/\\s+/).filter(Boolean);
+  if (!words.length) return [''];
+  const lines = [];
+  let line = '';
+  words.forEach(word => {
+    const candidate = line ? line + ' ' + word : word;
+    if (candidate.length > maxChars && line) {
+      lines.push(line); line = word;
+    } else line = candidate;
+  });
+  if (line) lines.push(line);
+  if (lines.length > 2) {
+    lines[1] = lines.slice(1).join(' ');
+    if (lines[1].length > maxChars + 2) lines[1] = lines[1].slice(0, maxChars - 1) + '…';
+    lines.length = 2;
+  }
+  return lines;
+}
+
 function svgMeanChart(result, letters = {}) {
-  const width = 720, height = 420, left = 70, right = 22, top = 28, bottom = 112;
+  const width = 900, height = 520, left = 86, right = 28, top = 30, bottom = 148;
   const plotW = width - left - right, plotH = height - top - bottom;
   const values = result.treatments.flatMap(item => item.values);
-  const minObserved = Math.min(0, ...values);
-  const maxObserved = Math.max(...result.treatments.map(item => item.mean + (item.se || 0)), ...values);
-  const padding = (maxObserved - minObserved || 1) * .1;
-  const min = minObserved < 0 ? minObserved - padding : 0;
-  const max = maxObserved + padding;
-  const y = value => top + (max - value) / (max - min) * plotH;
-  const x = index => left + (index + .5) * plotW / result.treatments.length;
-  const ticks = Array.from({ length: 5 }, (_, i) => min + (max - min) * i / 4);
+  const lowerObserved = Math.min(0, ...values, ...result.treatments.map(item => item.mean - (item.se || 0)));
+  const upperObserved = Math.max(...values, ...result.treatments.map(item => item.mean + (item.se || 0)));
+  const padding = (upperObserved - lowerObserved || 1) * 0.08;
+  const scale = chartAxisScale(lowerObserved < 0 ? lowerObserved - padding : 0, upperObserved + padding, 5, true);
+  const y = value => top + (scale.max - value) / (scale.max - scale.min) * plotH;
+  const x = index => left + (index + 0.5) * plotW / result.treatments.length;
   const step = plotW / result.treatments.length;
-  const barW = Math.min(58, step * .48);
+  const barW = Math.min(54, step * 0.52);
   const zeroY = y(0);
-  let svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="Gráfico de colunas das médias por grupo com erro-padrão e observações individuais"><style>text{font-family:Arial,sans-serif;fill:#263346}.axis{stroke:#475569;stroke-width:1}.grid{stroke:#e5eaf0;stroke-width:1}.bar{fill:#dceafe;stroke:#246fc1;stroke-width:1.5}.raw{fill:#657f9d;opacity:.88;stroke:#fff;stroke-width:1}.error{stroke:#1d5e9d;stroke-width:2}.mean-label{font-size:11px;font-weight:700}.group-label{font-size:11px}.axis-label{font-size:12px}</style>';
-  ticks.forEach(value => {
-    svg += '<line class="grid" x1="' + left + '" y1="' + y(value) + '" x2="' + (width-right) + '" y2="' + y(value) + '"/>' +
-      '<text x="' + (left-10) + '" y="' + (y(value)+4) + '" font-size="10" text-anchor="end">' + fmt(value, 1) + '</text>';
+  const plotBottom = top + plotH;
+  let svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="Médias por tratamento com erro-padrão e observações individuais">' +
+    '<style>text{font-family:Arial,Helvetica,sans-serif;fill:#27364a}.grid{stroke:#e9edf2;stroke-width:1}.axis{stroke:#27364a;stroke-width:1.35}.tick{stroke:#27364a;stroke-width:1}.bar{fill:#e7f0f8;stroke:#2d6f9f;stroke-width:1.55}.raw{fill:#245a7c;stroke:#fff;stroke-width:1.1;opacity:.94}.error{stroke:#26384b;stroke-width:1.7}.letter{font-size:13px;font-weight:700;fill:#1c2c3d}.tick-label{font-size:11px;fill:#46566b}.group-label{font-size:11px;fill:#34445a}.axis-label{font-size:13px;font-weight:600;fill:#26364a}</style>';
+  scale.ticks.forEach(value => {
+    const yy = y(value);
+    svg += '<line class="grid" x1="' + left + '" y1="' + yy + '" x2="' + (width-right) + '" y2="' + yy + '"/>' +
+      '<line class="tick" x1="' + (left-5) + '" x2="' + left + '" y1="' + yy + '" y2="' + yy + '"/>' +
+      '<text class="tick-label" x="' + (left-12) + '" y="' + (yy+4) + '" text-anchor="end">' + chartTickFormat(value, scale.step) + '</text>';
   });
-  svg += '<line class="axis" x1="' + left + '" y1="' + top + '" x2="' + left + '" y2="' + zeroY + '"/>' +
+  svg += '<line class="axis" x1="' + left + '" y1="' + top + '" x2="' + left + '" y2="' + plotBottom + '"/>' +
     '<line class="axis" x1="' + left + '" y1="' + zeroY + '" x2="' + (width-right) + '" y2="' + zeroY + '"/>';
 
   result.treatments.forEach((item, index) => {
@@ -597,33 +646,33 @@ function svgMeanChart(result, letters = {}) {
     const error = Number.isFinite(item.se) ? item.se : 0;
     const upperY = y(item.mean + error);
     const lowerY = y(item.mean - error);
-
     svg += '<rect class="bar" x="' + (cx-barW/2) + '" y="' + Math.min(meanY, zeroY) +
-      '" width="' + barW + '" height="' + Math.max(1, Math.abs(zeroY-meanY)) + '" rx="3"/>';
-
+      '" width="' + barW + '" height="' + Math.max(1, Math.abs(zeroY-meanY)) + '" rx="2"/>';
+    const count = item.values.length;
+    const jitterMax = Math.min(10, step * 0.14);
     item.values.forEach((value, j) => {
-      const jitter = ((j % 5) - 2) * Math.min(7, step * .075);
-      svg += '<circle class="raw" cx="' + (cx+jitter) + '" cy="' + y(value) + '" r="4"/>';
+      const jitter = count > 1 ? ((j / (count - 1)) - 0.5) * 2 * jitterMax : 0;
+      svg += '<circle class="raw" cx="' + (cx+jitter) + '" cy="' + y(value) + '" r="4.3"><title>' +
+        esc(item.treatment) + ' · ' + fmt(value, 4) + '</title></circle>';
     });
-
     svg += '<line class="error" x1="' + cx + '" x2="' + cx + '" y1="' + upperY + '" y2="' + lowerY + '"/>' +
       '<line class="error" x1="' + (cx-7) + '" x2="' + (cx+7) + '" y1="' + upperY + '" y2="' + upperY + '"/>' +
-      '<line class="error" x1="' + (cx-7) + '" x2="' + (cx+7) + '" y1="' + lowerY + '" y2="' + lowerY + '"/>' +
-      '<text class="mean-label" x="' + cx + '" y="' + (upperY-7) + '" text-anchor="middle">' + fmt(item.mean, 1) + '</text>';
-
+      '<line class="error" x1="' + (cx-7) + '" x2="' + (cx+7) + '" y1="' + lowerY + '" y2="' + lowerY + '"/>';
     if (letters[item.treatment]) {
-      svg += '<text x="' + cx + '" y="' + (upperY-21) + '" text-anchor="middle" font-size="10" font-weight="700">' +
+      const letterY = Math.max(top + 15, upperY - 10);
+      svg += '<text class="letter" x="' + cx + '" y="' + letterY + '" text-anchor="middle">' +
         esc(letters[item.treatment]) + '</text>';
     }
-    svg += '<text class="group-label" x="' + cx + '" y="' + (height-bottom+19) +
-      '" text-anchor="middle">' + esc(item.treatment).slice(0,22) + '</text>';
+    const labelLines = chartLabelLines(item.treatment, result.treatments.length > 8 ? 10 : 16);
+    svg += '<text class="group-label" x="' + cx + '" y="' + (plotBottom+22) + '" text-anchor="middle">' +
+      labelLines.map((line, lineIndex) => '<tspan x="' + cx + '" dy="' + (lineIndex ? 13 : 0) + '">' + esc(line) + '</tspan>').join('') +
+      '</text>';
   });
 
-  svg += '<text transform="translate(17 ' + (top+plotH/2) + ') rotate(-90)" text-anchor="middle" class="axis-label">' +
+  svg += '<text transform="translate(22 ' + (top+plotH/2) + ') rotate(-90)" text-anchor="middle" class="axis-label">' +
     esc(result.responseColumn || 'Resposta') + '</text>' +
-    '<text x="' + (left+plotW/2) + '" y="' + (height-43) + '" text-anchor="middle" class="axis-label">' +
-    esc(result.treatmentColumn || 'Grupos') + '</text>' +
-    '<text x="' + (left+plotW/2) + '" y="' + (height-22) + '" text-anchor="middle" font-size="10">Média ± erro-padrão (EP)</text></svg>';
+    '<text x="' + (left+plotW/2) + '" y="' + (height-22) + '" text-anchor="middle" class="axis-label">' +
+    esc(result.treatmentColumn || 'Tratamentos') + '</text></svg>';
   return svg;
 }
 function renderAnova(result, posthoc, posthocMethod = 'Tukey') {
@@ -733,24 +782,45 @@ function renderAnova(result, posthoc, posthocMethod = 'Tukey') {
 }
 function svgScatter(rows, xColumn, yColumn, line = true) {
   const values = rows.map(row => ({ x: stats.number(row[xColumn]), y: stats.number(row[yColumn]) }));
-  const width = 720, height = 360, left = 60, right = 20, top = 20, bottom = 52;
-  const minX = Math.min(...values.map(v => v.x)), maxX = Math.max(...values.map(v => v.x));
-  const minY = Math.min(...values.map(v => v.y)), maxY = Math.max(...values.map(v => v.y));
-  const padX = (maxX - minX || 1) * .08, padY = (maxY - minY || 1) * .08;
-  const x0=minX-padX,x1=maxX+padX,y0=minY-padY,y1=maxY+padY;
-  const px=v=>left+(v-x0)/(x1-x0)*(width-left-right);
-  const py=v=>top+(y1-v)/(y1-y0)*(height-top-bottom);
-  let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+width+' '+height+'"><style>text{font:11px Arial;fill:#263346}.grid{stroke:#e5eaf0}.axis{stroke:#475569}.point{fill:#2676d9;opacity:.78}</style>';
-  for(let i=0;i<5;i++){const y=top+i*(height-top-bottom)/4;svg+='<line class="grid" x1="'+left+'" x2="'+(width-right)+'" y1="'+y+'" y2="'+y+'"/>';}
-  svg+='<line class="axis" x1="'+left+'" y1="'+top+'" x2="'+left+'" y2="'+(height-bottom)+'"/><line class="axis" x1="'+left+'" y1="'+(height-bottom)+'" x2="'+(width-right)+'" y2="'+(height-bottom)+'"/>';
-  values.forEach(v=>svg+='<circle class="point" cx="'+px(v.x)+'" cy="'+py(v.y)+'" r="4.5"/>');
-  if(line && values.length>1){
-    const mx=values.reduce((s,v)=>s+v.x,0)/values.length,my=values.reduce((s,v)=>s+v.y,0)/values.length;
-    const slope=values.reduce((s,v)=>s+(v.x-mx)*(v.y-my),0)/values.reduce((s,v)=>s+(v.x-mx)**2,0);
-    const intercept=my-slope*mx;
-    svg+='<line x1="'+px(x0)+'" y1="'+py(intercept+slope*x0)+'" x2="'+px(x1)+'" y2="'+py(intercept+slope*x1)+'" stroke="#d05c52" stroke-width="2"/>';
+  const width = 860, height = 480, left = 86, right = 30, top = 28, bottom = 82;
+  const xMin = Math.min(...values.map(v => v.x)), xMax = Math.max(...values.map(v => v.x));
+  const yMin = Math.min(...values.map(v => v.y)), yMax = Math.max(...values.map(v => v.y));
+  const xScale = chartAxisScale(xMin - (xMax-xMin || 1)*0.08, xMax + (xMax-xMin || 1)*0.08, 5);
+  const yScale = chartAxisScale(yMin - (yMax-yMin || 1)*0.08, yMax + (yMax-yMin || 1)*0.08, 5);
+  const plotW = width-left-right, plotH = height-top-bottom;
+  const px = value => left + (value-xScale.min)/(xScale.max-xScale.min)*plotW;
+  const py = value => top + (yScale.max-value)/(yScale.max-yScale.min)*plotH;
+  let svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="Diagrama de dispersão">' +
+    '<style>text{font-family:Arial,Helvetica,sans-serif;fill:#27364a}.grid{stroke:#e9edf2;stroke-width:1}.axis{stroke:#27364a;stroke-width:1.35}.tick{stroke:#27364a;stroke-width:1}.tick-label{font-size:11px;fill:#46566b}.axis-label{font-size:13px;font-weight:600;fill:#26364a}.point{fill:#2877a8;stroke:#fff;stroke-width:1.25;opacity:.92}.trend{stroke:#d55e00;stroke-width:2.3;fill:none}</style>';
+  yScale.ticks.forEach(value => {
+    const yy = py(value);
+    svg += '<line class="grid" x1="' + left + '" x2="' + (width-right) + '" y1="' + yy + '" y2="' + yy + '"/>' +
+      '<line class="tick" x1="' + (left-5) + '" x2="' + left + '" y1="' + yy + '" y2="' + yy + '"/>' +
+      '<text class="tick-label" x="' + (left-12) + '" y="' + (yy+4) + '" text-anchor="end">' + chartTickFormat(value,yScale.step) + '</text>';
+  });
+  xScale.ticks.forEach(value => {
+    const xx = px(value);
+    svg += '<line class="tick" x1="' + xx + '" x2="' + xx + '" y1="' + (height-bottom) + '" y2="' + (height-bottom+5) + '"/>' +
+      '<text class="tick-label" x="' + xx + '" y="' + (height-bottom+22) + '" text-anchor="middle">' + chartTickFormat(value,xScale.step) + '</text>';
+  });
+  svg += '<line class="axis" x1="' + left + '" y1="' + top + '" x2="' + left + '" y2="' + (height-bottom) + '"/>' +
+    '<line class="axis" x1="' + left + '" y1="' + (height-bottom) + '" x2="' + (width-right) + '" y2="' + (height-bottom) + '"/>';
+  if (line && values.length > 1) {
+    const mx = values.reduce((sum,v)=>sum+v.x,0)/values.length;
+    const my = values.reduce((sum,v)=>sum+v.y,0)/values.length;
+    const denom = values.reduce((sum,v)=>sum+(v.x-mx)**2,0);
+    const slope = denom > 0 ? values.reduce((sum,v)=>sum+(v.x-mx)*(v.y-my),0)/denom : 0;
+    const intercept = my-slope*mx;
+    svg += '<path class="trend" d="M ' + px(xScale.min) + ' ' + py(intercept+slope*xScale.min) +
+      ' L ' + px(xScale.max) + ' ' + py(intercept+slope*xScale.max) + '"/>';
   }
-  svg+='<text x="'+(left+(width-left-right)/2)+'" y="'+(height-12)+'" text-anchor="middle">'+esc(xColumn)+'</text><text transform="translate(16 '+(top+(height-top-bottom)/2)+') rotate(-90)" text-anchor="middle">'+esc(yColumn)+'</text></svg>';
+  values.forEach(v => {
+    svg += '<circle class="point" cx="' + px(v.x) + '" cy="' + py(v.y) + '" r="4.7"><title>' +
+      esc(xColumn) + ': ' + fmt(v.x,4) + ' · ' + esc(yColumn) + ': ' + fmt(v.y,4) + '</title></circle>';
+  });
+  svg += '<text x="' + (left+plotW/2) + '" y="' + (height-18) + '" text-anchor="middle" class="axis-label">' +
+    esc(xColumn) + '</text><text transform="translate(22 ' + (top+plotH/2) + ') rotate(-90)" text-anchor="middle" class="axis-label">' +
+    esc(yColumn) + '</text></svg>';
   return svg;
 }
 function renderCorrelation(result) {
@@ -781,17 +851,42 @@ function renderChi(result) {
     (result.warnings.length ? '<div class="warning">' + result.warnings.map(esc).join(' ') + '</div>' : '') + '</div>';
 }
 function svgPca(result) {
-  const pc1=result.scores.map(item=>item.scores.PC1),pc2=result.scores.map(item=>item.scores.PC2);
-  const minX=Math.min(...pc1),maxX=Math.max(...pc1),minY=Math.min(...pc2),maxY=Math.max(...pc2);
-  const padX=(maxX-minX||1)*.15,padY=(maxY-minY||1)*.15;
-  const x0=minX-padX,x1=maxX+padX,y0=minY-padY,y1=maxY+padY;
-  const width=720,height=390,left=60,right=25,top=25,bottom=52;
-  const px=v=>left+(v-x0)/(x1-x0)*(width-left-right),py=v=>top+(y1-v)/(y1-y0)*(height-top-bottom);
-  let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+width+' '+height+'"><style>text{font:11px Arial;fill:#263346}.grid{stroke:#e5eaf0}.axis{stroke:#475569}.point{fill:#2676d9;stroke:white;stroke-width:1.5}</style>';
-  svg+='<line class="grid" x1="'+px(0)+'" x2="'+px(0)+'" y1="'+top+'" y2="'+(height-bottom)+'"/><line class="grid" x1="'+left+'" x2="'+(width-right)+'" y1="'+py(0)+'" y2="'+py(0)+'"/>';
-  result.scores.forEach((item,index)=>svg+='<circle class="point" cx="'+px(item.scores.PC1)+'" cy="'+py(item.scores.PC2)+'" r="5"><title>Observação '+(index+1)+'</title></circle>');
-  svg+='<line class="axis" x1="'+left+'" x2="'+(width-right)+'" y1="'+(height-bottom)+'" y2="'+(height-bottom)+'"/><line class="axis" x1="'+left+'" x2="'+left+'" y1="'+top+'" y2="'+(height-bottom)+'"/>';
-  svg+='<text x="'+(left+(width-left-right)/2)+'" y="'+(height-12)+'" text-anchor="middle">PC1 ('+fmt(result.components[0].varianceExplained,1)+'%)</text><text transform="translate(16 '+(top+(height-top-bottom)/2)+') rotate(-90)" text-anchor="middle">PC2 ('+fmt(result.components[1].varianceExplained,1)+'%)</text></svg>';
+  const pc1 = result.scores.map(item => item.scores.PC1);
+  const pc2 = result.scores.map(item => item.scores.PC2);
+  const xMin = Math.min(...pc1), xMax = Math.max(...pc1);
+  const yMin = Math.min(...pc2), yMax = Math.max(...pc2);
+  const xScale = chartAxisScale(xMin-(xMax-xMin||1)*0.15, xMax+(xMax-xMin||1)*0.15, 5);
+  const yScale = chartAxisScale(yMin-(yMax-yMin||1)*0.15, yMax+(yMax-yMin||1)*0.15, 5);
+  const width = 860, height = 480, left = 86, right = 30, top = 28, bottom = 82;
+  const plotW = width-left-right, plotH = height-top-bottom;
+  const px = value => left+(value-xScale.min)/(xScale.max-xScale.min)*plotW;
+  const py = value => top+(yScale.max-value)/(yScale.max-yScale.min)*plotH;
+  let svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="Gráfico de scores da análise de componentes principais">' +
+    '<style>text{font-family:Arial,Helvetica,sans-serif;fill:#27364a}.grid{stroke:#edf0f4;stroke-width:1}.zero{stroke:#aeb9c6;stroke-width:1.15;stroke-dasharray:4 4}.axis{stroke:#27364a;stroke-width:1.35}.tick{stroke:#27364a;stroke-width:1}.tick-label{font-size:11px;fill:#46566b}.axis-label{font-size:13px;font-weight:600;fill:#26364a}.point{fill:#2877a8;stroke:#fff;stroke-width:1.35;opacity:.92}</style>';
+  yScale.ticks.forEach(value => {
+    const yy = py(value);
+    svg += '<line class="grid" x1="'+left+'" x2="'+(width-right)+'" y1="'+yy+'" y2="'+yy+'"/>' +
+      '<line class="tick" x1="'+(left-5)+'" x2="'+left+'" y1="'+yy+'" y2="'+yy+'"/>' +
+      '<text class="tick-label" x="'+(left-12)+'" y="'+(yy+4)+'" text-anchor="end">'+chartTickFormat(value,yScale.step)+'</text>';
+  });
+  xScale.ticks.forEach(value => {
+    const xx=px(value);
+    svg += '<line class="tick" x1="'+xx+'" x2="'+xx+'" y1="'+(height-bottom)+'" y2="'+(height-bottom+5)+'"/>' +
+      '<text class="tick-label" x="'+xx+'" y="'+(height-bottom+22)+'" text-anchor="middle">'+chartTickFormat(value,xScale.step)+'</text>';
+  });
+  if (xScale.min < 0 && xScale.max > 0) {
+    svg += '<line class="zero" x1="'+px(0)+'" x2="'+px(0)+'" y1="'+top+'" y2="'+(height-bottom)+'"/>';
+  }
+  if (yScale.min < 0 && yScale.max > 0) {
+    svg += '<line class="zero" x1="'+left+'" x2="'+(width-right)+'" y1="'+py(0)+'" y2="'+py(0)+'"/>';
+  }
+  svg += '<line class="axis" x1="'+left+'" x2="'+left+'" y1="'+top+'" y2="'+(height-bottom)+'"/>' +
+    '<line class="axis" x1="'+left+'" x2="'+(width-right)+'" y1="'+(height-bottom)+'" y2="'+(height-bottom)+'"/>';
+  result.scores.forEach((item,index) => {
+    svg += '<circle class="point" cx="'+px(item.scores.PC1)+'" cy="'+py(item.scores.PC2)+'" r="5"><title>Observação '+(index+1)+'</title></circle>';
+  });
+  svg += '<text x="'+(left+plotW/2)+'" y="'+(height-18)+'" text-anchor="middle" class="axis-label">PC1 ('+fmt(result.components[0].varianceExplained,1)+'%)</text>' +
+    '<text transform="translate(22 '+(top+plotH/2)+') rotate(-90)" text-anchor="middle" class="axis-label">PC2 ('+fmt(result.components[1].varianceExplained,1)+'%)</text></svg>';
   return svg;
 }
 function renderPca(result) {
@@ -813,21 +908,60 @@ function renderPca(result) {
 }
 function svgDoseResponse(result) {
   const allX = result.observations.map(item=>item.x);
-  const minX=Math.min(...allX),maxX=Math.max(...allX),minY=Math.min(...result.observations.map(item=>item.y),...result.curve.map(item=>item.response));
-  const maxY=Math.max(...result.observations.map(item=>item.y),...result.curve.map(item=>item.response));
-  const padY=(maxY-minY||1)*.1,y0=minY-padY,y1=maxY+padY;
-  const width=720,height=420,left=66,right=26,top=25,bottom=110;
-  const px=x=>left+(Math.log10(x)-Math.log10(minX))/(Math.log10(maxX)-Math.log10(minX))*(width-left-right);
-  const py=y=>top+(y1-y)/(y1-y0)*(height-top-bottom);
-  const line=result.curve.map((point,index)=>(index?'L':'M')+px(point.dose).toFixed(2)+' '+py(point.response).toFixed(2)).join(' ');
-  let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+width+' '+height+'"><style>text{font:11px Arial;fill:#263346}.grid{stroke:#e5eaf0}.axis{stroke:#475569}.point{fill:#246fc1;stroke:#fff;stroke-width:1.5}</style>';
-  for(let i=0;i<5;i++){let y=top+i*(height-top-bottom)/4;svg+='<line class="grid" x1="'+left+'" x2="'+(width-right)+'" y1="'+y+'" y2="'+y+'"/>';}
-  svg+='<line class="axis" x1="'+left+'" x2="'+(width-right)+'" y1="'+(height-bottom)+'" y2="'+(height-bottom)+'"/><line class="axis" x1="'+left+'" x2="'+left+'" y1="'+top+'" y2="'+(height-bottom)+'"/>';
-  svg+='<path d="'+line+'" fill="none" stroke="#2676d9" stroke-width="2.4"/>';
-  result.observations.forEach(point=>svg+='<circle class="point" cx="'+px(point.x)+'" cy="'+py(point.y)+'" r="4.5"/>');
-  svg+='<line x1="'+px(result.parameters.ed50)+'" x2="'+px(result.parameters.ed50)+'" y1="'+top+'" y2="'+(height-bottom)+'" stroke="#bd6b3c" stroke-dasharray="5 4"/>';
-  svg+='<text x="'+px(result.parameters.ed50)+'" y="'+(top+12)+'" text-anchor="middle" fill="#bd6b3c">ED50</text>';
-  svg+='<text x="'+(left+(width-left-right)/2)+'" y="'+(height-72)+'" text-anchor="middle">Dose (escala logarítmica)</text><text transform="translate(17 '+(top+(height-top-bottom)/2)+') rotate(-90)" text-anchor="middle">Resposta</text></svg>';
+  const allY = result.observations.map(item=>item.y).concat(result.curve.map(item=>item.response));
+  const minX = Math.min(...allX), maxX = Math.max(...allX);
+  const minY = Math.min(...allY), maxY = Math.max(...allY);
+  const yPadding = (maxY-minY || 1)*0.08;
+  const yScale = chartAxisScale(minY-yPadding,maxY+yPadding,5,true);
+  const width = 900, height = 520, left = 88, right = 32, top = 32, bottom = 90;
+  const plotW = width-left-right, plotH = height-top-bottom;
+  const logMin = Math.log10(minX), logMax = Math.log10(maxX);
+  const px = value => left+(Math.log10(value)-logMin)/(logMax-logMin)*plotW;
+  const py = value => top+(yScale.max-value)/(yScale.max-yScale.min)*plotH;
+  const bottomY = height-bottom;
+  const responseLabel = $('stat-response')?.value || 'Resposta';
+  const doseLabel = $('stat-dose')?.value || 'Dose';
+  const line = result.curve.map((point,index)=>(index?'L':'M')+px(point.dose).toFixed(2)+' '+py(point.response).toFixed(2)).join(' ');
+  let svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="Curva dose-resposta em escala logarítmica">' +
+    '<style>text{font-family:Arial,Helvetica,sans-serif;fill:#27364a}.grid{stroke:#e9edf2;stroke-width:1}.minor-grid{stroke:#f1f3f6;stroke-width:1}.axis{stroke:#27364a;stroke-width:1.35}.tick{stroke:#27364a;stroke-width:1}.tick-label{font-size:11px;fill:#46566b}.axis-label{font-size:13px;font-weight:600;fill:#26364a}.curve{fill:none;stroke:#236f9e;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}.point{fill:#fff;stroke:#236f9e;stroke-width:1.9}.ed-line{stroke:#d55e00;stroke-width:1.7;stroke-dasharray:6 4}.ed-label{font-size:12px;font-weight:700;fill:#c45100}</style>';
+  yScale.ticks.forEach(value => {
+    const yy=py(value);
+    svg += '<line class="grid" x1="'+left+'" x2="'+(width-right)+'" y1="'+yy+'" y2="'+yy+'"/>' +
+      '<line class="tick" x1="'+(left-5)+'" x2="'+left+'" y1="'+yy+'" y2="'+yy+'"/>' +
+      '<text class="tick-label" x="'+(left-12)+'" y="'+(yy+4)+'" text-anchor="end">'+chartTickFormat(value,yScale.step)+'</text>';
+  });
+  const logRange = logMax-logMin;
+  const multipliers = logRange <= 2.2 ? [1,2,5] : [1];
+  for(let exponent=Math.floor(logMin)-1; exponent<=Math.ceil(logMax)+1; exponent++){
+    multipliers.forEach(multiplier=>{
+      const value=multiplier*Math.pow(10,exponent);
+      if(value<minX*(1-1e-9)||value>maxX*(1+1e-9)) return;
+      const xx=px(value);
+      svg += '<line class="minor-grid" x1="'+xx+'" x2="'+xx+'" y1="'+top+'" y2="'+bottomY+'"/>' +
+        '<line class="tick" x1="'+xx+'" x2="'+xx+'" y1="'+bottomY+'" y2="'+(bottomY+5)+'"/>' +
+        '<text class="tick-label" x="'+xx+'" y="'+(bottomY+22)+'" text-anchor="middle">'+fmt(value,value<1?3:value<10?2:0)+'</text>';
+    });
+  }
+  svg += '<line class="axis" x1="'+left+'" x2="'+left+'" y1="'+top+'" y2="'+bottomY+'"/>' +
+    '<line class="axis" x1="'+left+'" x2="'+(width-right)+'" y1="'+bottomY+'" y2="'+bottomY+'"/>' +
+    '<path class="curve" d="'+line+'"/>';
+  result.observations.forEach(point=>{
+    svg += '<circle class="point" cx="'+px(point.x)+'" cy="'+py(point.y)+'" r="4.8"><title>Dose: '+fmt(point.x,4)+' · Resposta: '+fmt(point.y,4)+'</title></circle>';
+  });
+  const ed50=Number(result.parameters.ed50);
+  if(Number.isFinite(ed50)&&ed50>=minX&&ed50<=maxX){
+    const edX=px(ed50);
+    const middleResponse=(Number(result.parameters.bottom)+Number(result.parameters.top))/2;
+    svg += '<line class="ed-line" x1="'+edX+'" x2="'+edX+'" y1="'+top+'" y2="'+bottomY+'"/>' +
+      '<text class="ed-label" x="'+Math.max(left+28,Math.min(width-right-28,edX))+'" y="'+(top+16)+'" text-anchor="middle">ED50 · '+fmt(ed50,3)+'</text>';
+    if(Number.isFinite(middleResponse)){
+      svg += '<circle cx="'+edX+'" cy="'+py(middleResponse)+'" r="4.2" fill="#d55e00" stroke="#fff" stroke-width="1.3"/>';
+    }
+  } else {
+    svg += '<text class="ed-label" x="'+(width-right-6)+'" y="'+(top+16)+'" text-anchor="end">ED50 fora da faixa de doses avaliada</text>';
+  }
+  svg += '<text x="'+(left+plotW/2)+'" y="'+(height-18)+'" text-anchor="middle" class="axis-label">'+esc(doseLabel)+' (escala logarítmica)</text>' +
+    '<text transform="translate(22 '+(top+plotH/2)+') rotate(-90)" text-anchor="middle" class="axis-label">'+esc(responseLabel)+'</text></svg>';
   return svg;
 }
 function renderDrc(result) {

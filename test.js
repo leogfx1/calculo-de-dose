@@ -398,6 +398,11 @@ assert(evaluationExpandedMarkup.includes('Analisar esta época') && evaluationEx
 const evaluationHeaderMarkup = evaluationExpandedMarkup.slice(0, evaluationExpandedMarkup.indexOf('<div class="eval-controls">'));
 assert(!evaluationHeaderMarkup.includes('Analisar esta época') && !evaluationHeaderMarkup.includes('Analisar época atual') && !evaluationHeaderMarkup.includes('Analisar todas as épocas'), 'Os comandos de análise estatística não devem ficar misturados aos botões do cabeçalho.');
 assert(evaluationExpandedMarkup.includes('<section class="eval-stat-card" aria-label="Enviar dados para análise estatística">') && evaluationExpandedMarkup.includes('class="eval-stat-actions"'), 'O envio para análise estatística deve ficar em uma seção própria logo após os seletores de variável e época.');
+const statisticsAppSource = fs.readFileSync(path.join(__dirname, 'statistics-app.js'), 'utf8');
+assert(statisticsAppSource.includes('function chartAxisScale(') && statisticsAppSource.includes('function svgMeanChart('), 'Os gráficos devem usar escalas numéricas bem definidas.');
+assert(statisticsAppSource.includes('class="error"') && statisticsAppSource.includes('class="raw"') && statisticsAppSource.includes('class="letter"'), 'O gráfico da ANOVA deve preservar EP, observações individuais e letras de comparação.');
+assert(statisticsAppSource.includes('class="ed-line"') && statisticsAppSource.includes('esc(doseLabel)') && statisticsAppSource.includes('chartTickFormat(value,yScale.step)'), 'A curva dose-resposta deve exibir eixos graduados, escala logarítmica e destaque do ED50.');
+assert(statisticsAppSource.includes('function svgScatter(') && statisticsAppSource.includes('function svgPca('), 'Os demais gráficos estatísticos devem usar o mesmo padrão visual.');
 const statisticsHtmlSource = fs.readFileSync(path.join(__dirname, 'statistics.html'), 'utf8');
 const statisticsAppSource = fs.readFileSync(path.join(__dirname, 'statistics-app.js'), 'utf8');
 const importToolbarStart = statisticsHtmlSource.indexOf('<div class="toolbar">');
