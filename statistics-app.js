@@ -461,29 +461,61 @@ function compactLetters(treatments, comparisons) {
   }));
 }
 function svgMeanChart(result, letters = {}) {
-  const width = 720, height = 350, left = 58, right = 20, top = 25, bottom = 80;
+  const width = 720, height = 420, left = 70, right = 22, top = 28, bottom = 112;
   const plotW = width - left - right, plotH = height - top - bottom;
-  const values = result.treatments.flatMap(item => [item.mean, ...item.values]);
-  let min = Math.min(...values), max = Math.max(...values);
-  const pad = (max - min || 1) * .12; min -= pad; max += pad;
+  const values = result.treatments.flatMap(item => item.values);
+  const minObserved = Math.min(0, ...values);
+  const maxObserved = Math.max(...result.treatments.map(item => item.mean + (item.se || 0)), ...values);
+  const padding = (maxObserved - minObserved || 1) * .1;
+  const min = minObserved < 0 ? minObserved - padding : 0;
+  const max = maxObserved + padding;
   const y = value => top + (max - value) / (max - min) * plotH;
   const x = index => left + (index + .5) * plotW / result.treatments.length;
   const ticks = Array.from({ length: 5 }, (_, i) => min + (max - min) * i / 4);
-  let svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="Médias e observações individuais por tratamento"><style>text{font-family:Arial,sans-serif;fill:#263346} .axis{stroke:#475569;stroke-width:1} .grid{stroke:#e5eaf0;stroke-width:1} .raw{fill:#8aa0b8;opacity:.72} .avg{fill:#246fc1;stroke:#fff;stroke-width:2}</style>';
-  ticks.forEach(value => { svg += '<line class="grid" x1="' + left + '" y1="' + y(value) + '" x2="' + (width-right) + '" y2="' + y(value) + '"/><text x="' + (left-10) + '" y="' + (y(value)+4) + '" font-size="10" text-anchor="end">' + fmt(value, 1) + '</text>'; });
-  svg += '<line class="axis" x1="' + left + '" y1="' + top + '" x2="' + left + '" y2="' + (height-bottom) + '"/><line class="axis" x1="' + left + '" y1="' + (height-bottom) + '" x2="' + (width-right) + '" y2="' + (height-bottom) + '"/>';
+  const step = plotW / result.treatments.length;
+  const barW = Math.min(58, step * .48);
+  const zeroY = y(0);
+  let svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="Gráfico de colunas das médias por grupo com erro-padrão e observações individuais"><style>text{font-family:Arial,sans-serif;fill:#263346}.axis{stroke:#475569;stroke-width:1}.grid{stroke:#e5eaf0;stroke-width:1}.bar{fill:#dceafe;stroke:#246fc1;stroke-width:1.5}.raw{fill:#657f9d;opacity:.88;stroke:#fff;stroke-width:1}.error{stroke:#1d5e9d;stroke-width:2}.mean-label{font-size:11px;font-weight:700}.group-label{font-size:11px}.axis-label{font-size:12px}</style>';
+  ticks.forEach(value => {
+    svg += '<line class="grid" x1="' + left + '" y1="' + y(value) + '" x2="' + (width-right) + '" y2="' + y(value) + '"/>' +
+      '<text x="' + (left-10) + '" y="' + (y(value)+4) + '" font-size="10" text-anchor="end">' + fmt(value, 1) + '</text>';
+  });
+  svg += '<line class="axis" x1="' + left + '" y1="' + top + '" x2="' + left + '" y2="' + zeroY + '"/>' +
+    '<line class="axis" x1="' + left + '" y1="' + zeroY + '" x2="' + (width-right) + '" y2="' + zeroY + '"/>';
+
   result.treatments.forEach((item, index) => {
     const cx = x(index);
+    const meanY = y(item.mean);
+    const error = Number.isFinite(item.se) ? item.se : 0;
+    const upperY = y(item.mean + error);
+    const lowerY = y(item.mean - error);
+
+    svg += '<rect class="bar" x="' + (cx-barW/2) + '" y="' + Math.min(meanY, zeroY) +
+      '" width="' + barW + '" height="' + Math.max(1, Math.abs(zeroY-meanY)) + '" rx="3"/>';
+
     item.values.forEach((value, j) => {
-      const jitter = ((j % 5) - 2) * 6;
-      svg += '<circle class="raw" cx="' + (cx + jitter) + '" cy="' + y(value) + '" r="4"/>';
+      const jitter = ((j % 5) - 2) * Math.min(7, step * .075);
+      svg += '<circle class="raw" cx="' + (cx+jitter) + '" cy="' + y(value) + '" r="4"/>';
     });
-    svg += '<line x1="' + (cx-12) + '" x2="' + (cx+12) + '" y1="' + y(item.mean) + '" y2="' + y(item.mean) + '" stroke="#1d5e9d" stroke-width="3"/>';
-    svg += '<circle class="avg" cx="' + cx + '" cy="' + y(item.mean) + '" r="6"/>';
-    if (letters[item.treatment]) svg += '<text x="' + cx + '" y="' + (y(item.mean)-13) + '" text-anchor="middle" font-size="10" font-weight="700">' + esc(letters[item.treatment]) + '</text>';
-    svg += '<text x="' + cx + '" y="' + (height-bottom+18) + '" text-anchor="middle" font-size="10">' + esc(item.treatment).slice(0,18) + '</text>';
+
+    svg += '<line class="error" x1="' + cx + '" x2="' + cx + '" y1="' + upperY + '" y2="' + lowerY + '"/>' +
+      '<line class="error" x1="' + (cx-7) + '" x2="' + (cx+7) + '" y1="' + upperY + '" y2="' + upperY + '"/>' +
+      '<line class="error" x1="' + (cx-7) + '" x2="' + (cx+7) + '" y1="' + lowerY + '" y2="' + lowerY + '"/>' +
+      '<text class="mean-label" x="' + cx + '" y="' + (upperY-7) + '" text-anchor="middle">' + fmt(item.mean, 1) + '</text>';
+
+    if (letters[item.treatment]) {
+      svg += '<text x="' + cx + '" y="' + (upperY-21) + '" text-anchor="middle" font-size="10" font-weight="700">' +
+        esc(letters[item.treatment]) + '</text>';
+    }
+    svg += '<text class="group-label" x="' + cx + '" y="' + (height-bottom+19) +
+      '" text-anchor="middle">' + esc(item.treatment).slice(0,22) + '</text>';
   });
-  svg += '<text transform="translate(17 ' + (top+plotH/2) + ') rotate(-90)" text-anchor="middle" font-size="11">Resposta</text><text x="' + (left+plotW/2) + '" y="' + (height-14) + '" text-anchor="middle" font-size="11">Tratamentos</text></svg>';
+
+  svg += '<text transform="translate(17 ' + (top+plotH/2) + ') rotate(-90)" text-anchor="middle" class="axis-label">' +
+    esc(result.responseColumn || 'Resposta') + '</text>' +
+    '<text x="' + (left+plotW/2) + '" y="' + (height-43) + '" text-anchor="middle" class="axis-label">' +
+    esc(result.treatmentColumn || 'Grupos') + '</text>' +
+    '<text x="' + (left+plotW/2) + '" y="' + (height-22) + '" text-anchor="middle" font-size="10">Média ± erro-padrão (EP)</text></svg>';
   return svg;
 }
 function renderAnova(result, posthoc) {
@@ -516,7 +548,7 @@ function renderAnova(result, posthoc) {
   }
   html += '<div class="result-block"><h3 class="result-title">Estatística descritiva por tratamento</h3>' +
     table(['Tratamento', 'n', 'Média', 'DP', 'EP', ...(posthoc ? ['Grupo'] : [])], result.treatments.map(t => [esc(t.treatment), t.n, fmt(t.mean, 4), fmt(t.sd, 4), fmt(t.se, 4), ...(posthoc ? [esc(letters[t.treatment])] : [])])) + '</div>';
-  html += '<div class="result-block"><h3 class="result-title">Distribuição das observações</h3><div class="chartbox" id="result-chart">' + svgMeanChart(result, letters) + '</div><div class="chart-caption">Pontos: observações individuais. Traço azul: média de cada tratamento. Os pontos são exibidos sem ocultar a distribuição.</div></div>';
+  html += '<div class="result-block"><h3 class="result-title">Médias por grupo e variabilidade</h3><div class="chartbox" id="result-chart">' + svgMeanChart(result, letters) + '</div><div class="chart-caption">Colunas: médias dos grupos. Barras: erro-padrão (EP). Pontos: observações individuais. Letras: agrupamentos do teste de médias, quando realizado.</div></div>';
   if (posthoc) {
     html += '<div class="result-block"><h3 class="result-title">Comparações múltiplas · ' + esc(posthoc.method) + '</h3>' +
       table(['Tratamento 1', 'Tratamento 2', 'Diferença', 'Estatística', 'p ajustado', 'Resultado'], posthoc.comparisons.map(c => [
@@ -617,7 +649,7 @@ function svgDoseResponse(result) {
   const minX=Math.min(...allX),maxX=Math.max(...allX),minY=Math.min(...result.observations.map(item=>item.y),...result.curve.map(item=>item.response));
   const maxY=Math.max(...result.observations.map(item=>item.y),...result.curve.map(item=>item.response));
   const padY=(maxY-minY||1)*.1,y0=minY-padY,y1=maxY+padY;
-  const width=720,height=390,left=66,right=26,top=25,bottom=55;
+  const width=720,height=420,left=66,right=26,top=25,bottom=110;
   const px=x=>left+(Math.log10(x)-Math.log10(minX))/(Math.log10(maxX)-Math.log10(minX))*(width-left-right);
   const py=y=>top+(y1-y)/(y1-y0)*(height-top-bottom);
   const line=result.curve.map((point,index)=>(index?'L':'M')+px(point.dose).toFixed(2)+' '+py(point.response).toFixed(2)).join(' ');
@@ -628,7 +660,7 @@ function svgDoseResponse(result) {
   result.observations.forEach(point=>svg+='<circle class="point" cx="'+px(point.x)+'" cy="'+py(point.y)+'" r="4.5"/>');
   svg+='<line x1="'+px(result.parameters.ed50)+'" x2="'+px(result.parameters.ed50)+'" y1="'+top+'" y2="'+(height-bottom)+'" stroke="#bd6b3c" stroke-dasharray="5 4"/>';
   svg+='<text x="'+px(result.parameters.ed50)+'" y="'+(top+12)+'" text-anchor="middle" fill="#bd6b3c">ED50</text>';
-  svg+='<text x="'+(left+(width-left-right)/2)+'" y="'+(height-12)+'" text-anchor="middle">Dose (escala logarítmica)</text><text transform="translate(17 '+(top+(height-top-bottom)/2)+') rotate(-90)" text-anchor="middle">Resposta</text></svg>';
+  svg+='<text x="'+(left+(width-left-right)/2)+'" y="'+(height-72)+'" text-anchor="middle">Dose (escala logarítmica)</text><text transform="translate(17 '+(top+(height-top-bottom)/2)+') rotate(-90)" text-anchor="middle">Resposta</text></svg>';
   return svg;
 }
 function renderDrc(result) {
