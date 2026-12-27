@@ -657,11 +657,7 @@ function graphConfig(type,result) {
 }
 function graphHeight(base) {
   const aspect=graphSettings?.aspect||'normal';
-  const preferred=base*(aspect==='wide'?.88:aspect==='tall'?1.16:1);
-  // Fit the complete SVG inside the iframe viewport, leaving room for the section title and controls.
-  const viewportHeight=Number(window.innerHeight)||preferred+140;
-  const available=Math.max(300,viewportHeight-200);
-  return Math.round(Math.min(preferred,available));
+  return Math.round(base*(aspect==='wide'?.88:aspect==='tall'?1.16:1));
 }
 function graphPaletteColor(index,config={}) {
   if(config.palette==='custom')return config.primaryColor||'#2d6f9f';
