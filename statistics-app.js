@@ -11,6 +11,8 @@ let mode = 'anova';
 let lastResult = null;
 let lastChart = null;
 let currentScreen = 'input';
+let graphSettings = null;
+let lastGraphContext = null;
 
 const modeMeta = {
   anova: ['ANOVA', 'Compare tratamentos em um fator ou avalie efeitos principais e interações em experimentos fatoriais.'],
@@ -615,65 +617,291 @@ function chartLabelLines(value, maxChars = 15) {
   return lines;
 }
 
-function svgMeanChart(result, letters = {}) {
-  const width = 900, height = 520, left = 86, right = 28, top = 30, bottom = 148;
-  const plotW = width - left - right, plotH = height - top - bottom;
-  const values = result.treatments.flatMap(item => item.values);
-  const lowerObserved = Math.min(0, ...values, ...result.treatments.map(item => item.mean - (item.se || 0)));
-  const upperObserved = Math.max(...values, ...result.treatments.map(item => item.mean + (item.se || 0)));
-  const padding = (upperObserved - lowerObserved || 1) * 0.08;
-  const scale = chartAxisScale(lowerObserved < 0 ? lowerObserved - padding : 0, upperObserved + padding, 5, true);
-  const y = value => top + (scale.max - value) / (scale.max - scale.min) * plotH;
-  const x = index => left + (index + 0.5) * plotW / result.treatments.length;
-  const step = plotW / result.treatments.length;
-  const barW = Math.min(54, step * 0.52);
-  const zeroY = y(0);
-  const plotBottom = top + plotH;
-  let svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="Médias por tratamento com erro-padrão e observações individuais">' +
-    '<style>text{font-family:Arial,Helvetica,sans-serif;fill:#27364a}.grid{stroke:#e9edf2;stroke-width:1}.axis{stroke:#27364a;stroke-width:1.35}.tick{stroke:#27364a;stroke-width:1}.bar{fill:#e7f0f8;stroke:#2d6f9f;stroke-width:1.55}.raw{fill:#245a7c;stroke:#fff;stroke-width:1.1;opacity:.94}.error{stroke:#26384b;stroke-width:1.7}.letter{font-size:13px;font-weight:700;fill:#1c2c3d}.tick-label{font-size:11px;fill:#46566b}.group-label{font-size:11px;fill:#34445a}.axis-label{font-size:13px;font-weight:600;fill:#26364a}</style>';
-  scale.ticks.forEach(value => {
-    const yy = y(value);
-    svg += '<line class="grid" x1="' + left + '" y1="' + yy + '" x2="' + (width-right) + '" y2="' + yy + '"/>' +
-      '<line class="tick" x1="' + (left-5) + '" x2="' + left + '" y1="' + yy + '" y2="' + yy + '"/>' +
-      '<text class="tick-label" x="' + (left-12) + '" y="' + (yy+4) + '" text-anchor="end">' + chartTickFormat(value, scale.step) + '</text>';
-  });
-  svg += '<line class="axis" x1="' + left + '" y1="' + top + '" x2="' + left + '" y2="' + plotBottom + '"/>' +
-    '<line class="axis" x1="' + left + '" y1="' + zeroY + '" x2="' + (width-right) + '" y2="' + zeroY + '"/>';
+const graphPalettes = {
+  prism: ['#2d6f9f','#77a9c8','#3d927e','#d79a43','#9a75a8','#c6685d','#74869a','#8b9d58'],
+  colorblind: ['#0072B2','#E69F00','#009E73','#D55E00','#CC79A7','#56B4E9','#F0E442','#333333'],
+  mono: ['#1f2937','#475467','#667085','#98a2b3','#b7c0cb','#344054','#d0d5dd','#667085'],
+};
+function graphSettingsDefaults(type, result) {
+  return {
+    type,
+    title: type === 'anova' ? 'Médias por tratamento' : type === 'drc' ? 'Curva dose–resposta' :
+      type === 'correlation' ? 'Diagrama de dispersão' : 'Scores · PC1 × PC2',
+    xLabel: type === 'anova' ? (result?.treatmentColumn || 'Tratamentos') :
+      type === 'drc' ? ($('stat-dose')?.value || 'Dose') :
+      type === 'correlation' ? (result?.xColumn || 'Variável X') : 'PC1',
+    yLabel: type === 'anova' ? (result?.responseColumn || 'Resposta') :
+      type === 'drc' ? ($('stat-response')?.value || 'Resposta') :
+      type === 'correlation' ? (result?.yColumn || 'Variável Y') : 'PC2',
+    showTitle:true,showXTitle:true,showYTitle:true,
+    xMin:'',xMax:'',xTick:'',yMin:'',yMax:'',yTick:'',
+    showGrid:true,showXGrid:true,showYGrid:true,
+    showXAxis:true,showYAxis:true,showXNumbers:true,showYNumbers:true,
+    fontSize:11,symbolSize:5,lineWidth:2.8,axisWidth:1.35,aspect:'normal',
+    palette:'prism',primaryColor:'#2d6f9f',curveColor:'#236f9e',
+    errorColor:'#26384b',axisColor:'#27364a',gridColor:'#e9edf2',backgroundColor:'#ffffff',
+    markerShape:'circle',plotStyle:'bars',
+    showRawPoints:true,showErrorBars:true,showLetters:true,showMeanValues:false,
+    showCurve:true,showEd50:true,showTrend:true,showOrigin:true,
+  };
+}
+function activateGraphSettings(type,result,extra={}) {
+  const defaults=graphSettingsDefaults(type,result);
+  let saved={};
+  try { const all=JSON.parse(localStorage.getItem('weedlab.statistics.graphSettings')||'{}'); saved=all[type]&&typeof all[type]==='object'?all[type]:{}; } catch {}
+  graphSettings={...defaults,...saved,type};
+  lastGraphContext={type,result,rows:extra.rows||dataset?.rows||[],letters:extra.letters||{}};
+}
+function graphConfig(type,result) {
+  return graphSettings?.type===type?graphSettings:graphSettingsDefaults(type,result);
+}
+function graphHeight(base) {
+  const aspect=graphSettings?.aspect||'normal';
+  return Math.round(base*(aspect==='wide'?.88:aspect==='tall'?1.16:1));
+}
+function graphPaletteColor(index,config={}) {
+  if(config.palette==='custom')return config.primaryColor||'#2d6f9f';
+  const palette=graphPalettes[config.palette]||graphPalettes.prism;
+  return palette[index%palette.length];
+}
+function graphTitleMarkup(width,config,y=27) {
+  if(!config.showTitle||!String(config.title||'').trim())return '';
+  return '<text x="'+(width/2)+'" y="'+y+'" text-anchor="middle" class="chart-title">'+esc(config.title)+'</text>';
+}
+function graphAxisScale(minimum,maximum,axis,targetTicks=5,includeZero=false) {
+  const config=graphSettings||{};
+  const automatic=chartAxisScale(minimum,maximum,targetTicks,includeZero);
+  const customMin=config[axis+'Min']===''||config[axis+'Min']===undefined?null:Number(config[axis+'Min']);
+  const customMax=config[axis+'Max']===''||config[axis+'Max']===undefined?null:Number(config[axis+'Max']);
+  const min=Number.isFinite(customMin)?customMin:automatic.min;
+  const max=Number.isFinite(customMax)?customMax:automatic.max;
+  const customStep=config[axis+'Tick']===''||config[axis+'Tick']===undefined?null:Number(config[axis+'Tick']);
+  const step=Number.isFinite(customStep)&&customStep>0?customStep:automatic.step;
+  if(!(max>min)||!(step>0))return automatic;
+  const ticks=[],first=Math.ceil((min-step*1e-8)/step)*step;
+  for(let value=first,count=0;value<=max+step*1e-7&&count<30;value+=step,count++)
+    ticks.push(Math.abs(value)<step*1e-8?0:Number(value.toPrecision(10)));
+  return {min,max,step,ticks};
+}
+function graphLogAxisScale(minimum,maximum) {
+  const config=graphSettings||{};
+  const autoMin=Math.pow(10,Math.floor(Math.log10(minimum)));
+  const autoMax=Math.pow(10,Math.ceil(Math.log10(maximum)));
+  const min=config.xMin!==''&&Number(config.xMin)>0?Number(config.xMin):autoMin;
+  const max=config.xMax!==''&&Number(config.xMax)>0?Number(config.xMax):autoMax;
+  const interval=config.xTick!==''&&Number(config.xTick)>0?Number(config.xTick):1;
+  const logMin=Math.log10(min),logMax=Math.log10(max),ticks=[];
+  const first=Math.ceil((logMin-1e-8)/interval)*interval;
+  for(let exponent=first,count=0;exponent<=logMax+1e-8&&count<30;exponent+=interval,count++)
+    ticks.push(Math.pow(10,exponent));
+  return {min,max,logMin,logMax,interval,ticks};
+}
+function chartMarker(x,y,size,color,shape,stroke='#ffffff') {
+  const s=Number(size)||5,border=stroke||'none';
+  if(shape==='square')return '<rect x="'+(x-s)+'" y="'+(y-s)+'" width="'+(2*s)+'" height="'+(2*s)+'" rx="1" fill="'+color+'" stroke="'+border+'" stroke-width="1.1"/>';
+  if(shape==='diamond')return '<polygon points="'+x+','+(y-s*1.35)+' '+(x+s*1.15)+','+y+' '+x+','+(y+s*1.35)+' '+(x-s*1.15)+','+y+'" fill="'+color+'" stroke="'+border+'" stroke-width="1.1"/>';
+  if(shape==='triangle')return '<polygon points="'+x+','+(y-s*1.25)+' '+(x+s*1.15)+','+(y+s)+' '+(x-s*1.15)+','+(y+s)+'" fill="'+color+'" stroke="'+border+'" stroke-width="1.1"/>';
+  if(shape==='cross')return '<path d="M '+(x-s)+' '+y+' L '+(x+s)+' '+y+' M '+x+' '+(y-s)+' L '+x+' '+(y+s)+'" fill="none" stroke="'+color+'" stroke-width="2.2" stroke-linecap="round"/>';
+  return '<circle cx="'+x+'" cy="'+y+'" r="'+s+'" fill="'+color+'" stroke="'+border+'" stroke-width="1.1"/>';
+}
+function graphTextField(key,label,value) {
+  return '<label class="graph-setting-field"><span>'+label+'</span><input type="text" value="'+esc(value??'')+'" onchange="updateGraphSetting(\''+key+'\',this.value)"></label>';
+}
+function graphNumberField(key,label,value,hint='') {
+  return '<label class="graph-setting-field"><span>'+label+'</span><input type="number" step="any" value="'+esc(value??'')+'" placeholder="Automático" onchange="updateGraphSetting(\''+key+'\',this.value)">'+(hint?'<small>'+hint+'</small>':'')+'</label>';
+}
+function graphColorField(key,label,value) {
+  return '<label class="graph-setting-field graph-color-field"><span>'+label+'</span><input type="color" value="'+esc(value||'#2d6f9f')+'" onchange="updateGraphSetting(\''+key+'\',this.value)"></label>';
+}
+function graphRangeField(key,label,value,min,max,step) {
+  return '<label class="graph-setting-field"><span>'+label+' <b id="graph-range-'+key+'">'+esc(value)+'</b></span><input type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+value+'" onchange="updateGraphSetting(\''+key+'\',this.value)"></label>';
+}
+function graphCheckField(key,label,checked) {
+  return '<label class="graph-check-field"><input type="checkbox" '+(checked?'checked':'')+' onchange="updateGraphSetting(\''+key+'\',this.checked)"><span>'+label+'</span></label>';
+}
+function graphSelectField(key,label,options,value) {
+  return '<label class="graph-setting-field"><span>'+label+'</span><select onchange="updateGraphSetting(\''+key+'\',this.value)">'+
+    options.map(item=>'<option value="'+item.value+'" '+(item.value===value?'selected':'')+'>'+item.label+'</option>').join('')+'</select></label>';
+}
+function graphAxisControls(axis,label,hint='') {
+  return '<div class="graph-axis-controls"><h5>'+label+'</h5><div class="graph-settings-grid">'+
+    graphNumberField(axis+'Min','Mínimo',graphSettings[axis+'Min'])+
+    graphNumberField(axis+'Max','Máximo',graphSettings[axis+'Max'])+
+    graphNumberField(axis+'Tick','Intervalo principal',graphSettings[axis+'Tick'])+
+    '</div><small>'+(hint||'Deixe os campos vazios para usar os limites e intervalos automáticos.')+'</small></div>';
+}
+function graphSettingsMarkup() {
+  if(!graphSettings||!lastGraphContext)return '';
+  const type=lastGraphContext.type,isNumericX=type!=='anova';
+  let appearance=type==='anova'?graphSelectField('plotStyle','Representação',[
+    {value:'bars',label:'Colunas + pontos individuais'},
+    {value:'mean',label:'Média ± EP + pontos individuais'},
+    {value:'points',label:'Somente pontos individuais'}
+  ],graphSettings.plotStyle):'';
+  appearance+=graphSelectField('palette','Paleta de cores',[
+    {value:'prism',label:'Prism · equilibrada'},{value:'colorblind',label:'Acessível · Okabe–Ito'},
+    {value:'mono',label:'Monocromática'},{value:'custom',label:'Cor personalizada'}
+  ],graphSettings.palette);
+  appearance+=graphSelectField('markerShape','Formato dos símbolos',[
+    {value:'circle',label:'Círculo'},{value:'square',label:'Quadrado'},{value:'diamond',label:'Losango'},
+    {value:'triangle',label:'Triângulo'},{value:'cross',label:'Cruz'}
+  ],graphSettings.markerShape);
+  appearance+=graphSelectField('aspect','Proporção do gráfico',[
+    {value:'normal',label:'Padrão'},{value:'wide',label:'Horizontal'},{value:'tall',label:'Vertical'}
+  ],graphSettings.aspect);
+  let visibility=graphCheckField('showTitle','Título do gráfico',graphSettings.showTitle)+
+    graphCheckField('showXTitle','Título do eixo X',graphSettings.showXTitle)+
+    graphCheckField('showYTitle','Título do eixo Y',graphSettings.showYTitle)+
+    graphCheckField('showGrid','Grades',graphSettings.showGrid)+
+    graphCheckField('showXNumbers','Numeração do eixo X',graphSettings.showXNumbers)+
+    graphCheckField('showYNumbers','Numeração do eixo Y',graphSettings.showYNumbers)+
+    graphCheckField('showXAxis','Linha do eixo X',graphSettings.showXAxis)+
+    graphCheckField('showYAxis','Linha do eixo Y',graphSettings.showYAxis);
+  if(type==='anova')visibility+=graphCheckField('showRawPoints','Observações individuais',graphSettings.showRawPoints)+
+    graphCheckField('showErrorBars','Barras de erro (EP)',graphSettings.showErrorBars)+
+    graphCheckField('showLetters','Letras do teste de médias',graphSettings.showLetters)+
+    graphCheckField('showMeanValues','Valores das médias',graphSettings.showMeanValues);
+  else if(type==='drc')visibility+=graphCheckField('showRawPoints','Observações experimentais',graphSettings.showRawPoints)+
+    graphCheckField('showCurve','Curva ajustada',graphSettings.showCurve)+
+    graphCheckField('showEd50','Linha de referência da ED50',graphSettings.showEd50);
+  else if(type==='correlation')visibility+=graphCheckField('showRawPoints','Observações individuais',graphSettings.showRawPoints)+
+    graphCheckField('showTrend','Linha de tendência',graphSettings.showTrend);
+  else if(type==='pca')visibility+=graphCheckField('showRawPoints','Observações individuais',graphSettings.showRawPoints)+
+    graphCheckField('showOrigin','Linhas de referência na origem',graphSettings.showOrigin);
+  return '<details class="graph-customizer" id="graph-customizer"><summary><span>Personalizar gráfico</span><small>título · eixos · cores · símbolos · elementos</small></summary><div class="graph-settings-body">'+
+    '<section class="graph-settings-section"><h4>Identificação</h4><div class="graph-settings-grid">'+
+    graphTextField('title','Título do gráfico',graphSettings.title)+
+    graphTextField('xLabel','Título do eixo X',graphSettings.xLabel)+
+    graphTextField('yLabel','Título do eixo Y',graphSettings.yLabel)+'</div></section>'+
+    '<section class="graph-settings-section"><h4>Escalas e eixos</h4>'+
+    (isNumericX?graphAxisControls('x','Eixo X',type==='drc'?'Escala logarítmica. Os limites devem ser positivos; o intervalo é informado em décadas.':''):'')+
+    graphAxisControls('y','Eixo Y')+
+    '<div class="graph-settings-message" id="graph-settings-message" aria-live="polite">Os campos vazios permanecem em automático.</div></section>'+
+    '<section class="graph-settings-section"><h4>Aparência</h4><div class="graph-settings-grid">'+appearance+
+    graphRangeField('fontSize','Tamanho da fonte',graphSettings.fontSize,8,18,1)+
+    graphRangeField('symbolSize','Tamanho dos símbolos',graphSettings.symbolSize,2,10,.5)+
+    graphRangeField('lineWidth','Espessura das linhas',graphSettings.lineWidth,1,5,.25)+
+    graphRangeField('axisWidth','Espessura dos eixos',graphSettings.axisWidth,.8,2.8,.1)+
+    graphColorField('primaryColor','Cor principal',graphSettings.primaryColor)+
+    graphColorField('curveColor','Cor da curva',graphSettings.curveColor)+
+    graphColorField('errorColor','Cor das barras de erro',graphSettings.errorColor)+
+    graphColorField('axisColor','Cor dos eixos',graphSettings.axisColor)+
+    graphColorField('gridColor','Cor das grades',graphSettings.gridColor)+
+    graphColorField('backgroundColor','Fundo do gráfico',graphSettings.backgroundColor)+'</div></section>'+
+    '<section class="graph-settings-section"><h4>Elementos visíveis</h4><div class="graph-check-grid">'+visibility+'</div></section>'+
+    '<div class="graph-settings-footer"><button class="btn" type="button" onclick="resetGraphSettings()">Restaurar padrão</button><span>As alterações também serão aplicadas ao relatório PDF.</span></div></div></details>';
+}
+function validateGraphSettings(candidate) {
+  for(const axis of ['x','y']){
+    const min=candidate[axis+'Min']===''?null:Number(candidate[axis+'Min']);
+    const max=candidate[axis+'Max']===''?null:Number(candidate[axis+'Max']);
+    const tick=candidate[axis+'Tick']===''?null:Number(candidate[axis+'Tick']);
+    if(min!==null&&!Number.isFinite(min))return 'Informe um limite mínimo válido no eixo '+axis.toUpperCase()+'.';
+    if(max!==null&&!Number.isFinite(max))return 'Informe um limite máximo válido no eixo '+axis.toUpperCase()+'.';
+    if(min!==null&&max!==null&&max<=min)return 'O máximo do eixo '+axis.toUpperCase()+' precisa ser maior que o mínimo.';
+    if(tick!==null&&(!Number.isFinite(tick)||tick<=0))return 'O intervalo do eixo '+axis.toUpperCase()+' deve ser maior que zero.';
+    if(candidate.type==='drc'&&axis==='x'&&((min!==null&&min<=0)||(max!==null&&max<=0)))
+      return 'Na escala logarítmica, os limites do eixo X devem ser maiores que zero.';
+  }
+  return '';
+}
+function updateGraphSetting(key,value) {
+  if(!graphSettings)return;
+  const numeric=['fontSize','symbolSize','lineWidth','axisWidth'].includes(key)||/^(x|y)(Min|Max|Tick)$/.test(key);
+  const next=numeric?(value===''?'':Number(value)):value;
+  if(numeric&&value!==''&&!Number.isFinite(next))return;
+  const candidate={...graphSettings,[key]:next};
+  const validation=validateGraphSettings(candidate),message=$('graph-settings-message');
+  if(validation){if(message)message.textContent=validation;return;}
+  graphSettings=candidate;
+  if(key==='palette'){
+    if(next==='colorblind')graphSettings.primaryColor='#0072B2';
+    else if(next==='mono')graphSettings.primaryColor='#475467';
+    else if(next==='prism')graphSettings.primaryColor='#2d6f9f';
+  }
+  if(message)message.textContent='Personalização aplicada ao gráfico.';
+  try{
+    const all=JSON.parse(localStorage.getItem('weedlab.statistics.graphSettings')||'{}');
+    all[graphSettings.type]=graphSettings;
+    localStorage.setItem('weedlab.statistics.graphSettings',JSON.stringify(all));
+  }catch{}
+  if(lastResult){lastResult.graphSettings=graphSettings;try{localStorage.setItem('weedlab.statistics.lastResult',JSON.stringify(lastResult));}catch{}}
+  redrawCurrentGraph();
+  const output=$('graph-range-'+key);if(output)output.textContent=String(next);
+}
+function resetGraphSettings() {
+  if(!lastGraphContext)return;
+  graphSettings=graphSettingsDefaults(lastGraphContext.type,lastGraphContext.result);
+  try{const all=JSON.parse(localStorage.getItem('weedlab.statistics.graphSettings')||'{}');delete all[graphSettings.type];localStorage.setItem('weedlab.statistics.graphSettings',JSON.stringify(all));}catch{}
+  const root=$('graph-customizer'),wasOpen=root?.open||false;
+  if(root){const wrap=document.createElement('div');wrap.innerHTML=graphSettingsMarkup();root.replaceWith(wrap.firstElementChild);if(wasOpen)$('graph-customizer').open=true;}
+  redrawCurrentGraph();
+}
+function redrawCurrentGraph() {
+  if(!lastGraphContext||!graphSettings)return;
+  const target=$('result-chart');if(!target)return;
+  const context=lastGraphContext,result=context.result;let svg='';
+  if(context.type==='anova')svg=svgMeanChart(result,context.letters);
+  else if(context.type==='drc')svg=svgDoseResponse(result);
+  else if(context.type==='correlation')svg=svgScatter(context.rows,result.xColumn,result.yColumn,result.method==='Pearson');
+  else if(context.type==='pca')svg=svgPca(result);
+  if(!svg)return;
+  target.innerHTML=svg;lastChart=svg;
+}
+function addGraphCustomizer() {
+  const chart=$('result-chart');
+  if(!chart||!graphSettings||!lastGraphContext||$('graph-customizer'))return;
+  const wrap=document.createElement('div');wrap.innerHTML=graphSettingsMarkup();
+  const panel=wrap.firstElementChild,actions=$('chart-export');
+  if(actions)actions.after(panel);else chart.after(panel);
+}
 
-  result.treatments.forEach((item, index) => {
-    const cx = x(index);
-    const meanY = y(item.mean);
-    const error = Number.isFinite(item.se) ? item.se : 0;
-    const upperY = y(item.mean + error);
-    const lowerY = y(item.mean - error);
-    svg += '<rect class="bar" x="' + (cx-barW/2) + '" y="' + Math.min(meanY, zeroY) +
-      '" width="' + barW + '" height="' + Math.max(1, Math.abs(zeroY-meanY)) + '" rx="2"/>';
-    const count = item.values.length;
-    const jitterMax = Math.min(10, step * 0.14);
-    item.values.forEach((value, j) => {
-      const jitter = count > 1 ? ((j / (count - 1)) - 0.5) * 2 * jitterMax : 0;
-      svg += '<circle class="raw" cx="' + (cx+jitter) + '" cy="' + y(value) + '" r="4.3"><title>' +
-        esc(item.treatment) + ' · ' + fmt(value, 4) + '</title></circle>';
+function svgMeanChart(result,letters={}) {
+  const G=graphConfig('anova',result),width=900,height=graphHeight(560),left=86,right=28;
+  const top=G.showTitle&&G.title?58:30,bottom=148,plotW=width-left-right,plotH=height-top-bottom;
+  const values=result.treatments.flatMap(item=>item.values);
+  const minObserved=Math.min(0,...values,...result.treatments.map(item=>item.mean-(item.se||0)));
+  const maxObserved=Math.max(...values,...result.treatments.map(item=>item.mean+(item.se||0)));
+  const padding=(maxObserved-minObserved||1)*.08;
+  const scale=graphAxisScale(minObserved<0?minObserved-padding:0,maxObserved+padding,'y',5,true);
+  const y=value=>top+(scale.max-value)/(scale.max-scale.min)*plotH;
+  const x=index=>left+(index+.5)*plotW/result.treatments.length;
+  const step=plotW/result.treatments.length,barW=Math.min(54,step*.52),zeroY=y(0),plotBottom=top+plotH;
+  let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="Médias por tratamento com opções de visualização">'+
+    '<style>text{font-family:Arial,Helvetica,sans-serif;fill:#27364a}.grid{stroke:'+G.gridColor+';stroke-width:1}.axis{stroke:'+G.axisColor+';stroke-width:'+G.axisWidth+'}.tick{stroke:'+G.axisColor+';stroke-width:1}.error{stroke:'+G.errorColor+';stroke-width:'+G.lineWidth+'}.tick-label{font-size:'+G.fontSize+'px;fill:#46566b}.group-label{font-size:'+G.fontSize+'px;fill:#34445a}.axis-label{font-size:'+(G.fontSize+2)+'px;font-weight:600;fill:#26364a}.chart-title{font-size:'+(G.fontSize+4)+'px;font-weight:700;fill:#1f2937}.letter{font-size:'+(G.fontSize+2)+'px;font-weight:700;fill:#1c2c3d}.mean-label{font-size:'+G.fontSize+'px;font-weight:700}</style>'+
+    '<rect width="'+width+'" height="'+height+'" fill="'+G.backgroundColor+'"/>'+graphTitleMarkup(width,G);
+  scale.ticks.forEach(value=>{
+    const yy=y(value);
+    if(G.showGrid&&G.showYGrid)svg+='<line class="grid" x1="'+left+'" y1="'+yy+'" x2="'+(width-right)+'" y2="'+yy+'"/>';
+    if(G.showYNumbers)svg+='<line class="tick" x1="'+(left-5)+'" x2="'+left+'" y1="'+yy+'" y2="'+yy+'"/><text class="tick-label" x="'+(left-12)+'" y="'+(yy+4)+'" text-anchor="end">'+chartTickFormat(value,scale.step)+'</text>';
+  });
+  if(G.showYAxis)svg+='<line class="axis" x1="'+left+'" y1="'+top+'" x2="'+left+'" y2="'+plotBottom+'"/>';
+  if(G.showXAxis)svg+='<line class="axis" x1="'+left+'" y1="'+zeroY+'" x2="'+(width-right)+'" y2="'+zeroY+'"/>';
+  result.treatments.forEach((item,index)=>{
+    const cx=x(index),meanY=y(item.mean),error=Number.isFinite(item.se)?item.se:0;
+    const upperY=y(item.mean+error),lowerY=y(item.mean-error),color=graphPaletteColor(index,G);
+    if(G.plotStyle==='bars'){
+      const barFill=G.backgroundColor==='#ffffff'?'#dce8f2':G.backgroundColor;
+      svg+='<rect x="'+(cx-barW/2)+'" y="'+Math.min(meanY,zeroY)+'" width="'+barW+'" height="'+Math.max(1,Math.abs(zeroY-meanY))+'" rx="2" fill="'+barFill+'" fill-opacity=".55" stroke="'+color+'" stroke-width="1.6"/>';
+    }else if(G.plotStyle==='mean')svg+=chartMarker(cx,meanY,Number(G.symbolSize)+1,color,'diamond');
+    if(G.showRawPoints)item.values.forEach((value,j)=>{
+      const jitterMax=Math.min(10,step*.14),count=item.values.length;
+      const jitter=count>1?((j/(count-1))-.5)*2*jitterMax:0;
+      svg+=chartMarker(cx+jitter,y(value),G.symbolSize,color,G.markerShape);
     });
-    svg += '<line class="error" x1="' + cx + '" x2="' + cx + '" y1="' + upperY + '" y2="' + lowerY + '"/>' +
-      '<line class="error" x1="' + (cx-7) + '" x2="' + (cx+7) + '" y1="' + upperY + '" y2="' + upperY + '"/>' +
-      '<line class="error" x1="' + (cx-7) + '" x2="' + (cx+7) + '" y1="' + lowerY + '" y2="' + lowerY + '"/>';
-    if (letters[item.treatment]) {
-      const letterY = Math.max(top + 15, upperY - 10);
-      svg += '<text class="letter" x="' + cx + '" y="' + letterY + '" text-anchor="middle">' +
-        esc(letters[item.treatment]) + '</text>';
+    if(G.showErrorBars&&G.plotStyle!=='points'){
+      svg+='<line class="error" x1="'+cx+'" x2="'+cx+'" y1="'+upperY+'" y2="'+lowerY+'"/>'+
+        '<line class="error" x1="'+(cx-7)+'" x2="'+(cx+7)+'" y1="'+upperY+'" y2="'+upperY+'"/>'+
+        '<line class="error" x1="'+(cx-7)+'" x2="'+(cx+7)+'" y1="'+lowerY+'" y2="'+lowerY+'"/>';
     }
-    const labelLines = chartLabelLines(item.treatment, result.treatments.length > 8 ? 10 : 16);
-    svg += '<text class="group-label" x="' + cx + '" y="' + (plotBottom+22) + '" text-anchor="middle">' +
-      labelLines.map((line, lineIndex) => '<tspan x="' + cx + '" dy="' + (lineIndex ? 13 : 0) + '">' + esc(line) + '</tspan>').join('') +
-      '</text>';
+    if(G.showMeanValues)svg+='<text class="mean-label" x="'+cx+'" y="'+Math.max(top+13,upperY-8)+'" text-anchor="middle">'+fmt(item.mean,2)+'</text>';
+    if(G.showLetters&&letters[item.treatment])svg+='<text class="letter" x="'+cx+'" y="'+Math.max(top+14,upperY-(G.showMeanValues?28:11))+'" text-anchor="middle">'+esc(letters[item.treatment])+'</text>';
+    const labelLines=chartLabelLines(item.treatment,result.treatments.length>8?10:16);
+    svg+='<text class="group-label" x="'+cx+'" y="'+(plotBottom+22)+'" text-anchor="middle">'+labelLines.map((line,i)=>'<tspan x="'+cx+'" dy="'+(i?13:0)+'">'+esc(line)+'</tspan>').join('')+'</text>';
   });
-
-  svg += '<text transform="translate(22 ' + (top+plotH/2) + ') rotate(-90)" text-anchor="middle" class="axis-label">' +
-    esc(result.responseColumn || 'Resposta') + '</text>' +
-    '<text x="' + (left+plotW/2) + '" y="' + (height-34) + '" text-anchor="middle" dominant-baseline="middle" class="axis-label">' +
-    esc(result.treatmentColumn || 'Tratamentos') + '</text></svg>';
-  return svg;
+  if(G.showYTitle)svg+='<text transform="translate(22 '+(top+plotH/2)+') rotate(-90)" text-anchor="middle" class="axis-label">'+esc(G.yLabel)+'</text>';
+  if(G.showXTitle)svg+='<text x="'+(left+plotW/2)+'" y="'+(height-32)+'" text-anchor="middle" dominant-baseline="middle" class="axis-label">'+esc(G.xLabel)+'</text>';
+  return svg+'</svg>';
 }
 function renderAnova(result, posthoc, posthocMethod = 'Tukey') {
   const letters = posthoc ? compactLetters(result.treatments, posthoc.comparisons) : {};
@@ -780,48 +1008,38 @@ function renderAnova(result, posthoc, posthocMethod = 'Tukey') {
   html += '<div class="result-block"><div class="note">A interpretação pressupõe que o delineamento e as pressuposições do modelo sejam adequados; os diagnósticos dos resíduos ainda devem ser verificados.</div></div>';
   return html;
 }
-function svgScatter(rows, xColumn, yColumn, line = true) {
-  const values = rows.map(row => ({ x: stats.number(row[xColumn]), y: stats.number(row[yColumn]) }));
-  const width = 860, height = 480, left = 86, right = 30, top = 28, bottom = 82;
-  const xMin = Math.min(...values.map(v => v.x)), xMax = Math.max(...values.map(v => v.x));
-  const yMin = Math.min(...values.map(v => v.y)), yMax = Math.max(...values.map(v => v.y));
-  const xScale = chartAxisScale(xMin - (xMax-xMin || 1)*0.08, xMax + (xMax-xMin || 1)*0.08, 5);
-  const yScale = chartAxisScale(yMin - (yMax-yMin || 1)*0.08, yMax + (yMax-yMin || 1)*0.08, 5);
-  const plotW = width-left-right, plotH = height-top-bottom;
-  const px = value => left + (value-xScale.min)/(xScale.max-xScale.min)*plotW;
-  const py = value => top + (yScale.max-value)/(yScale.max-yScale.min)*plotH;
-  let svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="Diagrama de dispersão">' +
-    '<style>text{font-family:Arial,Helvetica,sans-serif;fill:#27364a}.grid{stroke:#e9edf2;stroke-width:1}.axis{stroke:#27364a;stroke-width:1.35}.tick{stroke:#27364a;stroke-width:1}.tick-label{font-size:11px;fill:#46566b}.axis-label{font-size:13px;font-weight:600;fill:#26364a}.point{fill:#2877a8;stroke:#fff;stroke-width:1.25;opacity:.92}.trend{stroke:#d55e00;stroke-width:2.3;fill:none}</style>';
-  yScale.ticks.forEach(value => {
-    const yy = py(value);
-    svg += '<line class="grid" x1="' + left + '" x2="' + (width-right) + '" y1="' + yy + '" y2="' + yy + '"/>' +
-      '<line class="tick" x1="' + (left-5) + '" x2="' + left + '" y1="' + yy + '" y2="' + yy + '"/>' +
-      '<text class="tick-label" x="' + (left-12) + '" y="' + (yy+4) + '" text-anchor="end">' + chartTickFormat(value,yScale.step) + '</text>';
+function svgScatter(rows,xColumn,yColumn,line=true) {
+  const G=graphConfig('correlation',{xColumn,yColumn});
+  const values=rows.map(row=>({x:stats.number(row[xColumn]),y:stats.number(row[yColumn])}));
+  const width=900,height=graphHeight(500),left=86,right=30,top=G.showTitle&&G.title?58:28,bottom=82;
+  const xMin=Math.min(...values.map(v=>v.x)),xMax=Math.max(...values.map(v=>v.x)),yMin=Math.min(...values.map(v=>v.y)),yMax=Math.max(...values.map(v=>v.y));
+  const xScale=graphAxisScale(xMin-(xMax-xMin||1)*.08,xMax+(xMax-xMin||1)*.08,'x',5);
+  const yScale=graphAxisScale(yMin-(yMax-yMin||1)*.08,yMax+(yMax-yMin||1)*.08,'y',5);
+  const plotW=width-left-right,plotH=height-top-bottom,px=v=>left+(v-xScale.min)/(xScale.max-xScale.min)*plotW,py=v=>top+(yScale.max-v)/(yScale.max-yScale.min)*plotH;
+  let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="Diagrama de dispersão">'+
+    '<style>text{font-family:Arial,Helvetica,sans-serif;fill:#27364a}.grid{stroke:'+G.gridColor+';stroke-width:1}.axis{stroke:'+G.axisColor+';stroke-width:'+G.axisWidth+'}.tick{stroke:'+G.axisColor+';stroke-width:1}.tick-label{font-size:'+G.fontSize+'px;fill:#46566b}.axis-label{font-size:'+(G.fontSize+2)+'px;font-weight:600;fill:#26364a}.chart-title{font-size:'+(G.fontSize+4)+'px;font-weight:700;fill:#1f2937}.trend{stroke:'+G.curveColor+';stroke-width:'+G.lineWidth+';fill:none}</style>'+
+    '<rect width="'+width+'" height="'+height+'" fill="'+G.backgroundColor+'"/>'+graphTitleMarkup(width,G);
+  yScale.ticks.forEach(value=>{
+    const yy=py(value);
+    if(G.showGrid&&G.showYGrid)svg+='<line class="grid" x1="'+left+'" x2="'+(width-right)+'" y1="'+yy+'" y2="'+yy+'"/>';
+    if(G.showYNumbers)svg+='<line class="tick" x1="'+(left-5)+'" x2="'+left+'" y1="'+yy+'" y2="'+yy+'"/><text class="tick-label" x="'+(left-12)+'" y="'+(yy+4)+'" text-anchor="end">'+chartTickFormat(value,yScale.step)+'</text>';
   });
-  xScale.ticks.forEach(value => {
-    const xx = px(value);
-    svg += '<line class="tick" x1="' + xx + '" x2="' + xx + '" y1="' + (height-bottom) + '" y2="' + (height-bottom+5) + '"/>' +
-      '<text class="tick-label" x="' + xx + '" y="' + (height-bottom+22) + '" text-anchor="middle">' + chartTickFormat(value,xScale.step) + '</text>';
+  xScale.ticks.forEach(value=>{
+    const xx=px(value);
+    if(G.showGrid&&G.showXGrid)svg+='<line class="grid" x1="'+xx+'" x2="'+xx+'" y1="'+top+'" y2="'+(height-bottom)+'"/>';
+    if(G.showXNumbers)svg+='<line class="tick" x1="'+xx+'" x2="'+xx+'" y1="'+(height-bottom)+'" y2="'+(height-bottom+5)+'"/><text class="tick-label" x="'+xx+'" y="'+(height-bottom+22)+'" text-anchor="middle">'+chartTickFormat(value,xScale.step)+'</text>';
   });
-  svg += '<line class="axis" x1="' + left + '" y1="' + top + '" x2="' + left + '" y2="' + (height-bottom) + '"/>' +
-    '<line class="axis" x1="' + left + '" y1="' + (height-bottom) + '" x2="' + (width-right) + '" y2="' + (height-bottom) + '"/>';
-  if (line && values.length > 1) {
-    const mx = values.reduce((sum,v)=>sum+v.x,0)/values.length;
-    const my = values.reduce((sum,v)=>sum+v.y,0)/values.length;
-    const denom = values.reduce((sum,v)=>sum+(v.x-mx)**2,0);
-    const slope = denom > 0 ? values.reduce((sum,v)=>sum+(v.x-mx)*(v.y-my),0)/denom : 0;
-    const intercept = my-slope*mx;
-    svg += '<path class="trend" d="M ' + px(xScale.min) + ' ' + py(intercept+slope*xScale.min) +
-      ' L ' + px(xScale.max) + ' ' + py(intercept+slope*xScale.max) + '"/>';
+  if(G.showYAxis)svg+='<line class="axis" x1="'+left+'" y1="'+top+'" x2="'+left+'" y2="'+(height-bottom)+'"/>';
+  if(G.showXAxis)svg+='<line class="axis" x1="'+left+'" y1="'+(height-bottom)+'" x2="'+(width-right)+'" y2="'+(height-bottom)+'"/>';
+  if(line&&G.showTrend&&values.length>1){
+    const mx=values.reduce((sum,v)=>sum+v.x,0)/values.length,my=values.reduce((sum,v)=>sum+v.y,0)/values.length;
+    const denom=values.reduce((sum,v)=>sum+(v.x-mx)**2,0),slope=denom>0?values.reduce((sum,v)=>sum+(v.x-mx)*(v.y-my),0)/denom:0,intercept=my-slope*mx;
+    svg+='<path class="trend" d="M '+px(xScale.min)+' '+py(intercept+slope*xScale.min)+' L '+px(xScale.max)+' '+py(intercept+slope*xScale.max)+'"/>';
   }
-  values.forEach(v => {
-    svg += '<circle class="point" cx="' + px(v.x) + '" cy="' + py(v.y) + '" r="4.7"><title>' +
-      esc(xColumn) + ': ' + fmt(v.x,4) + ' · ' + esc(yColumn) + ': ' + fmt(v.y,4) + '</title></circle>';
-  });
-  svg += '<text x="' + (left+plotW/2) + '" y="' + (height-32) + '" text-anchor="middle" dominant-baseline="middle" class="axis-label">' +
-    esc(xColumn) + '</text><text transform="translate(22 ' + (top+plotH/2) + ') rotate(-90)" text-anchor="middle" class="axis-label">' +
-    esc(yColumn) + '</text></svg>';
-  return svg;
+  if(G.showRawPoints)values.forEach(v=>svg+='<g>'+chartMarker(px(v.x),py(v.y),G.symbolSize,G.primaryColor,G.markerShape)+'<title>'+esc(xColumn)+': '+fmt(v.x,4)+' · '+esc(yColumn)+': '+fmt(v.y,4)+'</title></g>');
+  if(G.showXTitle)svg+='<text x="'+(left+plotW/2)+'" y="'+(height-32)+'" text-anchor="middle" dominant-baseline="middle" class="axis-label">'+esc(G.xLabel)+'</text>';
+  if(G.showYTitle)svg+='<text transform="translate(22 '+(top+plotH/2)+') rotate(-90)" text-anchor="middle" class="axis-label">'+esc(G.yLabel)+'</text>';
+  return svg+'</svg>';
 }
 function renderCorrelation(result) {
   return '<div class="result-block"><div class="metric-grid">' +
@@ -851,43 +1069,32 @@ function renderChi(result) {
     (result.warnings.length ? '<div class="warning">' + result.warnings.map(esc).join(' ') + '</div>' : '') + '</div>';
 }
 function svgPca(result) {
-  const pc1 = result.scores.map(item => item.scores.PC1);
-  const pc2 = result.scores.map(item => item.scores.PC2);
-  const xMin = Math.min(...pc1), xMax = Math.max(...pc1);
-  const yMin = Math.min(...pc2), yMax = Math.max(...pc2);
-  const xScale = chartAxisScale(xMin-(xMax-xMin||1)*0.15, xMax+(xMax-xMin||1)*0.15, 5);
-  const yScale = chartAxisScale(yMin-(yMax-yMin||1)*0.15, yMax+(yMax-yMin||1)*0.15, 5);
-  const width = 860, height = 480, left = 86, right = 30, top = 28, bottom = 82;
-  const plotW = width-left-right, plotH = height-top-bottom;
-  const px = value => left+(value-xScale.min)/(xScale.max-xScale.min)*plotW;
-  const py = value => top+(yScale.max-value)/(yScale.max-yScale.min)*plotH;
-  let svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="Gráfico de scores da análise de componentes principais">' +
-    '<style>text{font-family:Arial,Helvetica,sans-serif;fill:#27364a}.grid{stroke:#edf0f4;stroke-width:1}.zero{stroke:#aeb9c6;stroke-width:1.15;stroke-dasharray:4 4}.axis{stroke:#27364a;stroke-width:1.35}.tick{stroke:#27364a;stroke-width:1}.tick-label{font-size:11px;fill:#46566b}.axis-label{font-size:13px;font-weight:600;fill:#26364a}.point{fill:#2877a8;stroke:#fff;stroke-width:1.35;opacity:.92}</style>';
-  yScale.ticks.forEach(value => {
-    const yy = py(value);
-    svg += '<line class="grid" x1="'+left+'" x2="'+(width-right)+'" y1="'+yy+'" y2="'+yy+'"/>' +
-      '<line class="tick" x1="'+(left-5)+'" x2="'+left+'" y1="'+yy+'" y2="'+yy+'"/>' +
-      '<text class="tick-label" x="'+(left-12)+'" y="'+(yy+4)+'" text-anchor="end">'+chartTickFormat(value,yScale.step)+'</text>';
+  const G=graphConfig('pca',result),pc1=result.scores.map(item=>item.scores.PC1),pc2=result.scores.map(item=>item.scores.PC2);
+  const xMin=Math.min(...pc1),xMax=Math.max(...pc1),yMin=Math.min(...pc2),yMax=Math.max(...pc2);
+  const xScale=graphAxisScale(xMin-(xMax-xMin||1)*.15,xMax+(xMax-xMin||1)*.15,'x',5),yScale=graphAxisScale(yMin-(yMax-yMin||1)*.15,yMax+(yMax-yMin||1)*.15,'y',5);
+  const width=900,height=graphHeight(500),left=86,right=30,top=G.showTitle&&G.title?58:28,bottom=82,plotW=width-left-right,plotH=height-top-bottom;
+  const px=v=>left+(v-xScale.min)/(xScale.max-xScale.min)*plotW,py=v=>top+(yScale.max-v)/(yScale.max-yScale.min)*plotH;
+  let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="Scores da análise de componentes principais">'+
+    '<style>text{font-family:Arial,Helvetica,sans-serif;fill:#27364a}.grid{stroke:'+G.gridColor+';stroke-width:1}.zero{stroke:'+G.axisColor+';stroke-width:1.1;stroke-dasharray:4 4}.axis{stroke:'+G.axisColor+';stroke-width:'+G.axisWidth+'}.tick{stroke:'+G.axisColor+';stroke-width:1}.tick-label{font-size:'+G.fontSize+'px;fill:#46566b}.axis-label{font-size:'+(G.fontSize+2)+'px;font-weight:600;fill:#26364a}.chart-title{font-size:'+(G.fontSize+4)+'px;font-weight:700;fill:#1f2937}</style>'+
+    '<rect width="'+width+'" height="'+height+'" fill="'+G.backgroundColor+'"/>'+graphTitleMarkup(width,G);
+  yScale.ticks.forEach(value=>{
+    const yy=py(value);
+    if(G.showGrid&&G.showYGrid)svg+='<line class="grid" x1="'+left+'" x2="'+(width-right)+'" y1="'+yy+'" y2="'+yy+'"/>';
+    if(G.showYNumbers)svg+='<line class="tick" x1="'+(left-5)+'" x2="'+left+'" y1="'+yy+'" y2="'+yy+'"/><text class="tick-label" x="'+(left-12)+'" y="'+(yy+4)+'" text-anchor="end">'+chartTickFormat(value,yScale.step)+'</text>';
   });
-  xScale.ticks.forEach(value => {
+  xScale.ticks.forEach(value=>{
     const xx=px(value);
-    svg += '<line class="tick" x1="'+xx+'" x2="'+xx+'" y1="'+(height-bottom)+'" y2="'+(height-bottom+5)+'"/>' +
-      '<text class="tick-label" x="'+xx+'" y="'+(height-bottom+22)+'" text-anchor="middle">'+chartTickFormat(value,xScale.step)+'</text>';
+    if(G.showGrid&&G.showXGrid)svg+='<line class="grid" x1="'+xx+'" x2="'+xx+'" y1="'+top+'" y2="'+(height-bottom)+'"/>';
+    if(G.showXNumbers)svg+='<line class="tick" x1="'+xx+'" x2="'+xx+'" y1="'+(height-bottom)+'" y2="'+(height-bottom+5)+'"/><text class="tick-label" x="'+xx+'" y="'+(height-bottom+22)+'" text-anchor="middle">'+chartTickFormat(value,xScale.step)+'</text>';
   });
-  if (xScale.min < 0 && xScale.max > 0) {
-    svg += '<line class="zero" x1="'+px(0)+'" x2="'+px(0)+'" y1="'+top+'" y2="'+(height-bottom)+'"/>';
-  }
-  if (yScale.min < 0 && yScale.max > 0) {
-    svg += '<line class="zero" x1="'+left+'" x2="'+(width-right)+'" y1="'+py(0)+'" y2="'+py(0)+'"/>';
-  }
-  svg += '<line class="axis" x1="'+left+'" x2="'+left+'" y1="'+top+'" y2="'+(height-bottom)+'"/>' +
-    '<line class="axis" x1="'+left+'" x2="'+(width-right)+'" y1="'+(height-bottom)+'" y2="'+(height-bottom)+'"/>';
-  result.scores.forEach((item,index) => {
-    svg += '<circle class="point" cx="'+px(item.scores.PC1)+'" cy="'+py(item.scores.PC2)+'" r="5"><title>Observação '+(index+1)+'</title></circle>';
-  });
-  svg += '<text x="'+(left+plotW/2)+'" y="'+(height-32)+'" text-anchor="middle" dominant-baseline="middle" class="axis-label">PC1 ('+fmt(result.components[0].varianceExplained,1)+'%)</text>' +
-    '<text transform="translate(22 '+(top+plotH/2)+') rotate(-90)" text-anchor="middle" class="axis-label">PC2 ('+fmt(result.components[1].varianceExplained,1)+'%)</text></svg>';
-  return svg;
+  if(G.showOrigin&&xScale.min<0&&xScale.max>0)svg+='<line class="zero" x1="'+px(0)+'" x2="'+px(0)+'" y1="'+top+'" y2="'+(height-bottom)+'"/>';
+  if(G.showOrigin&&yScale.min<0&&yScale.max>0)svg+='<line class="zero" x1="'+left+'" x2="'+(width-right)+'" y1="'+py(0)+'" y2="'+py(0)+'"/>';
+  if(G.showYAxis)svg+='<line class="axis" x1="'+left+'" x2="'+left+'" y1="'+top+'" y2="'+(height-bottom)+'"/>';
+  if(G.showXAxis)svg+='<line class="axis" x1="'+left+'" x2="'+(width-right)+'" y1="'+(height-bottom)+'" y2="'+(height-bottom)+'"/>';
+  if(G.showRawPoints)result.scores.forEach((item,index)=>svg+='<g>'+chartMarker(px(item.scores.PC1),py(item.scores.PC2),G.symbolSize,G.primaryColor,G.markerShape)+'<title>Observação '+(index+1)+'</title></g>');
+  if(G.showXTitle)svg+='<text x="'+(left+plotW/2)+'" y="'+(height-32)+'" text-anchor="middle" dominant-baseline="middle" class="axis-label">'+esc(G.xLabel)+' ('+fmt(result.components[0].varianceExplained,1)+'%)</text>';
+  if(G.showYTitle)svg+='<text transform="translate(22 '+(top+plotH/2)+') rotate(-90)" text-anchor="middle" class="axis-label">'+esc(G.yLabel)+' ('+fmt(result.components[1].varianceExplained,1)+'%)</text>';
+  return svg+'</svg>';
 }
 function renderPca(result) {
   return '<div class="result-block"><div class="metric-grid">' +
@@ -907,62 +1114,49 @@ function renderPca(result) {
     ]))+'</div>';
 }
 function svgDoseResponse(result) {
-  const allX = result.observations.map(item=>item.x);
-  const allY = result.observations.map(item=>item.y).concat(result.curve.map(item=>item.response));
-  const minX = Math.min(...allX), maxX = Math.max(...allX);
-  const minY = Math.min(...allY), maxY = Math.max(...allY);
-  const yPadding = (maxY-minY || 1)*0.08;
-  const yScale = chartAxisScale(minY-yPadding,maxY+yPadding,5,true);
-  const width = 900, height = 520, left = 88, right = 32, top = 32, bottom = 90;
-  const plotW = width-left-right, plotH = height-top-bottom;
-  const logMin = Math.log10(minX), logMax = Math.log10(maxX);
-  const px = value => left+(Math.log10(value)-logMin)/(logMax-logMin)*plotW;
-  const py = value => top+(yScale.max-value)/(yScale.max-yScale.min)*plotH;
-  const bottomY = height-bottom;
-  const responseLabel = $('stat-response')?.value || 'Resposta';
-  const doseLabel = $('stat-dose')?.value || 'Dose';
-  const line = result.curve.map((point,index)=>(index?'L':'M')+px(point.dose).toFixed(2)+' '+py(point.response).toFixed(2)).join(' ');
-  let svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="Curva dose-resposta em escala logarítmica">' +
-    '<style>text{font-family:Arial,Helvetica,sans-serif;fill:#27364a}.grid{stroke:#e9edf2;stroke-width:1}.minor-grid{stroke:#f1f3f6;stroke-width:1}.axis{stroke:#27364a;stroke-width:1.35}.tick{stroke:#27364a;stroke-width:1}.tick-label{font-size:11px;fill:#46566b}.axis-label{font-size:13px;font-weight:600;fill:#26364a}.curve{fill:none;stroke:#236f9e;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}.point{fill:#fff;stroke:#236f9e;stroke-width:1.9}.ed-line{stroke:#d55e00;stroke-width:1.7;stroke-dasharray:6 4}.ed-label{font-size:12px;font-weight:700;fill:#c45100}</style>';
-  yScale.ticks.forEach(value => {
+  const G=graphConfig('drc',result),allX=result.observations.map(item=>item.x);
+  const allY=result.observations.map(item=>item.y).concat(result.curve.map(item=>item.response));
+  const minX=Math.min(...allX),maxX=Math.max(...allX),minY=Math.min(...allY),maxY=Math.max(...allY),pad=(maxY-minY||1)*.08;
+  const yScale=graphAxisScale(minY-pad,maxY+pad,'y',5),xScale=graphLogAxisScale(minX,maxX);
+  const width=900,height=graphHeight(560),left=88,right=32,top=G.showTitle&&G.title?60:32,bottom=96,plotW=width-left-right,plotH=height-top-bottom,bottomY=height-bottom;
+  const px=v=>left+(Math.log10(v)-xScale.logMin)/(xScale.logMax-xScale.logMin)*plotW,py=v=>top+(yScale.max-v)/(yScale.max-yScale.min)*plotH;
+  const line=result.curve.map((point,index)=>(index?'L':'M')+px(point.dose).toFixed(2)+' '+py(point.response).toFixed(2)).join(' ');
+  let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="Curva dose-resposta com ajustes personalizados">'+
+    '<style>text{font-family:Arial,Helvetica,sans-serif;fill:#27364a}.grid{stroke:'+G.gridColor+';stroke-width:1}.minor-grid{stroke:'+G.gridColor+';stroke-width:.75;opacity:.55}.axis{stroke:'+G.axisColor+';stroke-width:'+G.axisWidth+'}.tick{stroke:'+G.axisColor+';stroke-width:1}.tick-label{font-size:'+G.fontSize+'px;fill:#46566b}.axis-label{font-size:'+(G.fontSize+2)+'px;font-weight:600;fill:#26364a}.chart-title{font-size:'+(G.fontSize+4)+'px;font-weight:700;fill:#1f2937}.curve{fill:none;stroke:'+G.curveColor+';stroke-width:'+G.lineWidth+';stroke-linecap:round;stroke-linejoin:round}.ed-line{stroke:'+G.errorColor+';stroke-width:'+G.axisWidth+';stroke-dasharray:6 4}.ed-label{font-size:'+G.fontSize+'px;font-weight:700;fill:'+G.errorColor+'}</style>'+
+    '<rect width="'+width+'" height="'+height+'" fill="'+G.backgroundColor+'"/>'+graphTitleMarkup(width,G);
+  yScale.ticks.forEach(value=>{
     const yy=py(value);
-    svg += '<line class="grid" x1="'+left+'" x2="'+(width-right)+'" y1="'+yy+'" y2="'+yy+'"/>' +
-      '<line class="tick" x1="'+(left-5)+'" x2="'+left+'" y1="'+yy+'" y2="'+yy+'"/>' +
-      '<text class="tick-label" x="'+(left-12)+'" y="'+(yy+4)+'" text-anchor="end">'+chartTickFormat(value,yScale.step)+'</text>';
+    if(G.showGrid&&G.showYGrid)svg+='<line class="grid" x1="'+left+'" x2="'+(width-right)+'" y1="'+yy+'" y2="'+yy+'"/>';
+    if(G.showYNumbers)svg+='<line class="tick" x1="'+(left-5)+'" x2="'+left+'" y1="'+yy+'" y2="'+yy+'"/><text class="tick-label" x="'+(left-12)+'" y="'+(yy+4)+'" text-anchor="end">'+chartTickFormat(value,yScale.step)+'</text>';
   });
-  const logRange = logMax-logMin;
-  const multipliers = logRange <= 2.2 ? [1,2,5] : [1];
-  for(let exponent=Math.floor(logMin)-1; exponent<=Math.ceil(logMax)+1; exponent++){
-    multipliers.forEach(multiplier=>{
+  for(let exponent=Math.floor(xScale.logMin);exponent<=Math.ceil(xScale.logMax);exponent++){
+    [2,5].forEach(multiplier=>{
       const value=multiplier*Math.pow(10,exponent);
-      if(value<minX*(1-1e-9)||value>maxX*(1+1e-9)) return;
+      if(value<=xScale.min||value>=xScale.max)return;
       const xx=px(value);
-      svg += '<line class="minor-grid" x1="'+xx+'" x2="'+xx+'" y1="'+top+'" y2="'+bottomY+'"/>' +
-        '<line class="tick" x1="'+xx+'" x2="'+xx+'" y1="'+bottomY+'" y2="'+(bottomY+5)+'"/>' +
-        '<text class="tick-label" x="'+xx+'" y="'+(bottomY+22)+'" text-anchor="middle">'+fmt(value,value<1?3:value<10?2:0)+'</text>';
+      if(G.showGrid&&G.showXGrid)svg+='<line class="minor-grid" x1="'+xx+'" x2="'+xx+'" y1="'+top+'" y2="'+bottomY+'"/>';
+      svg+='<line class="tick" x1="'+xx+'" x2="'+xx+'" y1="'+bottomY+'" y2="'+(bottomY+4)+'"/>';
     });
   }
-  svg += '<line class="axis" x1="'+left+'" x2="'+left+'" y1="'+top+'" y2="'+bottomY+'"/>' +
-    '<line class="axis" x1="'+left+'" x2="'+(width-right)+'" y1="'+bottomY+'" y2="'+bottomY+'"/>' +
-    '<path class="curve" d="'+line+'"/>';
-  result.observations.forEach(point=>{
-    svg += '<circle class="point" cx="'+px(point.x)+'" cy="'+py(point.y)+'" r="4.8"><title>Dose: '+fmt(point.x,4)+' · Resposta: '+fmt(point.y,4)+'</title></circle>';
+  xScale.ticks.forEach(value=>{
+    const xx=px(value);
+    if(G.showGrid&&G.showXGrid)svg+='<line class="grid" x1="'+xx+'" x2="'+xx+'" y1="'+top+'" y2="'+bottomY+'"/>';
+    if(G.showXNumbers)svg+='<line class="tick" x1="'+xx+'" x2="'+xx+'" y1="'+bottomY+'" y2="'+(bottomY+5)+'"/><text class="tick-label" x="'+xx+'" y="'+(bottomY+22)+'" text-anchor="middle">'+fmt(value,value<1?3:value<10?2:0)+'</text>';
   });
+  if(G.showYAxis)svg+='<line class="axis" x1="'+left+'" x2="'+left+'" y1="'+top+'" y2="'+bottomY+'"/>';
+  if(G.showXAxis)svg+='<line class="axis" x1="'+left+'" x2="'+(width-right)+'" y1="'+bottomY+'" y2="'+bottomY+'"/>';
+  if(G.showCurve)svg+='<path class="curve" d="'+line+'"/>';
+  if(G.showRawPoints)result.observations.forEach(point=>svg+='<g>'+chartMarker(px(point.x),py(point.y),G.symbolSize,G.primaryColor,G.markerShape)+'<title>Dose: '+fmt(point.x,4)+' · Resposta: '+fmt(point.y,4)+'</title></g>');
   const ed50=Number(result.parameters.ed50);
-  if(Number.isFinite(ed50)&&ed50>=minX&&ed50<=maxX){
-    const edX=px(ed50);
-    const middleResponse=(Number(result.parameters.bottom)+Number(result.parameters.top))/2;
-    svg += '<line class="ed-line" x1="'+edX+'" x2="'+edX+'" y1="'+top+'" y2="'+bottomY+'"/>' +
-      '<text class="ed-label" x="'+Math.max(left+28,Math.min(width-right-28,edX))+'" y="'+(top+16)+'" text-anchor="middle">ED50 · '+fmt(ed50,3)+'</text>';
-    if(Number.isFinite(middleResponse)){
-      svg += '<circle cx="'+edX+'" cy="'+py(middleResponse)+'" r="4.2" fill="#d55e00" stroke="#fff" stroke-width="1.3"/>';
-    }
-  } else {
-    svg += '<text class="ed-label" x="'+(width-right-6)+'" y="'+(top+16)+'" text-anchor="end">ED50 fora da faixa de doses avaliada</text>';
+  if(G.showEd50&&Number.isFinite(ed50)&&ed50>=xScale.min&&ed50<=xScale.max){
+    const edX=px(ed50),middle=(Number(result.parameters.bottom)+Number(result.parameters.top))/2;
+    svg+='<line class="ed-line" x1="'+edX+'" x2="'+edX+'" y1="'+top+'" y2="'+bottomY+'"/>'+
+      '<text class="ed-label" x="'+Math.max(left+35,Math.min(width-right-35,edX))+'" y="'+(top+16)+'" text-anchor="middle">ED50 · '+fmt(ed50,3)+'</text>';
+    if(Number.isFinite(middle))svg+='<circle cx="'+edX+'" cy="'+py(middle)+'" r="'+(G.symbolSize+.5)+'" fill="'+G.errorColor+'" stroke="#fff" stroke-width="1.3"/>';
   }
-  svg += '<text x="'+(left+plotW/2)+'" y="'+(height-36)+'" text-anchor="middle" dominant-baseline="middle" class="axis-label">'+esc(doseLabel)+' (escala logarítmica)</text>' +
-    '<text transform="translate(22 '+(top+plotH/2)+') rotate(-90)" text-anchor="middle" class="axis-label">'+esc(responseLabel)+'</text></svg>';
-  return svg;
+  if(G.showXTitle)svg+='<text x="'+(left+plotW/2)+'" y="'+(height-36)+'" text-anchor="middle" dominant-baseline="middle" class="axis-label">'+esc(G.xLabel)+' (escala logarítmica)</text>';
+  if(G.showYTitle)svg+='<text transform="translate(22 '+(top+plotH/2)+') rotate(-90)" text-anchor="middle" class="axis-label">'+esc(G.yLabel)+'</text>';
+  return svg+'</svg>';
 }
 function renderDrc(result) {
   return '<div class="result-block"><div class="metric-grid">' +
@@ -1139,6 +1333,7 @@ function renderResults(html, subtitle, chart) {
 }
 function runAnalysis() {
   evaluationBatch = null;
+  graphSettings=null; lastGraphContext=null;
   if (!dataset) { status('Importe os dados antes de executar uma análise.', true); return; }
   try {
     let result, html, posthoc = null;
@@ -1157,6 +1352,7 @@ function runAnalysis() {
           factorColumns, responseColumn, design, blockColumn: $('stat-block').value,
         });
         result.alpha = alpha;
+        graphSettings=null; lastGraphContext=null;
         html = renderFactorialAnova(result, alpha, $('stat-factorial-posthoc').value);
       } else {
         result = stats.anova(dataset.rows, {
@@ -1169,12 +1365,14 @@ function runAnalysis() {
         result.alpha = alpha;
         if (result.table[0].p < alpha && method === 'Tukey') posthoc = stats.tukey(result, alpha);
         if (result.table[0].p < alpha && method === 'Duncan') posthoc = stats.duncan(result, alpha);
+        activateGraphSettings('anova',result,{rows:dataset.rows,letters:posthoc?compactLetters(result.treatments,posthoc.comparisons):{}});
         html = renderAnova(result, posthoc, method);
       }
     } else if (mode === 'correlation') {
       result = stats.correlation(dataset.rows, {
         xColumn: $('stat-x').value, yColumn: $('stat-y').value, method: $('stat-method').value,
       });
+      activateGraphSettings('correlation',result,{rows:dataset.rows});
       html = renderCorrelation(result);
     } else if (mode === 'chi') {
       result = stats.chiSquareIndependence(dataset.rows, {
@@ -1185,14 +1383,16 @@ function runAnalysis() {
       const columns = [...$('stat-pca-columns').selectedOptions].map(option => option.value);
       if (columns.length < 2) throw new Error('Selecione pelo menos duas variáveis para a PCA.');
       result = stats.pca(dataset.rows, { columns, scale: $('stat-pca-scale').value === 'standard' });
+      activateGraphSettings('pca',result,{rows:dataset.rows});
       html = renderPca(result);
     } else if (mode === 'drc') {
       result = stats.fitDoseResponse(dataset.rows, {
         doseColumn: $('stat-dose').value, responseColumn: $('stat-response').value, model: $('stat-model').value,
       });
+      activateGraphSettings('drc',result,{rows:dataset.rows});
       html = renderDrc(result);
     }
-    lastResult = { mode, datasetName: dataset.name, result, generatedAt: new Date().toISOString() };
+    lastResult = { mode, datasetName: dataset.name, result, generatedAt: new Date().toISOString(), graphSettings };
     localStorage.setItem('weedlab.statistics.lastResult', JSON.stringify(lastResult));
     renderResults(html, 'Análise concluída · ' + new Date().toLocaleString('pt-BR'), $('result-chart')?.innerHTML);
   } catch (error) {
@@ -1230,6 +1430,7 @@ const originalRenderResults = renderResults;
 renderResults = function(html, subtitle, chart) {
   originalRenderResults(html, subtitle, chart);
   addChartExportButton();
+  addGraphCustomizer();
 };
 
 function receiveEvaluationDataset(event) {
@@ -1371,6 +1572,7 @@ function showEvaluationBatchResults(batch, outcomes, failures = []) {
 }
 
 function runEvaluationBatch(batch = evaluationBatch) {
+  graphSettings=null; lastGraphContext=null;
   if (!batch?.datasets?.length) {
     status('Não há épocas completas preparadas para análise.', true);
     return;
