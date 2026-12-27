@@ -386,7 +386,7 @@ function renderConfiguration() {
       '<div class="field"><label for="stat-response">Variável resposta</label><select id="stat-response">' +
       numeric.map(column => '<option value="' + esc(column) + '" ' + (column === (dataset.analysisHints?.responseColumn || firstNumeric) ? 'selected' : '') + '>' + esc(column) + '</option>').join('') +
       '</select></div></div>' +
-      '<div class="row"><div class="field"><label for="stat-design">Delineamento</label><select id="stat-design">' +
+      '<div class="row"><div class="field"><label for="stat-design">Delineamento</label><select id="stat-design" onchange="toggleAnovaFields()">' +
       '<option value="DBC" ' + ((dataset.analysisHints?.design || 'DBC') === 'DBC' ? 'selected' : '') + '>DBC · blocos casualizados</option>' +
       '<option value="DIC" ' + (dataset.analysisHints?.design === 'DIC' ? 'selected' : '') + '>DIC · inteiramente casualizado</option>' +
       '</select></div><div class="field"><label for="stat-block">Bloco (somente DBC)</label><select id="stat-block">' +
@@ -439,10 +439,7 @@ function toggleAnovaFields() {
   $('stat-factorial-fields')?.classList.toggle('hidden', type !== 'factorial');
   const design = $('stat-design')?.value || 'DIC';
   const block = $('stat-block');
-  if (block) {
-    block.disabled = design !== 'DBC';
-    if (design !== 'DBC') block.value = '';
-  }
+  if (block) block.disabled = design !== 'DBC';
 }
 
 function metric(label, value, foot) {
