@@ -13,6 +13,7 @@ let lastChart = null;
 let currentScreen = 'input';
 let graphSettings = null;
 let lastGraphContext = null;
+let graphZoom = 1;
 
 const modeMeta = {
   anova: ['ANOVA', 'Compare tratamentos em um fator ou avalie efeitos principais e interações em experimentos fatoriais.'],
@@ -650,6 +651,7 @@ function activateGraphSettings(type,result,extra={}) {
   let saved={};
   try { const all=JSON.parse(localStorage.getItem('weedlab.statistics.graphSettings')||'{}'); saved=all[type]&&typeof all[type]==='object'?all[type]:{}; } catch {}
   graphSettings={...defaults,...saved,type};
+  graphZoom=1;
   lastGraphContext={type,result,rows:extra.rows||dataset?.rows||[],letters:extra.letters||{}};
 }
 function graphConfig(type,result) {
@@ -676,10 +678,19 @@ function graphAxisScale(minimum,maximum,axis,targetTicks=5,includeZero=false) {
   let min=Number.isFinite(customMin)?customMin:automatic.min;
   let max=Number.isFinite(customMax)?customMax:automatic.max;
   const customStep=config[axis+'Tick']===''||config[axis+'Tick']===undefined?null:Number(config[axis+'Tick']);
-  const step=Number.isFinite(customStep)&&customStep>0?customStep:automatic.step;
-  if(Number.isFinite(customMin)&&!Number.isFinite(customMax)&&max<=min)max=min+step*5;
-  if(!Number.isFinite(customMin)&&Number.isFinite(customMax)&&min>=max)min=max-step*5;
-  if(!(max>min)||!(step>0))return automatic;
+  if(Number.isFinite(customMin)&&!Number.isFinite(customMax)&&max<=min)max=min+(automatic.step||1)*5;
+  if(!Number.isFinite(customMin)&&Number.isFinite(customMax)&&min>=max)min=max-(automatic.step||1)*5;
+  if(!(max>min))return automatic;
+  const zoom=Number.isFinite(graphZoom)&&graphZoom>0?graphZoom:1;
+  if(zoom!==1){
+    const center=(min+max)/2;
+    const half=(max-min)/(2*zoom);
+    min=center-half;
+    max=center+half;
+  }
+  const autoStep=chartAxisScale(min,max,targetTicks,false).step;
+  const step=Number.isFinite(customStep)&&customStep>0?customStep:autoStep;
+  if(!(step>0))return automatic;
   const ticks=[],first=Math.ceil((min-step*1e-8)/step)*step;
   for(let value=first,count=0;value<=max+step*1e-7&&count<30;value+=step,count++)
     ticks.push(Math.abs(value)<step*1e-8?0:Number(value.toPrecision(10)));
@@ -694,9 +705,21 @@ function graphLogAxisScale(minimum,maximum) {
   let min=customMin??autoMin,max=customMax??autoMax;
   if(customMin!==null&&customMax===null&&max<=min)max=Math.pow(10,Math.ceil(Math.log10(min))+1);
   if(customMax!==null&&customMin===null&&min>=max)min=Math.pow(10,Math.floor(Math.log10(max))-1);
-  const interval=config.xTick!==''&&Number(config.xTick)>0?Number(config.xTick):1;
-  const logMin=Math.log10(min),logMax=Math.log10(max),ticks=[];
-  const first=Math.ceil((logMin-1e-8)/interval)*interval;
+  if(!(max>min))return {min:autoMin,max:autoMax,logMin:Math.log10(autoMin),logMax:Math.log10(autoMax),interval:1,ticks:[autoMin,autoMax]};
+  let logMin=Math.log10(min),logMax=Math.log10(max);
+  const zoom=Number.isFinite(graphZoom)&&graphZoom>0?graphZoom:1;
+  if(zoom!==1){
+    const center=(logMin+logMax)/2;
+    const half=(logMax-logMin)/(2*zoom);
+    logMin=center-half;
+    logMax=center+half;
+    min=Math.pow(10,logMin);
+    max=Math.pow(10,logMax);
+  }
+  const customInterval=config.xTick!==''&&Number(config.xTick)>0?Number(config.xTick):null;
+  const span=logMax-logMin;
+  const interval=customInterval??(span>5?2:span<1.6?.5:1);
+  const ticks=[],first=Math.ceil((logMin-1e-8)/interval)*interval;
   for(let exponent=first,count=0;exponent<=logMax+1e-8&&count<30;exponent+=interval,count++)
     ticks.push(Math.pow(10,exponent));
   return {min,max,logMin,logMax,interval,ticks};
@@ -773,7 +796,7 @@ function graphSettingsMarkup() {
     graphCheckField('showTrend','Linha de tendência',graphSettings.showTrend);
   else if(type==='pca')visibility+=graphCheckField('showRawPoints','Observações individuais',graphSettings.showRawPoints)+
     graphCheckField('showOrigin','Linhas de referência na origem',graphSettings.showOrigin);
-  return '<details class="graph-customizer" id="graph-customizer"><summary><span>Personalizar gráfico</span><small>título · eixos · cores · símbolos · elementos</small></summary><div class="graph-settings-body">'+
+  return '<details class="graph-customizer" id="graph-customizer"><summary><span class="graph-customizer-leading"><span class="graph-customizer-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M13 4v6M7 14v6"/></svg></span><span class="graph-customizer-copy"><strong>Personalizar gráfico</strong><small>Edite título, eixos, cores, símbolos e elementos visíveis.</small></span></span><span class="graph-customizer-action">Editar gráfico <span aria-hidden="true">⌄</span></span></summary><div class="graph-settings-body">'+
     '<section class="graph-settings-section"><h4>Identificação</h4><div class="graph-settings-grid">'+
     graphTextField('title','Título do gráfico',graphSettings.title)+
     graphTextField('xLabel','Título do eixo X',graphSettings.xLabel)+
@@ -1356,7 +1379,7 @@ function renderResults(html, subtitle, chart) {
 }
 function runAnalysis() {
   evaluationBatch = null;
-  graphSettings=null; lastGraphContext=null;
+  graphSettings=null; lastGraphContext=null; graphZoom=1;
   if (!dataset) { status('Importe os dados antes de executar uma análise.', true); return; }
   try {
     let result, html, posthoc = null;
@@ -1440,12 +1463,53 @@ function saveChartSvg() {
   clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
   downloadBlob(new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml;charset=utf-8' }), 'WeedLab_grafico.svg');
 }
+function graphZoomControlsMarkup() {
+  return '<div class="chart-zoom-controls" role="group" aria-label="Zoom do gráfico">' +
+    '<span class="chart-zoom-label">Zoom</span>' +
+    '<button type="button" class="chart-zoom-btn" data-graph-zoom="out" onclick="updateGraphZoom(-1)" aria-label="Diminuir zoom" title="Diminuir zoom">−</button>' +
+    '<output class="chart-zoom-level" aria-live="polite">'+Math.round(graphZoom*100)+'%</output>' +
+    '<button type="button" class="chart-zoom-btn" data-graph-zoom="in" onclick="updateGraphZoom(1)" aria-label="Aumentar zoom" title="Aumentar zoom">+</button>' +
+    '<button type="button" class="chart-zoom-reset" onclick="resetGraphZoom()" title="Voltar ao zoom inicial">Ajustar</button>' +
+    '</div>';
+}
+function refreshGraphZoomControls() {
+  document.querySelectorAll('.chart-zoom-level').forEach(node=>node.textContent=Math.round(graphZoom*100)+'%');
+  document.querySelectorAll('[data-graph-zoom="in"]').forEach(node=>node.disabled=graphZoom>=4);
+  document.querySelectorAll('[data-graph-zoom="out"]').forEach(node=>node.disabled=graphZoom<=0.4);
+}
+function updateGraphZoom(direction) {
+  if(!lastGraphContext)return;
+  const previous=graphZoom;
+  graphZoom=Math.max(0.4,Math.min(4,graphZoom*(direction>0?1.25:0.8)));
+  if(Math.abs(previous-graphZoom)<1e-8)return;
+  redrawCurrentGraph();
+  refreshGraphZoomControls();
+}
+function resetGraphZoom() {
+  if(!lastGraphContext)return;
+  graphZoom=1;
+  redrawCurrentGraph();
+  refreshGraphZoomControls();
+}
+function addBatchGraphZoomControls(root) {
+  if(!root||$('chart-zoom-actions'))return;
+  const toolbar=document.createElement('div');
+  toolbar.className='chart-actions chart-zoom-only';
+  toolbar.id='chart-zoom-actions';
+  toolbar.innerHTML=graphZoomControlsMarkup();
+  const customizer=$('graph-customizer');
+  if(customizer)customizer.after(toolbar);
+  else {
+    const tabs=root.querySelector('.result-tabs');
+    if(tabs)root.insertBefore(toolbar,tabs);else root.prepend(toolbar);
+  }
+}
 function addChartExportButton() {
   if (!$('result-chart') || $('chart-export')) return;
   const button = document.createElement('div');
   button.className = 'chart-actions';
   button.id = 'chart-export';
-  button.innerHTML = '<button class="btn" type="button" onclick="saveChartSvg()">Exportar SVG</button>';
+  button.innerHTML = graphZoomControlsMarkup() + '<button class="btn chart-export-button" type="button" onclick="saveChartSvg()">Exportar SVG</button>';
   $('result-chart').after(button);
 }
 
@@ -1600,11 +1664,12 @@ function showEvaluationBatchResults(batch, outcomes, failures = []) {
     const panel=wrap.firstElementChild,root=$('results'),tabs=root.querySelector('.result-tabs');
     if(tabs)root.insertBefore(panel,tabs);else root.prepend(panel);
     redrawCurrentGraph();
+    addBatchGraphZoomControls(root);
   }
 }
 
 function runEvaluationBatch(batch = evaluationBatch) {
-  graphSettings=null; lastGraphContext=null;
+  graphSettings=null; lastGraphContext=null; graphZoom=1;
   if (!batch?.datasets?.length) {
     status('Não há épocas completas preparadas para análise.', true);
     return;
