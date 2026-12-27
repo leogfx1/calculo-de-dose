@@ -183,6 +183,181 @@ function anova(rows, options = {}) {
   };
 }
 
+
+function factorialAnova(rows, options = {}) {
+  const { factorColumns, responseColumn, design = 'DIC', blockColumn } = options;
+  const factors = [...new Set((factorColumns || []).filter(Boolean))];
+  if (factors.length < 2 || factors.length > 4)
+    throw new Error('A ANOVA fatorial exige de dois a quatro fatores.');
+  if (factors.includes(responseColumn) || (String(design).toUpperCase() === 'DBC' && factors.includes(blockColumn)))
+    throw new Error('As colunas dos fatores devem ser diferentes da resposta e do bloco.');
+  const normalizedDesign = String(design).toUpperCase();
+  const isBlock = normalizedDesign === 'DBC';
+  if (!['DIC', 'DBC'].includes(normalizedDesign))
+    throw new Error('Na ANOVA fatorial, selecione DIC ou DBC.');
+  validateRows(rows, [...factors, responseColumn, ...(isBlock ? [blockColumn] : [])]);
+
+  const observations = rows.map((row, index) => ({
+    factorValues: factors.map(column => String(row[column]).trim()),
+    response: number(row[responseColumn], 'resposta na linha ' + (index + 2)),
+    block: isBlock ? String(row[blockColumn]).trim() : null,
+  }));
+  const levels = factors.map((column, index) => {
+    const values = [...new Set(observations.map(item => item.factorValues[index]))];
+    if (values.length < 2) throw new Error('O fator "' + column + '" precisa ter pelo menos dois níveis.');
+    return values;
+  });
+  const cellCount = levels.reduce((product, values) => product * values.length, 1);
+  if (cellCount > 240)
+    throw new Error('O fatorial possui mais de 240 combinações. Divida o experimento ou reduza o número de níveis.');
+  const cellKey = values => JSON.stringify(values);
+  const cells = new Map();
+  observations.forEach(item => {
+    const key = cellKey(item.factorValues);
+    if (!cells.has(key)) cells.set(key, { factorValues: item.factorValues, observations: [] });
+    cells.get(key).observations.push(item);
+  });
+  if (cells.size !== cellCount)
+    throw new Error('Existem combinações fatoriais ausentes. A ANOVA fatorial exige todas as combinações dos níveis selecionados.');
+
+  const cellSizes = [...cells.values()].map(cell => cell.observations.length);
+  const replicates = cellSizes[0];
+  if (!Number.isInteger(replicates) || replicates < 2 || cellSizes.some(size => size !== replicates))
+    throw new Error('A ANOVA fatorial exige o mesmo número de repetições em todas as combinações e pelo menos duas por combinação.');
+
+  let blockNames = [];
+  let ssBlock = 0, dfBlock = 0;
+  if (isBlock) {
+    blockNames = [...new Set(observations.map(item => item.block))];
+    if (blockNames.length < 2 || replicates !== blockNames.length)
+      throw new Error('No DBC fatorial, cada combinação deve ocorrer exatamente uma vez em cada bloco.');
+    for (const block of blockNames) {
+      const blockRows = observations.filter(item => item.block === block);
+      const seen = new Set(blockRows.map(item => cellKey(item.factorValues)));
+      if (blockRows.length !== cellCount || seen.size !== cellCount)
+        throw new Error('O DBC fatorial precisa conter todas as combinações, uma única vez, em cada bloco.');
+      const blockMean = mean(blockRows.map(item => item.response));
+      ssBlock += cellCount * (blockMean - mean(observations.map(item => item.response))) ** 2;
+    }
+    dfBlock = blockNames.length - 1;
+  }
+
+  const allValues = observations.map(item => item.response);
+  const grandMean = mean(allValues);
+  const ssTotal = sumSquares(allValues);
+  const meanCache = new Map();
+  function marginalMean(indices, values) {
+    if (!indices.length) return grandMean;
+    const key = JSON.stringify([indices, values]);
+    if (meanCache.has(key)) return meanCache.get(key);
+    const matches = observations.filter(item =>
+      indices.every((factorIndex, position) => item.factorValues[factorIndex] === values[position])
+    );
+    if (!matches.length) throw new Error('Não foi possível calcular uma média marginal do fatorial.');
+    const value = mean(matches.map(item => item.response));
+    meanCache.set(key, value);
+    return value;
+  }
+  function cartesian(indexList) {
+    return indexList.reduce((combinations, factorIndex) =>
+      combinations.flatMap(prefix => levels[factorIndex].map(level => [...prefix, level])), [[]]);
+  }
+
+  const subsets = [];
+  for (let mask = 1; mask < (1 << factors.length); mask++) {
+    const indices = factors.map((_, index) => index).filter(index => mask & (1 << index));
+    subsets.push(indices);
+  }
+  subsets.sort((a, b) => a.length - b.length || a[0] - b[0] || (a[1] ?? -1) - (b[1] ?? -1));
+  const effectTerms = [];
+  let ssEffects = 0;
+  for (const indices of subsets) {
+    const combinations = cartesian(indices);
+    let componentSum = 0;
+    for (const values of combinations) {
+      let effect = 0;
+      for (let subMask = 0; subMask < (1 << indices.length); subMask++) {
+        const subIndices = indices.filter((_, bit) => subMask & (1 << bit));
+        const subValues = indices.filter((_, bit) => subMask & (1 << bit)).map(index => values[indices.indexOf(index)]);
+        const sign = (indices.length - subIndices.length) % 2 ? -1 : 1;
+        effect += sign * marginalMean(subIndices, subValues);
+      }
+      componentSum += effect ** 2;
+    }
+    const complementaryLevels = factors.reduce((product, _, index) =>
+      indices.includes(index) ? product : product * levels[index].length, 1);
+    const ss = replicates * complementaryLevels * componentSum;
+    const df = indices.reduce((product, index) => product * (levels[index].length - 1), 1);
+    const ms = ss / df;
+    const term = {
+      source: indices.map(index => factors[index]).join(' × '),
+      factors: indices.map(index => factors[index]),
+      indices: indices.slice(),
+      df, ss, ms,
+    };
+    effectTerms.push(term);
+    ssEffects += ss;
+  }
+
+  const dfTotal = allValues.length - 1;
+  const dfError = dfTotal - dfBlock - effectTerms.reduce((sum, term) => sum + term.df, 0);
+  if (dfError <= 0)
+    throw new Error('Não há graus de liberdade residuais suficientes. Aumente as repetições do fatorial.');
+  const ssError = Math.max(0, ssTotal - ssBlock - ssEffects);
+  const msError = ssError / dfError;
+  if (msError <= EPS)
+    throw new Error('O quadrado médio do resíduo é zero; não é possível calcular a estatística F.');
+  effectTerms.forEach(term => {
+    term.f = term.ms / msError;
+    term.p = clamp(1 - jStat.centralF.cdf(term.f, term.df, dfError));
+  });
+
+  const terms = effectTerms.map(({ source, df, ss, ms, f, p }) => ({ source, df, ss, ms, f, p }));
+  if (isBlock) {
+    const blockRows = blockNames.map(name => observations.filter(item => item.block === name));
+    const blockMeanSs = cellCount * blockRows.reduce((sum, group) =>
+      sum + (mean(group.map(item => item.response)) - grandMean) ** 2, 0);
+    const ms = blockMeanSs / dfBlock;
+    terms.push({
+      source: 'Blocos', df: dfBlock, ss: blockMeanSs, ms,
+      f: ms / msError, p: clamp(1 - jStat.centralF.cdf(ms / msError, dfBlock, dfError)),
+    });
+  }
+  terms.push({ source: 'Resíduo', df: dfError, ss: ssError, ms: msError, f: null, p: null });
+  terms.push({ source: 'Total', df: dfTotal, ss: ssTotal, ms: null, f: null, p: null });
+
+  const factorSummaries = {};
+  factors.forEach((column, factorIndex) => {
+    factorSummaries[column] = levels[factorIndex].map(level => {
+      const values = observations.filter(item => item.factorValues[factorIndex] === level).map(item => item.response);
+      const n = values.length;
+      return {
+        treatment: level, n, mean: mean(values),
+        sd: n > 1 ? Math.sqrt(variance(values)) : NaN,
+        se: Math.sqrt(msError / n), values,
+      };
+    });
+  });
+  const cellMeans = [...cells.values()].map(cell => {
+    const values = cell.observations.map(item => item.response);
+    const treatment = cell.factorValues.map((value, index) => factors[index] + ' = ' + value).join(' | ');
+    return {
+      treatment, factorValues: cell.factorValues.slice(), n: values.length,
+      mean: mean(values), sd: values.length > 1 ? Math.sqrt(variance(values)) : NaN,
+      se: Math.sqrt(msError / values.length), values,
+    };
+  });
+
+  return {
+    design: normalizedDesign, responseColumn, factorColumns: factors, factorLevels: levels,
+    observations, factorSummaries, cellMeans, n: allValues.length, grandMean,
+    cv: Math.sqrt(msError) / Math.abs(grandMean) * 100,
+    table: terms, effectTerms,
+    diagnostics: { balanced: true, residualDf: dfError, warning: null },
+    _internal: { msError, dfError, replicates, dfBlock, ssBlock, alphaDefault: 0.05 },
+  };
+}
+
 function tukey(anovaResult, alpha = 0.05) {
   const { msError, dfError } = anovaResult._internal || {};
   const treatments = anovaResult.treatments || [];
@@ -460,7 +635,7 @@ function fitDoseResponse(rows, options = {}) {
 }
 
 const api = {
-  number, parseDelimited, validateRows, anova, tukey, duncan, correlation,
+  number, parseDelimited, validateRows, anova, factorialAnova, tukey, duncan, correlation,
   chiSquareIndependence, pca, fitDoseResponse, logistic4,
 };
 
