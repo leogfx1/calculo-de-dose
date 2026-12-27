@@ -868,6 +868,8 @@ assert.deepStrictEqual(statisticsFromFactorialSheet.analysisHints, {
   design: 'DBC',
   posthoc: 'Tukey',
   alpha: 0.05,
+  analysisType: 'factorial',
+  factorColumns: ['Fator 1 · Herbicida', 'Fator 2 · Dose'],
 });
 assert.strictEqual(statisticsFromFactorialSheet.rows[0].Resposta, 80);
 assert.strictEqual(statisticsFromFactorialSheet.rows[0].Bloco, '1');
