@@ -60,13 +60,16 @@ function status(message, error = false) {
   $('import-message').style.color = error ? 'var(--red)' : 'var(--muted2)';
 }
 function showDataset() {
+  const exportButton = $('preview-export');
   if (!dataset) {
     $('dataset-status').textContent = 'Nenhum conjunto de dados carregado';
-    $('preview').innerHTML = '<div class="empty">A prévia dos dados aparecerá aqui.</div>';
+    if (exportButton) exportButton.hidden = true;
+    $('preview').innerHTML = '<div class="empty empty-action"><div>Importe uma planilha ou carregue um exemplo para conhecer a análise estatística.</div><button class="btn" type="button" onclick="loadExample()">Carregar exemplo de ANOVA</button></div>';
     $('mapping-box').classList.add('hidden');
     return;
   }
   $('dataset-status').textContent = dataset.rows.length + ' observações · ' + dataset.headers.length + ' colunas';
+  if (exportButton) exportButton.hidden = false;
   const rows = dataset.rows.slice(0, 8);
   $('preview').innerHTML = '<table><thead><tr>' + dataset.headers.map(h => '<th>' + esc(h) + '</th>').join('') +
     '</tr></thead><tbody>' + rows.map(row => '<tr>' + dataset.headers.map(h => '<td>' + esc(row[h]) + '</td>').join('') + '</tr>').join('') +
