@@ -796,6 +796,160 @@ function renderDrc(result) {
     table(['Parâmetro','Dose estimada'],Object.entries(result.ed).map(([key,value])=>[esc(key),fmt(value,5)])) +
     '<div class="warning">As estimativas de dose efetiva ainda não incluem intervalos de confiança. Não use os resultados sem avaliar a qualidade do ajuste e a adequação do modelo.</div></div>';
 }
+
+function factorialTukeyGroups(result, groups, alpha) {
+  if (groups.length < 2) return null;
+  if (groups.length > 30) return { skipped: true, reason: 'Mais de 30 níveis: a tabela de médias será exibida sem agrupamento de letras para evitar uma comparação excessivamente extensa.' };
+  const posthoc = stats.tukey({ _internal: result._internal, treatments: groups }, alpha);
+  return {
+    posthoc,
+    letters: compactLetters(groups, posthoc.comparisons),
+    dms: posthoc.criticalValue * Math.sqrt(result._internal.msError / groups[0].n),
+  };
+}
+function factorialPosthoc(result, alpha, method) {
+  if (method === 'none') return [];
+  const comparisons = [];
+  result.factorColumns.forEach((factor, factorIndex) => {
+    const interactions = result.effectTerms.filter(term =>
+      term.indices.length >= 2 && term.indices.includes(factorIndex) && term.p < alpha
+    );
+    if (!interactions.length) {
+      const mainEffect = result.effectTerms.find(term =>
+        term.indices.length === 1 && term.indices[0] === factorIndex
+      );
+      if (mainEffect?.p >= alpha) return;
+      const groups = result.factorSummaries[factor];
+      const grouped = factorialTukeyGroups(result, groups, alpha);
+      if (grouped) comparisons.push({
+        type: 'main', factor, groups, ...grouped,
+      });
+      return;
+    }
+
+    const highestOrder = Math.max(...interactions.map(term => term.indices.length));
+    const relevant = interactions.filter(term => term.indices.length === highestOrder);
+    for (const interaction of relevant) {
+      const contextIndices = interaction.indices.filter(index => index !== factorIndex);
+      let contexts = [[]];
+      contextIndices.forEach(index => {
+        contexts = contexts.flatMap(prefix =>
+          result.factorLevels[index].map(level => [...prefix, level])
+        );
+      });
+      for (const contextValues of contexts) {
+        const contextRows = result.observations.filter(observation =>
+          contextIndices.every((index, position) =>
+            observation.factorValues[index] === contextValues[position]
+          )
+        );
+        const groups = result.factorLevels[factorIndex].map(level => {
+          const values = contextRows
+            .filter(observation => observation.factorValues[factorIndex] === level)
+            .map(observation => observation.response);
+          return {
+            treatment: level, n: values.length, mean: values.reduce((sum, value) => sum + value, 0) / values.length,
+            values,
+          };
+        });
+        if (groups.some(group => !group.n)) continue;
+        const grouped = factorialTukeyGroups(result, groups, alpha);
+        if (grouped) comparisons.push({
+          type: 'simple', factor,
+          context: contextIndices.map((index, position) => ({
+            factor: result.factorColumns[index], level: contextValues[position],
+          })),
+          interaction: interaction.source,
+          groups, ...grouped,
+        });
+      }
+    }
+  });
+  return comparisons;
+}
+function renderFactorialTukey(comparison, result, alpha) {
+  if (comparison.skipped) {
+    return '<div class="result-block"><h3 class="result-title">Comparação de médias · ' +
+      esc(comparison.factor) + '</h3><div class="warning">' + esc(comparison.reason) + '</div></div>';
+  }
+  const heading = comparison.type === 'main'
+    ? 'Efeito principal de ' + comparison.factor
+    : 'Efeito simples de ' + comparison.factor + ' dentro de ' +
+      comparison.context.map(item => item.factor + ' = ' + item.level).join(' · ');
+  const responseLabel = result.responseColumn || 'Média da variável resposta';
+  const rows = comparison.groups.slice().sort((a, b) => b.mean - a.mean).map(group => [
+    esc(group.treatment),
+    fmt(group.mean, 2) + ' <strong>' + esc(comparison.letters[group.treatment] || '—') + '</strong>',
+  ]);
+  rows.push(['CV (%)', fmt(result.cv, 2)]);
+  rows.push(['DMS (Tukey; ' + fmt(alpha * 100, 0) + '%)', fmt(comparison.dms, 2)]);
+  return '<div class="result-block"><h3 class="result-title">' + esc(heading) + '</h3>' +
+    table([esc(comparison.factor), esc(responseLabel)], rows) +
+    '<div class="chart-caption">Médias seguidas pela mesma letra minúscula, na coluna, não diferem entre si pelo teste de Tukey (p ≤ ' +
+    fmt(alpha, 2) + '). ' +
+    (comparison.type === 'simple' ? 'A comparação é feita dentro dos níveis indicados dos demais fatores.' : 'Comparação das médias marginais do fator.') +
+    '</div></div>';
+}
+function renderFactorialAnova(result, alpha = 0.05, method = 'Tukey') {
+  const terms = result.table.map(item => [
+    esc(item.source), item.df, fmt(item.ss, 4), fmt(item.ms, 4),
+    item.f === null ? '—' : fmt(item.f, 3), pFmt(item.p),
+  ]);
+  const effectsSignificant = result.effectTerms.filter(term => term.p < alpha);
+  const interactionsSignificant = effectsSignificant.filter(term => term.indices.length >= 2);
+  const mainRows = result.factorColumns.map((factor, index) => {
+    const term = result.effectTerms.find(item => item.indices.length === 1 && item.indices[0] === index);
+    return [esc(factor), fmt(term.f, 3), pFmt(term.p), term.p < alpha ? 'Significativo' : 'Não significativo'];
+  });
+  const comparisonResults = factorialPosthoc(result, alpha, method);
+  let interpretation;
+  if (!effectsSignificant.length) {
+    interpretation = 'Não foram detectados efeitos principais ou interações significativas ao nível de ' +
+      fmt(alpha * 100, 1) + '%. Não há comparação de médias a apresentar.';
+  } else if (interactionsSignificant.length) {
+    interpretation = 'Foram detectadas interações significativas: ' +
+      interactionsSignificant.map(term => esc(term.source) + ' (p ' + pFmt(term.p) + ')').join('; ') +
+      '. Nessa situação, os efeitos principais devem ser interpretados com cautela; por isso, são apresentadas comparações de efeitos simples nos níveis dos fatores envolvidos.';
+  } else {
+    interpretation = 'Foram detectados efeitos principais significativos: ' +
+      effectsSignificant.map(term => esc(term.source) + ' (p ' + pFmt(term.p) + ')').join('; ') +
+      '. As comparações de médias são apresentadas para os fatores significativos.';
+  }
+  const combinationRows = result.cellMeans.map(cell => [
+    ...cell.factorValues.map(esc),
+    fmt(cell.mean, 2) + ' ± ' + fmt(cell.se, 2),
+  ]);
+  let html = '<div class="result-block"><div class="metric-grid">' +
+    metric('Fatores', result.factorColumns.length) +
+    metric('Combinações', result.cellMeans.length) +
+    metric('CV experimental', fmt(result.cv, 2) + '%') +
+    '</div><div class="note">ANOVA fatorial ' + result.factorColumns.length + ' fatores · delineamento ' +
+    esc(result.design) + ' · ' + result.n + ' observações · ' + fmt(alpha * 100, 0) +
+    '% de significância.</div></div>' +
+    '<div class="result-block"><h3 class="result-title">Tabela de análise de variância fatorial</h3>' +
+    table(['Fonte de variação', 'GL', 'SQ', 'QM', 'F', 'Valor-p'], terms) +
+    '<div class="chart-caption">Os termos de interação são apresentados como produto dos fatores (×). O resíduo é utilizado como denominador dos testes F.</div></div>' +
+    '<div class="result-block"><h3 class="result-title">Efeitos principais</h3>' +
+    table(['Fator', 'F', 'Valor-p', 'Conclusão'], mainRows) + '</div>' +
+    '<div class="result-block"><h3 class="result-title">Interpretação</h3><div class="note">' + interpretation + '</div></div>';
+
+  if (method === 'none') {
+    html += '<div class="result-block"><div class="note">O teste de comparação de médias foi desativado na configuração.</div></div>';
+  } else if (!comparisonResults.length) {
+    html += '<div class="result-block"><div class="note">Nenhuma comparação de médias foi necessária ao nível de significância selecionado.</div></div>';
+  } else {
+    html += '<div class="result-block"><h3 class="result-title">Comparação de médias · Tukey</h3>' +
+      '<div class="note">Quando uma interação é significativa, as comparações são feitas para os efeitos simples correspondentes, mantendo fixos os demais fatores envolvidos. Quando não há interação significativa envolvendo um fator, o teste é aplicado às suas médias marginais.</div></div>' +
+      comparisonResults.map(item => renderFactorialTukey(item, result, alpha)).join('');
+  }
+  html += '<div class="result-block"><h3 class="result-title">Médias das combinações fatoriais</h3>' +
+    table([...result.factorColumns.map(esc), esc(result.responseColumn || 'Média ± EP')], combinationRows) +
+    '<div class="chart-caption">Valores apresentados como média ± erro-padrão do modelo. Esta tabela mostra todas as combinações dos níveis dos fatores.</div></div>';
+  if (result.diagnostics.warning) html += '<div class="result-block"><div class="warning">' + esc(result.diagnostics.warning) + '</div></div>';
+  html += '<div class="result-block"><div class="note">A interpretação pressupõe delineamento corretamente informado, independência das observações e adequação das pressuposições do modelo. Verifique os resíduos antes de concluir.</div></div>';
+  return html;
+}
+
 function renderResults(html, subtitle, chart) {
   showResultsScreen(html, subtitle);
   lastChart = chart || $('result-chart')?.innerHTML || null;
