@@ -575,6 +575,47 @@ function buildEvaluationStatisticsDataset(sheet, variableId, periodId) {
   };
 }
 
+
+function buildEvaluationStatisticsDatasets(sheet, variableId) {
+  if (!sheet || !Array.isArray(sheet.periods) || !sheet.periods.length)
+    throw new Error('A ficha não possui épocas de avaliação.');
+  const datasets = [];
+  const skipped = [];
+
+  for (const period of sheet.periods) {
+    const reference = String(period.reference || sheet.reference || 'DAA');
+    const periodLabel = String(period.day) + ' ' + (reference === 'Outro' ? 'dias' : reference);
+    try {
+      const dataset = buildEvaluationStatisticsDataset(sheet, variableId, period.id);
+      datasets.push({
+        periodId: String(period.id),
+        periodLabel: dataset.meta.periodLabel || periodLabel,
+        dataset,
+      });
+    } catch (error) {
+      skipped.push({
+        periodId: String(period.id),
+        periodLabel,
+        reason: String(error?.message || 'Dados incompletos.'),
+      });
+    }
+  }
+
+  if (!datasets.length) {
+    const details = skipped.map(item => item.periodLabel + ': ' + item.reason).join(' | ');
+    throw new Error('Nenhuma época possui dados completos para análise.' + (details ? ' ' + details : ''));
+  }
+
+  return {
+    datasets,
+    skipped,
+    sheetTitle: String(sheet.title || 'Ficha de avaliação'),
+    variableId: String(variableId || ''),
+    variableName: String(evaluationVariableMetadata[variableId]?.name || ''),
+    totalPeriods: sheet.periods.length,
+  };
+}
+
 async function exportEvaluationR(sheet, file) {
   if (!sheet || !Array.isArray(sheet.treatments) || !sheet.treatments.length)
     throw new Error('Ficha de avaliação inválida ou sem tratamentos.');
@@ -772,6 +813,6 @@ function read(file) {
   return normalized;
 }
 
-const WeedLabCore = { formulations, aliases, makeId, now, parseNumber, fmt, state, validateEvaluationData, buildEvaluationStatisticsDataset, validateProduct, assertUniqueTreatmentName, treatment, createProtocol, createCurveProtocol, curveProtocolEvaluationTreatments, convert, exportXlsx, exportCurveXlsx, exportEvaluationR, read };
+const WeedLabCore = { formulations, aliases, makeId, now, parseNumber, fmt, state, validateEvaluationData, buildEvaluationStatisticsDataset, buildEvaluationStatisticsDatasets, validateProduct, assertUniqueTreatmentName, treatment, createProtocol, createCurveProtocol, curveProtocolEvaluationTreatments, convert, exportXlsx, exportCurveXlsx, exportEvaluationR, read };
 if (typeof module !== 'undefined' && module.exports) module.exports = WeedLabCore;
 if (typeof window !== 'undefined') window.WeedLabCore = WeedLabCore;
