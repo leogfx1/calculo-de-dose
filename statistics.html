@@ -17,7 +17,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-vis
 .content{min-width:0}.heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px}.eyebrow{font-size:9px;letter-spacing:1.2px;color:var(--muted2);font-weight:750;margin-bottom:6px}.heading h1{font-size:25px;letter-spacing:-.8px;margin:0;font-weight:760}.heading p{font-size:11px;color:var(--muted);margin:6px 0 0;line-height:1.5}
 .grid{display:grid;grid-template-columns:minmax(300px,.92fr) minmax(360px,1.08fr);gap:16px;align-items:start}.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}.cardhead{padding:15px 17px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}.cardhead h2{font-size:12px;margin:0;font-weight:750}.cardhead p{color:var(--muted2);font-size:10px;margin:4px 0 0}.cardbody{padding:16px 17px}
 .field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}.field label{font-size:10px;color:var(--muted);font-weight:700}.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:var(--surface);color:var(--text);font-size:11px;min-width:0}.field textarea{min-height:126px;resize:vertical;font-family:Consolas,monospace;line-height:1.5}.field select[multiple]{min-height:110px}.hint{font-size:9px;color:var(--muted2);line-height:1.45}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row.three{grid-template-columns:repeat(3,minmax(0,1fr))}
-.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 12px}.file{display:inline-flex;align-items:center;gap:7px;border:1px dashed var(--line);border-radius:8px;padding:9px 11px;color:var(--blue);font-size:10px;font-weight:700;cursor:pointer}.file input{display:none}.tag{font-size:9px;border-radius:30px;background:var(--greenSoft);color:var(--green);padding:5px 8px;font-weight:700}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 12px}.import-action{display:inline-flex;align-items:center;justify-content:center;min-width:218px;min-height:38px;flex:0 1 238px;white-space:nowrap}.file-button{cursor:pointer;font-family:inherit}.file-button input{display:none}.tag{font-size:9px;border-radius:30px;background:var(--greenSoft);color:var(--green);padding:5px 8px;font-weight:700}
 .preview-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 8px}.preview-head>div{display:flex;flex-direction:column;gap:3px}.preview-head strong{font-size:10px;color:var(--text)}.preview-head small{font-size:9px;color:var(--muted2)}.preview-head button[hidden]{display:none}.preview-wrap{border:1px solid var(--line);border-radius:9px;overflow:auto;max-height:250px;background:var(--surface)}.empty-action{display:flex;flex-direction:column;align-items:center;gap:10px}.empty-action .btn{margin-top:2px}table{border-collapse:collapse;width:100%;font-size:10px}th{background:var(--surface2);font-weight:750;color:var(--muted);text-align:left;white-space:nowrap}th,td{padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}td{font-variant-numeric:tabular-nums}tr:last-child td{border-bottom:0}.empty{padding:24px;text-align:center;color:var(--muted2);font-size:11px;line-height:1.5}
 .mapping{display:grid;grid-template-columns:1fr 1fr;gap:9px}.mapping .field{margin:0}
 .runbar{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
@@ -26,7 +26,8 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-vis
 .muted{color:var(--muted)}.hidden{display:none!important}.alert{padding:10px 12px;background:var(--red);color:#fff;border-radius:8px;margin:10px 0;font-size:10px}.footer{max-width:1440px;margin:0 auto;padding:0 28px 24px;color:var(--muted2);font-size:9px}.pill{border-radius:20px;padding:5px 8px;font-size:9px;font-weight:700;background:var(--surface2);color:var(--muted)}
 @media(max-width:980px){.layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}.side-label{grid-column:1/-1}.mode{justify-content:center;padding:10px 4px;font-size:9px;flex-direction:column;gap:4px}.grid{grid-template-columns:1fr}}
 @media(max-width:620px){.top{padding:0 14px}.layout{padding:17px 12px 30px}.heading{align-items:flex-start;flex-direction:column}.heading h1{font-size:22px}.row,.row.three,.mapping{grid-template-columns:1fr}.metric-grid{grid-template-columns:1fr 1fr}.side{grid-template-columns:repeat(3,minmax(0,1fr))}.actions .btn{padding:8px}.footer{padding:0 12px 20px}}
-@media print{body{background:#fff}.top,.side,.toolbar,.runbar,.actions,.chart-actions,.file{display:none!important}.layout{display:block;padding:0;max-width:none}.grid{display:block}.card{box-shadow:none;border:0;margin:0 0 12px;break-inside:avoid}.cardhead{padding-left:0}.cardbody,.result-block{padding-left:0;padding-right:0}.heading{margin-bottom:12px}.footer{display:none}.chartbox{border:0;padding:0}.results{margin-top:0}}
+@media(max-width:620px){.import-action{flex:1 1 100%;width:100%;max-width:none}}
+@media print{body{background:#fff}.top,.side,.toolbar,.runbar,.actions,.chart-actions,.file-button{display:none!important}.layout{display:block;padding:0;max-width:none}.grid{display:block}.card{box-shadow:none;border:0;margin:0 0 12px;break-inside:avoid}.cardhead{padding-left:0}.cardbody,.result-block{padding-left:0;padding-right:0}.heading{margin-bottom:12px}.footer{display:none}.chartbox{border:0;padding:0}.results{margin-top:0}}
 
 html,body{height:100%;min-height:100%;margin:0}body{background:transparent;color:var(--text);overflow:hidden}
 .layout{width:100%;max-width:none;height:100%;box-sizing:border-box;margin:0;padding:8px 10px 14px;display:block;overflow:auto}.content{width:100%;max-width:none;min-width:0}
@@ -100,7 +101,7 @@ html,body{height:100%;min-height:100%;margin:0}body{background:transparent;color
 </nav>
 <section id="input-screen" class="input-screen">
 <div class="workflow-steps" aria-label="Etapas da análise">
-<div class="workflow-step active"><span>1</span><div><strong>Dados</strong><small>Importar ou colar</small></div></div>
+<div class="workflow-step active"><span>1</span><div><strong>Dados</strong><small>Importar ou selecionar</small></div></div>
 <div class="workflow-step"><span>2</span><div><strong>Configuração</strong><small>Definir as variáveis</small></div></div>
 <div class="workflow-step"><span>3</span><div><strong>Resultados</strong><small>Executar e interpretar</small></div></div>
 </div>
@@ -108,13 +109,12 @@ html,body{height:100%;min-height:100%;margin:0}body{background:transparent;color
 <div class="cardhead"><div><h2>1. Conjunto de dados</h2><p>Carregue os dados do experimento. Cada linha deve representar uma observação.</p></div><span class="pill" id="dataset-status">Nenhum conjunto de dados carregado</span></div>
 <div class="cardbody">
 <div class="toolbar">
-<button class="btn primary" type="button" onclick="requestEvaluationSheets()">Selecionar ficha de avaliação</button>
-<label class="file">↑ Importar Excel / CSV<input id="file-input" type="file" accept=".xlsx,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/tab-separated-values" onchange="loadFile(event)"></label>
-<button class="btn" type="button" onclick="parsePastedData()">Ler dados colados</button>
+<button class="btn primary import-action" type="button" onclick="requestEvaluationSheets()">Selecionar ficha de avaliação</button>
+<label class="btn primary import-action file-button">Importar Excel / CSV<input id="file-input" type="file" accept=".xlsx,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/tab-separated-values" onchange="loadFile(event)"></label>
 </div>
-<div class="field"><label for="raw-data">Dados experimentais (cabeçalho na primeira linha)</label><textarea id="raw-data" spellcheck="false" placeholder="Tratamento;Controle_28_DAA_pct;Bloco&#10;Testemunha;1,0;1&#10;Herbicida X 0,25x;18,5;1&#10;Herbicida X 0,50x;53,0;1"></textarea><div class="hint">Compatível com Excel (.xlsx), CSV e TSV. Também pode colar diretamente uma tabela copiada do Excel. Use os nomes das variáveis nas colunas.</div></div>
-<div id="import-message" class="hint" aria-live="polite">Importe ou cole os dados para visualizar a prévia e configurar a análise.</div>
-<div class="preview-head"><div><strong>Prévia dos dados</strong><small>Confira as colunas e os valores antes de configurar a análise.</small></div><button id="preview-export" class="btn" type="button" onclick="downloadData()" hidden>Exportar dados</button></div>
+<div class="field"><label for="raw-data">Ou cole seus dados experimentais</label><textarea id="raw-data" spellcheck="false" placeholder="Tratamento;Controle_28_DAA_pct;Bloco&#10;Testemunha;1,0;1&#10;Herbicida X 0,25x;18,5;1&#10;Herbicida X 0,50x;53,0;1"></textarea><div class="hint">Ao colar uma tabela do Excel neste campo, os dados serão reconhecidos automaticamente. A importação de uma planilha ou a seleção de uma ficha também carrega os dados diretamente.</div></div>
+<div id="import-message" class="hint" aria-live="polite">Selecione uma ficha de avaliação ou importe uma planilha. Também é possível colar uma tabela diretamente no campo abaixo.</div>
+<div class="preview-head"><div><strong>Prévia dos dados</strong><small>Confira as colunas e os valores antes de configurar a análise.</small></div></div>
 <div class="preview-wrap" id="preview"><div class="empty empty-action"><div>Selecione uma ficha de avaliação, importe uma planilha ou carregue um exemplo para conhecer a análise estatística.</div><button class="btn" type="button" onclick="loadExample()">Carregar exemplo de ANOVA</button></div></div>
 </div></section>
 <section id="mapping-box" class="card configuration-card hidden">
@@ -127,7 +127,6 @@ html,body{height:100%;min-height:100%;margin:0}body{background:transparent;color
 <div class="eval-full-title"><div class="eval-full-title-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M7 15l4-4 3 2 5-7"/></svg></div><div><h1 id="result-page-title">Resultado da análise</h1><div id="result-page-subtitle" class="eval-full-sub"></div></div></div>
 <div class="stat-results-actions">
 <button id="back-to-evaluation" class="btn" type="button" onclick="returnToEvaluation()" hidden>Voltar à ficha</button>
-<button class="btn" type="button" onclick="downloadData()">Exportar dados</button>
 <button class="btn" type="button" onclick="exportReport()">Relatório PDF</button>
 <button class="btn primary" type="button" onclick="showInputScreen()">Voltar aos dados</button>
 </div></div>

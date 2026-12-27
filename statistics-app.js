@@ -55,9 +55,9 @@ function numericColumns() {
     });
   });
 }
-function status(message, error = false) {
+function status(message, error = false, success = false) {
   $('import-message').textContent = message;
-  $('import-message').style.color = error ? 'var(--red)' : 'var(--muted2)';
+  $('import-message').style.color = error ? 'var(--red)' : success ? 'var(--green)' : 'var(--muted2)';
 }
 function requestEvaluationSheets() {
   status('Buscando fichas de avaliação salvas...');
@@ -103,16 +103,13 @@ function analyzeSelectedEvaluationSheet(sheetId) {
   }, '*');
 }
 function showDataset() {
-  const exportButton = $('preview-export');
   if (!dataset) {
     $('dataset-status').textContent = 'Nenhum conjunto de dados carregado';
-    if (exportButton) exportButton.hidden = true;
     $('preview').innerHTML = '<div class="empty empty-action"><div>Importe uma planilha ou carregue um exemplo para conhecer a análise estatística.</div><button class="btn" type="button" onclick="loadExample()">Carregar exemplo de ANOVA</button></div>';
     $('mapping-box').classList.add('hidden');
     return;
   }
   $('dataset-status').textContent = dataset.rows.length + ' observações · ' + dataset.headers.length + ' colunas';
-  if (exportButton) exportButton.hidden = false;
   const rows = dataset.rows.slice(0, 8);
   $('preview').innerHTML = '<table><thead><tr>' + dataset.headers.map(h => '<th>' + esc(h) + '</th>').join('') +
     '</tr></thead><tbody>' + rows.map(row => '<tr>' + dataset.headers.map(h => '<td>' + esc(row[h]) + '</td>').join('') + '</tr>').join('') +
@@ -129,16 +126,22 @@ function acceptData(parsed, name, analysisHints = null) {
   const back = $('back-to-evaluation');
   if (back) back.hidden = dataset.meta?.source !== 'evaluation-sheet';
   localStorage.setItem('weedlab.statistics.dataset', JSON.stringify(dataset));
-  status('Importação concluída. Confira a prévia e as colunas antes de analisar.');
+  status('Dados carregados com sucesso: ' + dataset.name + ' · ' +
+    dataset.rows.length + ' observações · ' + dataset.headers.length +
+    ' colunas. Confira a prévia e configure a análise.', false, true);
   showDataset();
 }
-function parsePastedData() {
+function loadPastedData(name = 'Dados colados') {
   try {
     const parsed = stats.parseDelimited($('raw-data').value);
-    acceptData(parsed, 'Dados colados');
+    acceptData(parsed, name);
   } catch (error) {
     status(error.message, true);
   }
+}
+const rawDataEditor = $('raw-data');
+if (rawDataEditor) {
+  rawDataEditor.addEventListener('paste', () => window.setTimeout(() => loadPastedData(), 0));
 }
 function excelCellValue(value) {
   if (value === null || value === undefined) return '';
@@ -273,7 +276,9 @@ async function loadFile(event) {
     $('raw-data').value = [parsed.headers, ...parsed.rows.map(row => parsed.headers.map(header => row[header]))]
       .map(row => row.join('\t')).join('\n');
     acceptData(parsed, file.name);
-    if (parsed.worksheetName) status('Importada a primeira planilha: "' + parsed.worksheetName + '". Confira os dados antes de analisar.');
+    const worksheetDetail = parsed.worksheetName ? ' · primeira planilha: "' + parsed.worksheetName + '"' : '';
+    status('Arquivo "' + file.name + '" importado com sucesso' + worksheetDetail + ' · ' +
+      parsed.rows.length + ' observações e ' + parsed.headers.length + ' colunas. Confira a prévia e configure a análise.', false, true);
   } catch (error) {
     status(error.message, true);
   } finally {
@@ -297,7 +302,7 @@ function loadExample() {
     'Tratamento B;4;53,4',
   ].join('\n');
   $('raw-data').value = example;
-  parsePastedData();
+  loadPastedData('Exemplo de ANOVA');
 }
 function setWorkflowStep(activeStep) {
   document.querySelectorAll('.workflow-step').forEach((step, index) => {
@@ -1066,13 +1071,6 @@ function downloadBlob(blob, filename) {
   link.href = url; link.download = filename; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-function downloadData() {
-  if (!dataset) { status('Não há dados para exportar.', true); return; }
-  const delimiter = ';';
-  const csv = [dataset.headers, ...dataset.rows.map(row => dataset.headers.map(header => row[header]))]
-    .map(row => row.map(value => '"' + String(value ?? '').replace(/"/g, '""') + '"').join(delimiter)).join('\r\n');
-  downloadBlob(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }), 'WeedLab_dados.csv');
-}
 function exportReport() {
   if (!lastResult) { status('Execute uma análise antes de gerar o relatório.', true); return; }
   window.print();
@@ -1131,8 +1129,9 @@ function receiveEvaluationDataset(event) {
     evaluationBatch = batch;
     const back = $('back-to-evaluation');
     if (back) back.hidden = false;
-    status('Dados recebidos da ficha "' + (batch.sheetTitle || incoming.name) + '". ' +
-      (batch.variableName || 'Variável') + ' · ' + batch.datasets.length + ' época(s) completa(s) pronta(s) para análise.');
+    status('Ficha "' + (batch.sheetTitle || incoming.name) + '" carregada com sucesso · ' +
+      (batch.variableName || 'Variável') + ' · ' + batch.datasets.length +
+      ' época(s) completa(s) pronta(s) para análise.', false, true);
     if (payload.autoRun) setTimeout(() => runEvaluationBatch(batch), 0);
     return;
   }
@@ -1148,8 +1147,8 @@ function receiveEvaluationDataset(event) {
   if (incoming.meta?.source === 'evaluation-sheet') {
     const back = $('back-to-evaluation');
     if (back) back.hidden = false;
-    status('Dados recebidos da ficha "' + (incoming.meta.sheetTitle || incoming.name) + '". ' +
-      (incoming.meta.variableName || 'Variável') + ' · ' + (incoming.meta.periodLabel || 'época não informada') + '.');
+    status('Ficha "' + (incoming.meta.sheetTitle || incoming.name) + '" carregada com sucesso · ' +
+      (incoming.meta.variableName || 'Variável') + ' · ' + (incoming.meta.periodLabel || 'época não informada') + '.', false, true);
   }
   if (payload.autoRun) setTimeout(runAnalysis, 0);
 }
