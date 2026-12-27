@@ -271,7 +271,7 @@ function organizeResultPanels() {
   if (!blocks.length) return;
 
   const labels = mode === 'anova'
-    ? { summary: 'Resumo', anova: 'ANOVA', means: 'Comparação de médias', charts: 'Gráficos', interpretation: 'Interpretação' }
+    ? { summary: 'Resumo', anova: 'ANOVA', means: 'Comparação de médias', charts: 'Gráficos' }
     : { summary: 'Resumo', curve: 'Curva dose–resposta', parameters: 'Parâmetros e EDs' };
   const grouped = Object.fromEntries(Object.keys(labels).map(key => [key, []]));
 
@@ -280,9 +280,9 @@ function organizeResultPanels() {
     let key = 'summary';
     if (mode === 'anova') {
       if (heading.includes('tabela de análise de variância')) key = 'anova';
-      else if (heading.includes('comparações múltiplas')) key = 'means';
+      else if (heading.includes('teste de comparação de médias')) key = 'means';
       else if (heading.includes('distribuição das observações') || heading.includes('médias por grupo e variabilidade')) key = 'charts';
-      else if (heading.includes('interpretação automática')) key = 'interpretation';
+
     } else {
       if (heading.includes('curva ajustada')) key = 'curve';
       else if (heading.includes('parâmetros do modelo')) key = 'parameters';
@@ -518,9 +518,10 @@ function svgMeanChart(result, letters = {}) {
     '<text x="' + (left+plotW/2) + '" y="' + (height-22) + '" text-anchor="middle" font-size="10">Média ± erro-padrão (EP)</text></svg>';
   return svg;
 }
-function renderAnova(result, posthoc) {
+function renderAnova(result, posthoc, posthocMethod = 'Tukey') {
   const letters = posthoc ? compactLetters(result.treatments, posthoc.comparisons) : {};
   const significanceAlpha = Number(result.alpha || 0.05);
+  const anovaSignificant = result.table[0].p < significanceAlpha;
   const terms = result.table.map(item => [
     esc(item.source), item.df, fmt(item.ss, 4), fmt(item.ms, 4), item.f === null ? '—' : fmt(item.f, 3), pFmt(item.p),
   ]);
@@ -546,22 +547,50 @@ function renderAnova(result, posthoc) {
       (meta.factorialWarning ? '<div class="warning">' + esc(meta.factorialWarning) + '</div>' : '') +
       '</div>';
   }
+
   html += '<div class="result-block"><h3 class="result-title">Estatística descritiva por tratamento</h3>' +
-    table(['Tratamento', 'n', 'Média', 'DP', 'EP', ...(posthoc ? ['Grupo'] : [])], result.treatments.map(t => [esc(t.treatment), t.n, fmt(t.mean, 4), fmt(t.sd, 4), fmt(t.se, 4), ...(posthoc ? [esc(letters[t.treatment])] : [])])) + '</div>';
-  html += '<div class="result-block"><h3 class="result-title">Médias por grupo e variabilidade</h3><div class="chartbox" id="result-chart">' + svgMeanChart(result, letters) + '</div><div class="chart-caption">Colunas: médias dos grupos. Barras: erro-padrão (EP). Pontos: observações individuais. Letras: agrupamentos do teste de médias, quando realizado.</div></div>';
+    table(['Tratamento', 'n', 'Média', 'DP', 'EP'], result.treatments.map(t => [
+      esc(t.treatment), t.n, fmt(t.mean, 4), fmt(t.sd, 4), fmt(t.se, 4),
+    ])) + '</div>';
+
+  let comparisonContent = '';
   if (posthoc) {
-    html += '<div class="result-block"><h3 class="result-title">Comparações múltiplas · ' + esc(posthoc.method) + '</h3>' +
-      table(['Tratamento 1', 'Tratamento 2', 'Diferença', 'Estatística', 'p ajustado', 'Resultado'], posthoc.comparisons.map(c => [
-        esc(c.first), esc(c.second), fmt(c.difference, 4), fmt(c.statistic, 3), pFmt(c.pAdjusted),
-        c.significant ? '<span class="significant">Significativo</span>' : '<span class="ns">Não significativo</span>',
-      ])) + '</div>';
+    const orderedMeans = result.treatments.slice().sort((a, b) => b.mean - a.mean);
+    comparisonContent += '<div class="chart-caption">' + esc(posthoc.method) +
+      ' · α = ' + fmt(significanceAlpha, 2) + '</div>' +
+      table(['Tratamento', 'Média', 'Grupo'], orderedMeans.map(item => [
+        esc(item.treatment), fmt(item.mean, 4),
+        '<strong>' + esc(letters[item.treatment] || '—') + '</strong>',
+      ])) +
+      '<div class="note">Tratamentos que compartilham pelo menos uma letra não diferem estatisticamente entre si. Tratamentos sem letras em comum diferem pelo teste de ' +
+      esc(posthoc.method) + ' ao nível de ' + fmt(significanceAlpha * 100, 1) + '%.</div>';
+
+    const highest = orderedMeans[0];
+    comparisonContent += '<div class="note"><strong>Interpretação:</strong> a ANOVA indicou efeito significativo de tratamentos (F(' +
+      result.table[0].df + ', ' + result._internal.dfError + ') = ' + fmt(result.table[0].f, 3) +
+      '; p ' + pFmt(result.table[0].p) + '). A maior média observada foi ' + esc(highest.treatment) +
+      ' (' + fmt(highest.mean, 4) + '), pertencente ao grupo ' + esc(letters[highest.treatment] || '—') +
+      '. A interpretação dos grupos deve considerar as letras compartilhadas.</div>';
+  } else if (!anovaSignificant) {
+    comparisonContent += '<div class="note"><strong>Interpretação:</strong> não foi detectado efeito significativo de tratamentos pela ANOVA ao nível de ' +
+      fmt(significanceAlpha * 100, 1) + '% (F(' + result.table[0].df + ', ' + result._internal.dfError +
+      ') = ' + fmt(result.table[0].f, 3) + '; p = ' + pFmt(result.table[0].p) +
+      '). Portanto, não foi realizado teste de comparação de médias.</div>';
+  } else if (posthocMethod === 'none') {
+    comparisonContent += '<div class="note"><strong>Interpretação:</strong> a ANOVA indicou efeito significativo de tratamentos (F(' +
+      result.table[0].df + ', ' + result._internal.dfError + ') = ' + fmt(result.table[0].f, 3) +
+      '; p ' + pFmt(result.table[0].p) +
+      '), mas o teste de comparação de médias foi desativado na configuração. Selecione Tukey ou Duncan para obter o agrupamento por letras.</div>';
+  } else {
+    comparisonContent += '<div class="note">A ANOVA indicou efeito significativo de tratamentos, mas não foi possível gerar o agrupamento do teste selecionado.</div>';
   }
+  html += '<div class="result-block"><h3 class="result-title">Teste de comparação de médias · ' +
+    (posthoc ? esc(posthoc.method) : 'interpretação') + '</h3>' + comparisonContent + '</div>';
+
+  html += '<div class="result-block"><h3 class="result-title">Médias por grupo e variabilidade</h3><div class="chartbox" id="result-chart">' +
+    svgMeanChart(result, letters) + '</div><div class="chart-caption">Colunas: médias dos grupos. Barras: erro-padrão (EP). Pontos: observações individuais. Letras: agrupamentos do teste de médias, quando realizado.</div></div>';
   if (result.diagnostics.warning) html += '<div class="result-block"><div class="warning">' + esc(result.diagnostics.warning) + '</div></div>';
-  html += '<div class="result-block"><h3 class="result-title">Interpretação automática</h3><div class="note">' +
-    (result.table[0].p < significanceAlpha
-      ? 'Foi detectado efeito significativo de tratamentos (F(' + result.table[0].df + ', ' + result._internal.dfError + ') = ' + fmt(result.table[0].f, 3) + '; p ' + pFmt(result.table[0].p) + '). A comparação de médias deve ser interpretada conforme o procedimento selecionado.'
-      : 'Não foi detectada diferença estatística entre as médias dos tratamentos ao nível de ' + fmt(significanceAlpha * 100, 1) + '% (F(' + result.table[0].df + ', ' + result._internal.dfError + ') = ' + fmt(result.table[0].f, 3) + '; p = ' + pFmt(result.table[0].p) + ').') +
-    ' A interpretação pressupõe que o delineamento e as pressuposições do modelo sejam adequados; os diagnósticos dos resíduos ainda devem ser verificados.</div></div>';
+  html += '<div class="result-block"><div class="note">A interpretação pressupõe que o delineamento e as pressuposições do modelo sejam adequados; os diagnósticos dos resíduos ainda devem ser verificados.</div></div>';
   return html;
 }
 function svgScatter(rows, xColumn, yColumn, line = true) {
@@ -699,7 +728,7 @@ function runAnalysis() {
       result.alpha = alpha;
       if (result.table[0].p < alpha && method === 'Tukey') posthoc = stats.tukey(result, alpha);
       if (result.table[0].p < alpha && method === 'Duncan') posthoc = stats.duncan(result, alpha);
-      html = renderAnova(result, posthoc);
+      html = renderAnova(result, posthoc, method);
     } else if (mode === 'correlation') {
       result = stats.correlation(dataset.rows, {
         xColumn: $('stat-x').value, yColumn: $('stat-y').value, method: $('stat-method').value,
