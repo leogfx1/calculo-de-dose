@@ -662,7 +662,7 @@ function graphHeight(base) {
   const preferred=base*(aspect==='wide'?.88:aspect==='tall'?1.16:1);
   // Fit the complete SVG inside the iframe viewport, leaving room for the section title and controls.
   const viewportHeight=Number(window.innerHeight)||preferred+140;
-  const available=Math.max(300,viewportHeight-140);
+  const available=Math.max(300,viewportHeight-200);
   return Math.round(Math.min(preferred,available));
 }
 function graphPaletteColor(index,config={}) {
