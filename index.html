@@ -2659,7 +2659,7 @@ function calculationHelpView(){
     </div>
   </div>`;
 }
-function statisticsPage(){return '<div class="title-row"><div><h1 class="title">Análise estatística</h1><div class="subtitle">ANOVA e regressão não linear para análise dos dados experimentais.</div></div></div><div class="statistics-embed"><iframe id="statistics-frame" src="./statistics.html?v=20261227-chart-scroll-6" title="Análise estatística do WeedLab" onload="deliverPendingStatistics()" loading="eager"></iframe></div>';}
+function statisticsPage(){return '<div class="title-row"><div><h1 class="title">Análise estatística</h1><div class="subtitle">ANOVA e regressão não linear para análise dos dados experimentais.</div></div></div><div class="statistics-embed"><iframe id="statistics-frame" src="./statistics.html?v=20261227-chart-customizer-7" title="Análise estatística do WeedLab" onload="deliverPendingStatistics()" loading="eager"></iframe></div>';}
 function evaluationStatisticsSheetOptions(){
   return (S?.db?.evaluationSheets||[]).map(sheet=>{
     const variableId=sheet.activeVariable||'control';
